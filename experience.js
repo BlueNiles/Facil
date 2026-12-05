@@ -206,8 +206,25 @@ function create(api){
  function speakLesson(text,rate=1){
   stopVoice();lessonVoicePage=getPage();lessonRate=rate;st.voiceRetry=String(text||"").trim().slice(0,600);
   if(!st.voiceRetry)return;
+  const phrase=st.voiceRetry.normalize("NFC");
+  const file=Object.prototype.hasOwnProperty.call(window.FacilJavierLibrary||{},phrase)?window.FacilJavierLibrary[phrase]:null;
+  if(st.voiceMode!=="browser"&&typeof file==="string"&&/^[a-f0-9]{64}\.mp3$/.test(file)&&typeof window.Audio==="function"){
+   playRecordedLesson(file,phrase,rate);return;
+  }
   if(st.token&&st.aiEndpoint&&st.voiceMode!=="browser"){void speakText(st.voiceRetry,false,true);return;}
-  browserSpeak(st.voiceRetry,"Connect to the AI tutor to use Javier.",rate);
+  browserSpeak(st.voiceRetry,st.voiceMode==="browser"?"":"Shared Javier recording not available yet. Connect to the AI tutor for live Javier.",rate);
+ }
+ function playRecordedLesson(file,text,rate){
+  const id=voiceId;playingLabel="Playing Javier · shared course recording.";
+  try{
+   audio=new window.Audio("audio/"+file);audio.playbackRate=rate;audio.volume=1;audio.muted=false;
+   if("preservesPitch" in audio)audio.preservesPitch=true;
+   audio.onplay=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
+   audio.onpause=()=>{if(id===voiceId)setSpeaking(false);};
+   audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
+   audio.onerror=()=>{if(id!==voiceId)return;stopVoice("Shared recording could not load. Try device voice or retry Javier live if connected.");st.voiceRetry=text;refresh();};
+   st.voiceLoading=false;st.voiceReady=true;st.voiceStatus="Loading shared Javier recording…";void resumeAudio();refresh();
+  }catch{stopVoice("Shared audio unavailable. Try device voice.");st.voiceRetry=text;refresh();}
  }
  function leavePage(){stopVoice();st.voiceRetry="";st.voiceStatus="";lessonVoicePage=null;}
 
@@ -325,7 +342,7 @@ function create(api){
   finally{if(id===voiceId){st.voiceLoading=false;voiceAbort=null;refresh();}}
  }
  function voicePanel(){
-  return `<div class="voice-studio"><div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-device-retry">▶ Try device voice</button>`:""}${st.voiceSettings?`<div class="voice-settings"><label>Playback<select id="facil-voice-mode"><option value="neural" ${st.voiceMode==="neural"?"selected":""}>Javier · Mexican Spanish</option><option value="browser" ${st.voiceMode==="browser"?"selected":""}>Device voice</option></select></label><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Javier: up to 20 new recordings or 1,200 characters per UTC day; free allowance may run out sooner. Previously saved lesson audio can replay without new requests. Device voice uses no AI quota. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
+  return `<div class="voice-studio"><div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-device-retry">▶ Try device voice</button>`:""}${st.voiceSettings?`<div class="voice-settings"><label>Playback<select id="facil-voice-mode"><option value="neural" ${st.voiceMode==="neural"?"selected":""}>Javier · Mexican Spanish</option><option value="browser" ${st.voiceMode==="browser"?"selected":""}>Device voice</option></select></label><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Javier: up to 20 new recordings or 1,200 characters per UTC day; free allowance may run out sooner. Shared course recordings and previously saved lesson audio can replay without new requests. Device voice uses no AI quota. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
  }
  function plainReply(value){return String(value||"").replace(/\\([*#>!._-])/g,"$1").replace(/(^|\n)\s*#{1,6}\s*/g,"$1").replace(/^\s*[*_-]{3,}\s*$/gm,"").replace(/^\s*[*-]\s+/gm,"• ").replace(/>!([\s\S]*?)!</g,"$1").replace(/\*{1,3}|__|\`/g,"").replace(/\n{3,}/g,"\n\n").trim();}
  function replyMarkup(m){
