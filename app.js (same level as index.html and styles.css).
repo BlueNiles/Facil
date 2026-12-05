@@ -1,0 +1,493 @@
+
+/* ==========================================
+   FÁCIL — SPANISH LEARNING ENGINE
+   Mexican Spanish | Beginner learning system
+   ========================================== */
+
+const Facil = {
+  state: {
+    currentPage: "dashboard",
+    currentLesson: 0,
+    currentQuestion: 0,
+    score: 0,
+    answered: false,
+    completedLessons: JSON.parse(
+      localStorage.getItem("facil_completed") || "[]"
+    ),
+    vocabulary: JSON.parse(
+      localStorage.getItem("facil_vocabulary") || "[]"
+    ),
+    streak: Number(localStorage.getItem("facil_streak") || 0),
+    totalCorrect: Number(localStorage.getItem("facil_correct") || 0)
+  },
+
+  lessons: [
+    {
+      id: "greetings",
+      level: "A1",
+      category: "First steps",
+      title: "Greetings and introductions",
+      subtitle: "Learn how to say hello and introduce yourself.",
+      explanation: "Spanish greetings change depending on the time of day and the situation. In Mexico, these expressions are common in everyday conversation.",
+      examples: [
+        { spanish: "¡Hola!", english: "Hello!", pronunciation: "OH-lah" },
+        { spanish: "Buenos días", english: "Good morning", pronunciation: "BWEH-nos DEE-ahs" },
+        { spanish: "¿Cómo te llamas?", english: "What's your name?", pronunciation: "KOH-moh teh YAH-mahs" },
+        { spanish: "Me llamo Ana", english: "My name is Ana", pronunciation: "meh YAH-moh AH-nah" }
+      ],
+      questions: [
+        {
+          prompt: "How do you say 'Good morning'?",
+          choices: ["Buenas noches", "Buenos días", "Buenas tardes"],
+          answer: "Buenos días",
+          explanation: "'Buenos días' means 'Good morning.' Use it during the morning."
+        },
+        {
+          prompt: "What does '¿Cómo te llamas?' mean?",
+          choices: ["Where are you going?", "How are you?", "What's your name?"],
+          answer: "What's your name?",
+          explanation: "Literally, this asks 'How do you call yourself?' It is the natural way to ask someone's name."
+        }
+      ]
+    },
+    {
+      id: "ser-estar",
+      level: "A1",
+      category: "Grammar foundations",
+      title: "SER vs. ESTAR",
+      subtitle: "Understand the two most important Spanish verbs.",
+      explanation: "Spanish has two verbs that often translate as 'to be.' SER usually describes identity, characteristics, origin, and time. ESTAR commonly describes location, conditions, and feelings.",
+      examples: [
+        { spanish: "Soy estudiante", english: "I am a student", pronunciation: "soy ehs-too-dee-AHN-teh" },
+        { spanish: "Estoy cansado", english: "I am tired", pronunciation: "ehs-TOY kahn-SAH-doh" },
+        { spanish: "Ella es mexicana", english: "She is Mexican", pronunciation: "EH-yah ehs meh-hee-KAH-nah" },
+        { spanish: "Estamos en casa", english: "We are at home", pronunciation: "ehs-TAH-mohs ehn KAH-sah" }
+      ],
+      questions: [
+        {
+          prompt: "Choose the correct sentence: 'I am tired.'",
+          choices: ["Soy cansado", "Estoy cansado", "Es cansado"],
+          answer: "Estoy cansado",
+          explanation: "Use ESTAR for temporary conditions and feelings. 'Estoy cansado' means 'I am tired.'"
+        },
+        {
+          prompt: "Complete: 'Ella ___ mexicana.'",
+          choices: ["está", "soy", "es"],
+          answer: "es",
+          explanation: "Use SER for identity and origin. 'Ella es mexicana' means 'She is Mexican.'"
+        },
+        {
+          prompt: "Complete: 'Nosotros ___ en México.'",
+          choices: ["somos", "estamos", "están"],
+          answer: "estamos",
+          explanation: "Use ESTAR for location. 'Estamos en México' means 'We are in Mexico.'"
+        }
+      ]
+    },
+    {
+      id: "por-para",
+      level: "A1",
+      category: "Grammar foundations",
+      title: "POR vs. PARA",
+      subtitle: "Learn how to express reasons, purposes, and destinations.",
+      explanation: "Both POR and PARA can translate as 'for' in English, but they are used differently. PARA often expresses purpose, destination, or a recipient. POR often expresses cause, exchange, movement through, or duration.",
+      examples: [
+        { spanish: "Esto es para ti", english: "This is for you", pronunciation: "EHS-toh ehs PAH-rah tee" },
+        { spanish: "Lo hice por ti", english: "I did it because of you / for your sake", pronunciation: "loh EE-seh por tee" },
+        { spanish: "Estudio para aprender", english: "I study in order to learn", pronunciation: "ehs-TOO-dee-oh PAH-rah ah-prehn-DEHR" }
+      ],
+      questions: [
+        {
+          prompt: "Complete: 'Este regalo es ___ mi mamá.'",
+          choices: ["por", "para", "de"],
+          answer: "para",
+          explanation: "Use PARA when identifying the intended recipient. The gift is for your mom."
+        },
+        {
+          prompt: "Complete: 'Gracias ___ ayudarme.'",
+          choices: ["para", "por", "con"],
+          answer: "por",
+          explanation: "Use POR to express the reason for gratitude. 'Gracias por ayudarme' means 'Thank you for helping me.'"
+        }
+      ]
+    },
+    {
+      id: "possessives",
+      level: "A1",
+      category: "Grammar foundations",
+      title: "Possessive adjectives",
+      subtitle: "Learn how to say my, your, his, her, and our.",
+      explanation: "Spanish possessive adjectives agree with the thing being possessed, not the person who owns it. For example, 'su casa' can mean his house, her house, or your house depending on context.",
+      examples: [
+        { spanish: "Mi casa", english: "My house", pronunciation: "mee KAH-sah" },
+        { spanish: "Tu comida", english: "Your food", pronunciation: "too koh-MEE-dah" },
+        { spanish: "Su libro", english: "His / her book", pronunciation: "soo LEE-broh" },
+        { spanish: "Nuestra familia", english: "Our family", pronunciation: "NWEHS-trah fah-MEE-lee-ah" }
+      ],
+      questions: [
+        {
+          prompt: "How do you say 'My house'?",
+          choices: ["Tu casa", "Mi casa", "Su casa"],
+          answer: "Mi casa",
+          explanation: "'Mi' means 'my.' 'Mi casa' means 'my house.'"
+        },
+        {
+          prompt: "Complete: 'María ama ___ familia.'",
+          choices: ["mi", "tu", "su"],
+          answer: "su",
+          explanation: "Use SU because the family belongs to María. 'María ama su familia' means 'María loves her family.'"
+        }
+      ]
+    },
+    {
+      id: "personal-a",
+      level: "A1",
+      category: "Grammar foundations",
+      title: "The personal A",
+      subtitle: "Understand when Spanish uses 'a' before people.",
+      explanation: "Spanish usually places the preposition A before a specific person who receives the action of a verb. This is called the personal A. English does not have an equivalent rule.",
+      examples: [
+        { spanish: "Veo a María", english: "I see María", pronunciation: "BEH-oh ah mah-REE-ah" },
+        { spanish: "Conozco a tu hermano", english: "I know your brother", pronunciation: "koh-NOHS-koh ah too ehr-MAH-noh" },
+        { spanish: "Veo la casa", english: "I see the house", pronunciation: "BEH-oh lah KAH-sah" }
+      ],
+      questions: [
+        {
+          prompt: "Complete: 'Veo ___ mi hermano.'",
+          choices: ["a", "de", "por"],
+          answer: "a",
+          explanation: "Use the personal A before a specific person who is the direct object: 'Veo a mi hermano.'"
+        },
+        {
+          prompt: "Which sentence is correct?",
+          choices: ["Veo a la casa", "Veo la casa", "Veo de la casa"],
+          answer: "Veo la casa",
+          explanation: "The personal A is generally used for people, not ordinary inanimate objects."
+        }
+      ]
+    }
+  ],
+
+  vocabularyList: [
+    { spanish: "Ahorita", english: "In a little while / right now, depending on context", category: "Everyday Mexican Spanish" },
+    { spanish: "Chamba", english: "Work / job", category: "Everyday Mexican Spanish" },
+    { spanish: "Qué padre", english: "How cool!", category: "Expressions" },
+    { spanish: "Güey", english: "Dude / buddy (informal)", category: "Expressions" },
+    { spanish: "Mande", english: "Pardon? / Excuse me?", category: "Everyday Mexican Spanish" },
+    { spanish: "Provecho", english: "Enjoy your meal", category: "Everyday Mexican Spanish" }
+  ],
+
+  save() {
+    localStorage.setItem("facil_completed", JSON.stringify(this.state.completedLessons));
+    localStorage.setItem("facil_vocabulary", JSON.stringify(this.state.vocabulary));
+    localStorage.setItem("facil_streak", this.state.streak);
+    localStorage.setItem("facil_correct", this.state.totalCorrect);
+  },
+
+  navigate(page) {
+    this.state.currentPage = page;
+    this.state.answered = false;
+    this.render();
+  },
+
+  startLesson(index) {
+    this.state.currentLesson = index;
+    this.state.currentQuestion = 0;
+    this.state.score = 0;
+    this.state.answered = false;
+    this.state.currentPage = "lesson";
+    this.render();
+  },
+
+  answerQuestion(choice) {
+    if (this.state.answered) return;
+
+    const lesson = this.lessons[this.state.currentLesson];
+    const question = lesson.questions[this.state.currentQuestion];
+    const correct = choice === question.answer;
+
+    this.state.answered = true;
+    if (correct) {
+      this.state.score++;
+      this.state.totalCorrect++;
+    }
+
+    this.save();
+    this.render();
+  },
+
+  nextQuestion() {
+    const lesson = this.lessons[this.state.currentLesson];
+
+    if (this.state.currentQuestion < lesson.questions.length - 1) {
+      this.state.currentQuestion++;
+      this.state.answered = false;
+      this.render();
+    } else {
+      this.completeLesson();
+    }
+  },
+
+  completeLesson() {
+    const lesson = this.lessons[this.state.currentLesson];
+
+    if (!this.state.completedLessons.includes(lesson.id)) {
+      this.state.completedLessons.push(lesson.id);
+    }
+
+    this.state.streak = Math.max(1, this.state.streak);
+    this.save();
+    this.state.currentPage = "lesson-complete";
+    this.render();
+  },
+
+  addVocabulary(word) {
+    if (!this.state.vocabulary.includes(word)) {
+      this.state.vocabulary.push(word);
+      this.save();
+    }
+    this.render();
+  },
+
+  render() {
+    const root = document.getElementById("app");
+    if (!root) {
+      console.error("Fácil: the #app element is missing from index.html.");
+      return;
+    }
+
+    const page = this.state.currentPage;
+
+    if (page === "dashboard") root.innerHTML = this.dashboard();
+    else if (page === "lessons") root.innerHTML = this.lessonList();
+    else if (page === "lesson") root.innerHTML = this.lessonPage();
+    else if (page === "lesson-complete") root.innerHTML = this.completionPage();
+    else if (page === "vocabulary") root.innerHTML = this.vocabularyPage();
+    else if (page === "progress") root.innerHTML = this.progressPage();
+    else if (page === "practice") root.innerHTML = this.practicePage();
+    else root.innerHTML = this.dashboard();
+  },
+
+  dashboard() {
+    const completed = this.state.completedLessons.length;
+    return `
+      <section class="page dashboard-page">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">¡Hola! Welcome back</p>
+            <h1>Your Spanish journey starts here.</h1>
+            <p>Build real-world Spanish skills, one lesson at a time.</p>
+            <button class="primary-button" data-page="lessons">Continue learning</button>
+          </div>
+          <div class="mascot" aria-label="Your Fácil teacher">👨🏻‍🏫</div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><span>Lessons completed</span><strong>${completed}</strong></article>
+          <article class="stat-card"><span>Correct answers</span><strong>${this.state.totalCorrect}</strong></article>
+          <article class="stat-card"><span>Day streak</span><strong>${this.state.streak} 🔥</strong></article>
+        </div>
+
+        <div class="section-heading">
+          <div><p class="eyebrow">Your learning path</p><h2>Start with the foundations</h2></div>
+          <button class="text-button" data-page="lessons">View all lessons →</button>
+        </div>
+        <div class="lesson-grid">
+          ${this.lessons.slice(0, 3).map((lesson, i) => this.lessonCard(lesson, i)).join("")}
+        </div>
+      </section>
+    `;
+  },
+
+  lessonCard(lesson, index) {
+    const done = this.state.completedLessons.includes(lesson.id);
+    return `
+      <article class="lesson-card">
+        <span class="level-tag">${lesson.level}</span>
+        <p class="eyebrow">${lesson.category}</p>
+        <h3>${lesson.title}</h3>
+        <p>${lesson.subtitle}</p>
+        <button class="secondary-button" data-lesson="${index}">${done ? "Review lesson" : "Start lesson"} →</button>
+        ${done ? '<span class="completed-label">✓ Completed</span>' : ""}
+      </article>
+    `;
+  },
+
+  lessonList() {
+    return `
+      <section class="page">
+        <p class="eyebrow">Your curriculum</p>
+        <h1>My lessons</h1>
+        <p>Build your Spanish skills from the ground up.</p>
+        <div class="lesson-grid">
+          ${this.lessons.map((lesson, i) => this.lessonCard(lesson, i)).join("")}
+        </div>
+      </section>
+    `;
+  },
+
+  lessonPage() {
+    const lesson = this.lessons[this.state.currentLesson];
+    const question = lesson.questions[this.state.currentQuestion];
+    const answered = this.state.answered;
+    const correct = answered && question.answer === this.selectedAnswer;
+    const progress = ((this.state.currentQuestion + 1) / lesson.questions.length) * 100;
+
+    return `
+      <section class="page classroom">
+        <button class="text-button" data-page="lessons">← Back to lessons</button>
+        <div class="lesson-progress"><div style="width:${progress}%"></div></div>
+        <p class="eyebrow">${lesson.level} · ${lesson.category}</p>
+        <h1>${lesson.title}</h1>
+        <p>${lesson.subtitle}</p>
+
+        <article class="teaching-card">
+          <h2>First, let's understand</h2>
+          <p>${lesson.explanation}</p>
+          <div class="example-list">
+            ${lesson.examples.map(example => `
+              <div class="example-row">
+                <div><strong>${example.spanish}</strong><span>${example.english}</span></div>
+                <small>${example.pronunciation}</small>
+              </div>
+            `).join("")}
+          </div>
+        </article>
+
+        <article class="question-card">
+          <p class="eyebrow">Check your understanding</p>
+          <h2>${question.prompt}</h2>
+          <div class="answer-list">
+            ${question.choices.map(choice => `
+              <button class="answer-option"
+                data-answer="${this.escape(choice)}"
+                ${answered ? "disabled" : ""}
+                ${answered && choice === question.answer ? 'data-correct="true"' : ""}
+                ${answered && choice === this.selectedAnswer && choice !== question.answer ? 'data-wrong="true"' : ""}>
+                ${choice}
+              </button>
+            `).join("")}
+          </div>
+          ${answered ? `
+            <div class="feedback ${correct ? "correct" : "incorrect"}">
+              <h3>${correct ? "¡Muy bien! 🎉" : "¡Vamos a aprender! 💡"}</h3>
+              <p>${question.explanation}</p>
+              <button class="primary-button" data-next>${this.state.currentQuestion === lesson.questions.length - 1 ? "Finish lesson" : "Continue"}</button>
+            </div>
+          ` : ""}
+        </article>
+      </section>
+    `;
+  },
+
+  completionPage() {
+    const lesson = this.lessons[this.state.currentLesson];
+    return `
+      <section class="page completion-page">
+        <div class="completion-icon">🎉</div>
+        <p class="eyebrow">Lesson complete</p>
+        <h1>¡Excelente trabajo!</h1>
+        <p>You finished <strong>${lesson.title}</strong>.</p>
+        <h2>${this.state.score} / ${lesson.questions.length}</h2>
+        <p>Correct answers</p>
+        <button class="primary-button" data-page="lessons">Continue learning</button>
+        <button class="text-button" data-page="dashboard">Back to dashboard</button>
+      </section>
+    `;
+  },
+
+  vocabularyPage() {
+    return `
+      <section class="page">
+        <p class="eyebrow">Build your word bank</p>
+        <h1>Vocabulary</h1>
+        <p>Useful words and expressions from everyday Mexican Spanish.</p>
+        <div class="vocabulary-grid">
+          ${this.vocabularyList.map((word, i) => `
+            <article class="vocabulary-card">
+              <p class="eyebrow">${word.category}</p>
+              <h2>${word.spanish}</h2>
+              <p>${word.english}</p>
+              <button class="secondary-button" data-save-word="${i}">
+                ${this.state.vocabulary.includes(word.spanish) ? "✓ Saved" : "Save word"}
+              </button>
+            </article>
+          `).join("")}
+        </div>
+        <h2>My saved words</h2>
+        <p>${this.state.vocabulary.length ? this.state.vocabulary.join(" · ") : "Your saved words will appear here."}</p>
+      </section>
+    `;
+  },
+
+  progressPage() {
+    return `
+      <section class="page">
+        <p class="eyebrow">Your achievements</p>
+        <h1>My progress</h1>
+        <div class="stats-grid">
+          <article class="stat-card"><span>Completed lessons</span><strong>${this.state.completedLessons.length}</strong></article>
+          <article class="stat-card"><span>Correct answers</span><strong>${this.state.totalCorrect}</strong></article>
+          <article class="stat-card"><span>Saved vocabulary</span><strong>${this.state.vocabulary.length}</strong></article>
+        </div>
+        <h2>Completed lessons</h2>
+        <ul>${this.state.completedLessons.map(id => {
+          const lesson = this.lessons.find(item => item.id === id);
+          return lesson ? `<li>${lesson.title} ✓</li>` : "";
+        }).join("") || "<li>Your completed lessons will appear here.</li>"}</ul>
+      </section>
+    `;
+  },
+
+  practicePage() {
+    return `
+      <section class="page">
+        <p class="eyebrow">Strengthen what you know</p>
+        <h1>Practice</h1>
+        <p>Choose a lesson to review its grammar and examples.</p>
+        <div class="lesson-grid">
+          ${this.lessons.map((lesson, i) => this.lessonCard(lesson, i)).join("")}
+        </div>
+      </section>
+    `;
+  },
+
+  escape(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+  },
+
+  init() {
+    document.addEventListener("click", event => {
+      const pageButton = event.target.closest("[data-page]");
+      const lessonButton = event.target.closest("[data-lesson]");
+      const answerButton = event.target.closest("[data-answer]");
+      const nextButton = event.target.closest("[data-next]");
+      const saveButton = event.target.closest("[data-save-word]");
+
+      if (pageButton) this.navigate(pageButton.dataset.page);
+
+      if (lessonButton) {
+        this.selectedAnswer = null;
+        this.startLesson(Number(lessonButton.dataset.lesson));
+      }
+
+      if (answerButton) {
+        this.selectedAnswer = answerButton.dataset.answer;
+        this.answerQuestion(this.selectedAnswer);
+      }
+
+      if (nextButton) this.nextQuestion();
+
+      if (saveButton) {
+        const word = this.vocabularyList[Number(saveButton.dataset.saveWord)];
+        this.addVocabulary(word.spanish);
+      }
+    });
+
+    this.render();
+  }
+};
+
+document.addEventListener("DOMContentLoaded", () => Facil.init());
