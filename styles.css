@@ -5,3 +5,25 @@
 @media(max-width:760px){.app-shell{display:block}.sidebar{display:none}.main-content{padding:14px 14px 95px}.topbar{margin-bottom:19px}.mobile-brand{display:flex}.topbar-message{display:none}.hero{grid-template-columns:1fr;text-align:center}.hero p{margin-left:auto;margin-right:auto}.hero-art{min-height:85px;font-size:75px}.hero-actions{justify-content:center}.lesson-grid,.unit-grid{grid-template-columns:1fr}.stats-grid{gap:8px}.stat-card{padding:12px}.stat-card strong{font-size:22px}.quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.quick-card{padding:11px}.quick-card strong{font-size:12px}.quick-card small{font-size:10px}.daily-card{padding:17px}.daily-icon{font-size:38px;padding:4px}.vocabulary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mobile-footer{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(6,1fr);padding:7px 3px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:rgba(255,255,255,.97);backdrop-filter:blur(12px)}.mobile-footer button{display:grid;justify-items:center;gap:2px;padding:5px 1px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:10px;font-weight:700}.mobile-footer button span{font-size:18px}.mobile-footer button.active{background:var(--green-light);color:var(--green-dark)}.reference-grid{grid-template-columns:1fr}.text-answer-row{flex-direction:column}.unit-heading{align-items:flex-start}.history-row{font-size:12px}}
 @media(max-width:420px){.vocabulary-grid{grid-template-columns:1fr}.conjugation-stats{gap:7px}.conjugation-stats .stat-card{padding:10px}.conjugation-row{grid-template-columns:1fr 1fr}.conjugation-row small{grid-column:1/-1}.quick-card strong{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* 0.2 — learning tools, using the existing visual system */
+.level-strip,.accent-keys{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.accent-keys .word-tile{min-width:34px;padding:6px 9px}
+.assessment-card{border:2px solid var(--green)}
+.lesson-card button:disabled{opacity:.55;cursor:not-allowed}
+.mistake-note,.audio-panel,.reading-passage{border-radius:12px;background:var(--green-light);padding:14px 16px;margin:16px 0}
+.mistake-note ul{margin:6px 0 0;padding-left:20px}
+.reading-passage{font-size:1.05rem;line-height:1.6;white-space:pre-wrap}
+.audio-panel details{margin:8px 0}
+.example-row small{display:block;color:var(--muted);margin-top:5px}
+.example-row>div:first-child{flex:1;min-width:0}
+.example-row>div:last-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:5px}
+#word-category{padding:10px 14px;max-width:100%;border:1px solid var(--border);border-radius:10px;background:#fff;font:inherit}
+.vocabulary-card small{display:block;line-height:1.45;color:var(--muted)}
+.history-row>div{min-width:0;flex:1}
+.history-row button{align-self:center;flex-shrink:0}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #398d73;outline-offset:3px}
+@media(max-width:760px){.example-row{flex-wrap:wrap}.example-row>div:last-child{justify-content:flex-start}.history-row{flex-wrap:wrap}.mobile-footer button[data-page="practice"]{font-weight:900}}
+.match-list{display:grid;gap:12px;margin:15px 0}
+.match-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+.match-row select{min-width:0;max-width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:white;font:inherit}
+@media(max-width:480px){.match-row{grid-template-columns:1fr;gap:4px}}
