@@ -2,356 +2,194 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f8f6f0">
-  <title>Fácil — Learn Spanish</title>
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #f8f6f0;
-      color: #242820;
-    }
-
-    header {
-      padding: 22px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #e8e5dc;
-    }
-
-    .logo { font-size: 27px; font-weight: 800; }
-    .logo span { color: #68836a; }
-    .tagline { color: #777; font-size: 12px; }
-
-    main {
-      max-width: 650px;
-      margin: 35px auto;
-      padding: 0 20px 40px;
-    }
-
-    .welcome { margin-bottom: 25px; }
-    .welcome h1 { font-size: 30px; margin-bottom: 8px; }
-    .welcome p { color: #777; margin: 0; }
-
-    .progress-card, .lesson-card {
-      background: white;
-      border: 1px solid #e9e6dd;
-      border-radius: 18px;
-      padding: 22px;
-      margin-bottom: 20px;
-    }
-
-    .progress-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 14px;
-      margin-bottom: 12px;
-    }
-
-    .track {
-      height: 9px;
-      background: #eee;
-      border-radius: 20px;
-      overflow: hidden;
-    }
-
-    .fill {
-      height: 100%;
-      width: 0%;
-      background: #718b70;
-      transition: width .3s;
-    }
-
-    .lesson-label {
-      color: #718b70;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .lesson-card h2 { margin: 12px 0; font-size: 23px; }
-    .question { font-size: 19px; line-height: 1.5; margin: 22px 0; }
-
-    .translation {
-      color: #777;
-      font-size: 14px;
-      margin-top: -12px;
-    }
-
-    .answer {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 16px;
-      margin: 10px 0;
-      border: 1px solid #e5e3dc;
-      background: #fff;
-      border-radius: 12px;
-      font-size: 16px;
-      cursor: pointer;
-      color: #242820;
-    }
-
-    .answer:hover { border-color: #718b70; background: #f7faf6; }
-    .answer:disabled { cursor: default; opacity: 1; }
-    .answer.correct { border-color: #52845a; background: #edf6ed; }
-    .answer.wrong { border-color: #c56a62; background: #fff0ee; }
-
-    .feedback {
-      display: none;
-      padding: 17px;
-      margin-top: 18px;
-      border-radius: 12px;
-      line-height: 1.6;
-      background: #f1f5ef;
-    }
-
-    .feedback.show { display: block; }
-    .feedback strong { display: block; margin-bottom: 5px; }
-
-    .next {
-      width: 100%;
-      padding: 16px;
-      margin-top: 15px;
-      background: #718b70;
-      color: white;
-      border: none;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-    }
-
-    .next.show { display: block; }
-
-    .stats {
-      display: flex;
-      gap: 12px;
-      margin-top: 20px;
-    }
-
-    .stat {
-      flex: 1;
-      background: white;
-      border: 1px solid #e9e6dd;
-      border-radius: 14px;
-      padding: 17px;
-    }
-
-    .stat strong { font-size: 23px; display: block; }
-    .stat small { color: #777; }
-
-    footer {
-      text-align: center;
-      padding: 25px;
-      color: #999;
-      font-size: 12px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f8f6f0">
+<title>Fácil — Learn Spanish</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f8f6f0;color:#242820}
+header{padding:22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e8e5dc}
+.logo{font-size:27px;font-weight:800}.logo span{color:#68836a}
+.tagline{color:#777;font-size:12px}
+main{max-width:650px;margin:35px auto;padding:0 20px 40px}
+.welcome{margin-bottom:25px}.welcome h1{font-size:30px;margin-bottom:8px}.welcome p{color:#777;margin:0}
+.progress-card,.lesson-card{background:white;border:1px solid #e9e6dd;border-radius:18px;padding:22px;margin-bottom:20px}
+.progress-top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px}
+.track{height:9px;background:#eee;border-radius:20px;overflow:hidden}
+.fill{height:100%;width:0%;background:#718b70;transition:width .3s}
+.lesson-label{color:#718b70;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.lesson-card h2{margin:12px 0;font-size:23px}
+.question{font-size:19px;line-height:1.5;margin:22px 0}
+.translation{color:#777;font-size:14px;margin-top:-12px}
+.answer{display:block;width:100%;text-align:left;padding:16px;margin:10px 0;border:1px solid #e5e3dc;background:#fff;border-radius:12px;font-size:16px;cursor:pointer;color:#242820}
+.answer:hover{border-color:#718b70;background:#f7faf6}
+.answer:disabled{cursor:default;opacity:1}
+.answer.correct{border-color:#52845a;background:#edf6ed}
+.answer.wrong{border-color:#c56a62;background:#fff0ee}
+.feedback{display:none;padding:17px;margin-top:18px;border-radius:12px;line-height:1.6;background:#f1f5ef}
+.feedback.show{display:block}.feedback strong{display:block;margin-bottom:5px}
+.next{width:100%;padding:16px;margin-top:15px;background:#718b70;color:white;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;display:none}
+.next.show{display:block}
+.stats{display:flex;gap:12px;margin-top:20px}
+.stat{flex:1;background:white;border:1px solid #e9e6dd;border-radius:14px;padding:17px}
+.stat strong{font-size:23px;display:block}.stat small{color:#777}
+.reset{margin-top:18px;background:none;border:0;color:#777;text-decoration:underline;cursor:pointer}
+footer{text-align:center;padding:25px;color:#999;font-size:12px}
+</style>
 </head>
-
 <body>
-  <header>
-    <div>
-      <div class="logo">Fácil<span>.</span></div>
-      <div class="tagline">Spanish made simple</div>
-    </div>
-    <div>🇲🇽</div>
-  </header>
+<header>
+<div><div class="logo">Fácil<span>.</span></div><div class="tagline">Spanish made simple</div></div>
+<div>🇲🇽</div>
+</header>
+<main>
+<section class="welcome">
+<h1>¡Hola! 👋</h1>
+<p>Let's make learning Spanish easier, one step at a time.</p>
+</section>
+<section class="progress-card">
+<div class="progress-top"><strong>Your progress</strong><span id="progressText">0 of 5 questions</span></div>
+<div class="track"><div class="fill" id="progressFill"></div></div>
+</section>
+<section class="lesson-card">
+<div class="lesson-label">Beginner Spanish · Grammar</div>
+<h2 id="lessonTitle">Practice your Spanish</h2>
+<div class="question" id="question"></div>
+<div class="translation" id="translation"></div>
+<div id="answers"></div>
+<div class="feedback" id="feedback"></div>
+<button class="next" id="nextButton" onclick="nextQuestion()">Next question →</button>
+</section>
+<section class="stats">
+<div class="stat"><strong id="correctCount">0</strong><small>Correct answers</small></div>
+<div class="stat"><strong id="totalCount">0</strong><small>Attempts</small></div>
+</section>
+<button class="reset" onclick="resetProgress()">Reset saved progress</button>
+</main>
+<footer>Fácil · Aprende español paso a paso</footer>
+<script>
+const questions=[
+{title:"SER or ESTAR?",question:"Yo ___ estudiante.",translation:"I am a student.",answers:["soy","estoy","eres"],correct:"soy",explanation:"SOY comes from SER. We use SER for identity, profession, and what someone is. ESTOY is generally used for temporary states and locations."},
+{title:"POR or PARA?",question:"Este regalo es ___ ti.",translation:"This gift is for you.",answers:["por","para","de"],correct:"para",explanation:"PARA identifies the recipient or destination of something. The gift is intended for you."},
+{title:"Possessives",question:"María ama a ___ madre.",translation:"Maria loves her mother.",answers:["mi","tu","su"],correct:"su",explanation:"SU means his, her, or your (formal). The mother belongs to María. Notice the personal A before madre: Spanish uses it before a specific person receiving an action."},
+{title:"Personal A",question:"Veo ___ mi hermano.",translation:"I see my brother.",answers:["a","para","por"],correct:"a",explanation:"Spanish uses the personal A before a specific person who is the direct object. We say veo a mi hermano."},
+{title:"Verb conjugation",question:"Ella ___ español.",translation:"She speaks Spanish.",answers:["hablo","hablas","habla"],correct:"habla",explanation:"HABLAR means to speak. For ella, él, or usted, regular -AR verbs end in -A. Yo hablo, tú hablas, ella habla."}
+];
 
-  <main>
-    <section class="welcome">
-      <h1>¡Hola! 👋</h1>
-      <p>Let's make learning Spanish easier, one step at a time.</p>
-    </section>
+let current=0;
+let correct=0;
+let attempts=0;
+let answered=false;
 
-    <section class="progress-card">
-      <div class="progress-top">
-        <strong>Your progress</strong>
-        <span id="progressText">0 of 5 questions</span>
-      </div>
-      <div class="track">
-        <div class="fill" id="progressFill"></div>
-      </div>
-    </section>
+function saveProgress(){
+localStorage.setItem("facilProgress",JSON.stringify({current,correct,attempts}));
+}
 
-    <section class="lesson-card">
-      <div class="lesson-label">Beginner Spanish · Grammar</div>
-      <h2 id="lessonTitle">Practice your Spanish</h2>
-      <div class="question" id="question"></div>
-      <div class="translation" id="translation"></div>
-      <div id="answers"></div>
-      <div class="feedback" id="feedback"></div>
-      <button class="next" id="nextButton" onclick="nextQuestion()">
-        Next question →
-      </button>
-    </section>
+function loadProgress(){
+try{
+const saved=JSON.parse(localStorage.getItem("facilProgress"));
+if(saved){
+current=Math.min(Math.max(saved.current||0,0),questions.length-1);
+correct=saved.correct||0;
+attempts=saved.attempts||0;
+}
+}catch(e){}
+}
 
-    <section class="stats">
-      <div class="stat">
-        <strong id="correctCount">0</strong>
-        <small>Correct answers</small>
-      </div>
-      <div class="stat">
-        <strong id="totalCount">0</strong>
-        <small>Attempts</small>
-      </div>
-    </section>
-  </main>
+function renderQuestion(){
+answered=false;
+const q=questions[current];
+document.getElementById("lessonTitle").textContent=q.title;
+document.getElementById("question").textContent=q.question;
+document.getElementById("translation").textContent=q.translation;
+document.getElementById("feedback").className="feedback";
+document.getElementById("nextButton").className="next";
+document.getElementById("nextButton").textContent=current===questions.length-1?"See my results →":"Next question →";
+const answers=document.getElementById("answers");
+answers.innerHTML="";
+q.answers.forEach(answer=>{
+const button=document.createElement("button");
+button.className="answer";
+button.textContent=answer;
+button.onclick=()=>checkAnswer(answer,button);
+answers.appendChild(button);
+});
+updateProgress();
+}
 
-  <footer>Fácil · Aprende español paso a paso</footer>
+function checkAnswer(answer,button){
+if(answered)return;
+answered=true;
+attempts++;
+const q=questions[current];
+const isCorrect=answer===q.correct;
+if(isCorrect)correct++;
+document.querySelectorAll(".answer").forEach(btn=>{
+btn.disabled=true;
+if(btn.textContent===q.correct)btn.classList.add("correct");
+});
+if(!isCorrect)button.classList.add("wrong");
+const feedback=document.getElementById("feedback");
+feedback.innerHTML=`<strong>${isCorrect?"¡Correcto! 🎉":"Not quite! Let's understand why."}</strong>You chose: <b>${answer}</b><br>Correct answer: <b>${q.correct}</b><br><br>${q.explanation}`;
+feedback.classList.add("show");
+document.getElementById("nextButton").classList.add("show");
+updateStats();
+saveProgress();
+updateProgress();
+}
 
-  <script>
-    const questions = [
-      {
-        title: "SER or ESTAR?",
-        question: "Yo ___ estudiante.",
-        translation: "I am a student.",
-        answers: ["soy", "estoy", "eres"],
-        correct: "soy",
-        explanation: "The correct answer is SOY, from SER. We use SER for identity, profession, and what someone is. ESTOY is generally used for temporary states and locations."
-      },
-      {
-        title: "POR or PARA?",
-        question: "Este regalo es ___ ti.",
-        translation: "This gift is for you.",
-        answers: ["por", "para", "de"],
-        correct: "para",
-        explanation: "The correct answer is PARA. We use PARA to identify the recipient or destination of something. The gift is intended for you."
-      },
-      {
-        title: "Possessives",
-        question: "María ama a ___ madre.",
-        translation: "Maria loves her mother.",
-        answers: ["mi", "tu", "su"],
-        correct: "su",
-        explanation: "The correct answer is SU. Su means his, her, or your (formal). We use SU because the mother belongs to María. Also notice the personal A before madre: we use it before a specific person who receives the action."
-      },
-      {
-        title: "Personal A",
-        question: "Veo ___ mi hermano.",
-        translation: "I see my brother.",
-        answers: ["a", "para", "por"],
-        correct: "a",
-        explanation: "The correct answer is A. Spanish uses the personal A before a specific person who is the direct object of a verb. You see a person, so we say veo a mi hermano."
-      },
-      {
-        title: "Verb conjugation",
-        question: "Ella ___ español.",
-        translation: "She speaks Spanish.",
-        answers: ["hablo", "hablas", "habla"],
-        correct: "habla",
-        explanation: "The correct answer is HABLA. Hablar means to speak. For ella, él, or usted, regular -AR verbs end in -A. Yo hablo, tú hablas, ella habla."
-      }
-    ];
+function updateStats(){
+document.getElementById("correctCount").textContent=correct;
+document.getElementById("totalCount").textContent=attempts;
+}
 
-    let current = 0;
-    let correct = 0;
-    let attempts = 0;
-    let answered = false;
+function updateProgress(){
+const completed=answered?current+1:current;
+document.getElementById("progressText").textContent=`${completed} of ${questions.length} questions`;
+document.getElementById("progressFill").style.width=`${completed/questions.length*100}%`;
+}
 
-    function renderQuestion() {
-      answered = false;
-      const q = questions[current];
+function nextQuestion(){
+if(current<questions.length-1){
+current++;
+saveProgress();
+renderQuestion();
+}else{
+document.getElementById("lessonTitle").textContent="¡Buen trabajo!";
+document.getElementById("question").textContent=`You got ${correct} out of ${questions.length} questions correct.`;
+document.getElementById("translation").textContent="Keep practicing to improve your Spanish!";
+document.getElementById("answers").innerHTML="";
+document.getElementById("feedback").className="feedback";
+document.getElementById("nextButton").className="next show";
+document.getElementById("nextButton").textContent="Practice again";
+document.getElementById("nextButton").onclick=restart;
+}
+}
 
-      document.getElementById("lessonTitle").textContent = q.title;
-      document.getElementById("question").textContent = q.question;
-      document.getElementById("translation").textContent = q.translation;
-      document.getElementById("feedback").className = "feedback";
-      document.getElementById("nextButton").className = "next";
-      document.getElementById("nextButton").textContent =
-        current === questions.length - 1 ? "See my results →" : "Next question →";
+function restart(){
+current=0;
+correct=0;
+attempts=0;
+saveProgress();
+updateStats();
+document.getElementById("nextButton").onclick=nextQuestion;
+renderQuestion();
+}
 
-      const answers = document.getElementById("answers");
-      answers.innerHTML = "";
+function resetProgress(){
+if(confirm("Are you sure you want to erase your saved progress?")){
+localStorage.removeItem("facilProgress");
+current=0;correct=0;attempts=0;
+updateStats();
+document.getElementById("nextButton").onclick=nextQuestion;
+renderQuestion();
+}
+}
 
-      q.answers.forEach(answer => {
-        const button = document.createElement("button");
-        button.className = "answer";
-        button.textContent = answer;
-        button.onclick = () => checkAnswer(answer, button);
-        answers.appendChild(button);
-      });
-
-      updateProgress();
-    }
-
-    function checkAnswer(answer, button) {
-      if (answered) return;
-      answered = true;
-      attempts++;
-
-      const q = questions[current];
-      const isCorrect = answer === q.correct;
-
-      if (isCorrect) correct++;
-
-      document.querySelectorAll(".answer").forEach(btn => {
-        btn.disabled = true;
-        if (btn.textContent === q.correct) btn.classList.add("correct");
-      });
-
-      if (!isCorrect) button.classList.add("wrong");
-
-      const feedback = document.getElementById("feedback");
-      feedback.innerHTML =
-        `<strong>${isCorrect ? "¡Correcto! 🎉" : "Not quite! Let's understand why."}</strong>
-        You chose: <b>${answer}</b><br>
-        Correct answer: <b>${q.correct}</b><br><br>
-        ${q.explanation}`;
-
-      feedback.classList.add("show");
-      document.getElementById("nextButton").classList.add("show");
-
-      document.getElementById("correctCount").textContent = correct;
-      document.getElementById("totalCount").textContent = attempts;
-      updateProgress();
-    }
-
-    function nextQuestion() {
-      if (current < questions.length - 1) {
-        current++;
-        renderQuestion();
-      } else {
-        document.getElementById("lessonTitle").textContent = "¡Buen trabajo!";
-        document.getElementById("question").textContent =
-          `You got ${correct} out of ${questions.length} questions correct.`;
-        document.getElementById("translation").textContent =
-          "Keep practicing to improve your Spanish!";
-        document.getElementById("answers").innerHTML = "";
-        document.getElementById("feedback").className = "feedback";
-        document.getElementById("nextButton").className = "next show";
-        document.getElementById("nextButton").textContent = "Practice again";
-        document.getElementById("nextButton").onclick = restart;
-      }
-    }
-
-    function restart() {
-      current = 0;
-      correct = 0;
-      attempts = 0;
-      document.getElementById("correctCount").textContent = 0;
-      document.getElementById("totalCount").textContent = 0;
-      document.getElementById("nextButton").onclick = nextQuestion;
-      renderQuestion();
-    }
-
-    function updateProgress() {
-      const completed = answered ? current + 1 : current;
-      document.getElementById("progressText").textContent =
-        `${completed} of ${questions.length} questions`;
-      document.getElementById("progressFill").style.width =
-        `${completed / questions.length * 100}%`;
-    }
-
-    renderQuestion();
-  </script>
+loadProgress();
+updateStats();
+renderQuestion();
+</script>
 </body>
 </html>
