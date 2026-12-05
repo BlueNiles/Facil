@@ -1,0 +1,19 @@
+name = "facil-tutor"
+main = "worker.mjs"
+compatibility_date = "2026-12-05"
+
+[vars]
+ALLOWED_ORIGIN = "https://blueniles.github.io"
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+DAILY_REQUEST_LIMIT = "20"
+
+[[durable_objects.bindings]]
+name = "DAILY_QUOTA"
+class_name = "DailyQuota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyQuota"]
+
+[ai]
+binding = "AI"
