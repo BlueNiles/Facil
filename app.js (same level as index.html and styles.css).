@@ -257,15 +257,18 @@ const Facil = {
     }
 
     const page = this.state.currentPage;
+   if (page === "dashboard") root.innerHTML = this.dashboard();
+   else if (page === "lessons") root.innerHTML = this.lessonList();
+   else if (page === "lesson") root.innerHTML = this.lessonPage();
+   else if (page === "lesson-complete") root.innerHTML = this.completionPage();
+   else if (page === "vocabulary") root.innerHTML = this.vocabularyPage();
+   else if (page === "progress") root.innerHTML = this.progressPage();
+   else if (page === "practice") root.innerHTML = this.practicePage();
+   else if (page === "conjugations" && window.FacilConjugations) {
+  window.FacilConjugations.render();
+}
+else root.innerHTML = this.dashboard();
 
-    if (page === "dashboard") root.innerHTML = this.dashboard();
-    else if (page === "lessons") root.innerHTML = this.lessonList();
-    else if (page === "lesson") root.innerHTML = this.lessonPage();
-    else if (page === "lesson-complete") root.innerHTML = this.completionPage();
-    else if (page === "vocabulary") root.innerHTML = this.vocabularyPage();
-    else if (page === "progress") root.innerHTML = this.progressPage();
-    else if (page === "practice") root.innerHTML = this.practicePage();
-    else root.innerHTML = this.dashboard();
   },
 
   dashboard() {
