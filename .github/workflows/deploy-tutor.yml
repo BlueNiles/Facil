@@ -1,0 +1,29 @@
+
+name: Deploy Facil AI Tutor
+
+on:
+  push:
+    branches:
+      - redesign
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-tutor.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Deploy AI backend
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: backend
+          command: deploy
