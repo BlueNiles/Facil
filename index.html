@@ -1,162 +1,63 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f7f2">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8f1">
   <meta name="description" content="Learn Mexican Spanish naturally with Fácil. Interactive lessons, grammar, vocabulary, and real-life practice.">
   <title>Fácil — Learn Spanish Naturally</title>
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <script src="conjugations.js" defer></script>
 </head>
-
 <body>
   <div class="app-shell">
-
     <aside class="sidebar">
-      <a href="#" class="brand" data-page="dashboard">
-        <span class="brand-mark">F</span>
-        <span>Fácil<span class="brand-period">.</span></span>
+      <a href="#" class="brand" data-page="dashboard" aria-label="Fácil home">
+        <span class="brand-mark">F</span><span>Fácil<span class="brand-period">.</span></span>
       </a>
-
       <div class="sidebar-label">LEARN</div>
-
-      <nav class="main-navigation">
-        <button class="nav-item active" data-page="dashboard">
-          <span class="nav-icon">⌂</span>
-          Dashboard
-        </button>
-
-        <button class="nav-item" data-page="lessons">
-          <span class="nav-icon">▤</span>
-          My lessons
-        </button>
-
-        <button class="nav-item" data-page="practice">
-          <span class="nav-icon">✎</span>
-          Practice
-        </button>
-        
-        <button class="nav-item" data-page="conjugations">
-          <span class="nav-icon">Aa</span>
-          Conjugations
-        </button>
-        
-        <button class="nav-item" data-page="vocabulary">
-          <span class="nav-icon">▣</span>
-          Vocabulary
-        </button>
-
-        <button class="nav-item" data-page="progress">
-          <span class="nav-icon">↗</span>
-          My progress
-        </button>
+      <nav class="main-navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
+        <button class="nav-item" data-page="lessons"><span class="nav-icon">▤</span>My lessons</button>
+        <button class="nav-item" data-page="practice"><span class="nav-icon">✎</span>Practice</button>
+        <button class="nav-item" data-page="conjugations"><span class="nav-icon">Aa</span>Conjugations</button>
+        <button class="nav-item" data-page="vocabulary"><span class="nav-icon">▣</span>Vocabulary</button>
+        <button class="nav-item" data-page="progress"><span class="nav-icon">↗</span>My progress</button>
       </nav>
-
       <div class="sidebar-bottom">
         <div class="sidebar-teacher">
-          <div class="teacher-avatar">👨🏻‍🏫</div>
-          <div>
-            <strong>Your Spanish teacher</strong>
-            <span>¡Vamos a aprender!</span>
-          </div>
+          <div class="teacher-avatar" aria-hidden="true">👨🏻‍🏫</div>
+          <div><strong>Your Spanish teacher</strong><span>¡Vamos a aprender!</span></div>
         </div>
-
         <div class="sidebar-footer">Made for curious minds.</div>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
-        <div class="mobile-brand">
-          <span class="brand-mark">F</span>
-          <strong>Fácil<span class="brand-period">.</span></strong>
-        </div>
-
-        <div class="topbar-message">
-          Your journey to Spanish fluency
-        </div>
-
+        <div class="mobile-brand"><span class="brand-mark">F</span><strong>Fácil<span class="brand-period">.</span></strong></div>
+        <div class="topbar-message">Your journey to Spanish fluency</div>
         <div class="topbar-right">
-          <div class="streak-indicator">
-            <span>🔥</span>
-            <strong id="header-streak">0</strong>
-            <span>day streak</span>
-          </div>
-          <div class="profile-avatar">N</div>
+          <div class="streak-indicator"><span>🔥</span><strong id="header-streak">0</strong><span>day streak</span></div>
+          <div class="profile-avatar" aria-label="Profile">N</div>
         </div>
       </header>
-
       <div id="app" class="page-container" aria-live="polite">
-        <div class="loading-state">
-          <div class="loading-logo">F</div>
-          <h2>¡Hola!</h2>
-          <p>Preparing your Spanish classroom...</p>
-        </div>
+        <div class="loading-state"><div class="loading-logo">F</div><h2>¡Hola!</h2><p>Preparing your Spanish classroom...</p></div>
       </div>
-
-      <footer class="mobile-footer">
-        <button data-page="dashboard">
-          <span>⌂</span>
-          Home
-        </button>
-        <button data-page="lessons">
-          <span>▤</span>
-          Lessons
-        </button>
-        <button data-page="practice">
-          <span>✎</span>
-          Practice
-        </button>
-        <button data-page="vocabulary">
-          <span>▣</span>
-          Words
-        </button>
-        <button data-page="progress">
-          <span>↗</span>
-          Progress
-        </button>
+      <footer class="mobile-footer" aria-label="Mobile navigation">
+        <button class="active" data-page="dashboard"><span>⌂</span>Home</button>
+        <button data-page="lessons"><span>▤</span>Lessons</button>
+        <button data-page="practice"><span>✎</span>Practice</button>
+        <button data-page="conjugations"><span>Aa</span>Verbs</button>
+        <button data-page="vocabulary"><span>▣</span>Words</button>
+        <button data-page="progress"><span>↗</span>Progress</button>
       </footer>
     </main>
-
   </div>
-
-  
-
-  <script>
-    document.addEventListener("click", function(event) {
-      const navigationButton = event.target.closest(".nav-item");
-      if (!navigationButton) return;
-
-      document.querySelectorAll(".nav-item").forEach(button => {
-        button.classList.remove("active");
-      });
-
-      navigationButton.classList.add("active");
-    });
-
-    document.addEventListener("click", function(event) {
-      const mobileButton = event.target.closest(".mobile-footer button");
-      if (!mobileButton) return;
-
-      document.querySelectorAll(".mobile-footer button").forEach(button => {
-        button.classList.remove("active");
-      });
-
-      mobileButton.classList.add("active");
-    });
-
-    window.addEventListener("DOMContentLoaded", function() {
-      const streak = localStorage.getItem("facil_streak") || "0";
-      const streakElement = document.getElementById("header-streak");
-
-      if (streakElement) streakElement.textContent = streak;
-    });
-  </script>
 </body>
 </html>
