@@ -6,6 +6,8 @@ compatibility_date = "2026-12-05"
 ALLOWED_ORIGIN = "https://blueniles.github.io"
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 DAILY_REQUEST_LIMIT = "20"
+VOICE_DAILY_LIMIT = "20"
+VOICE_CHARACTER_LIMIT = "1200"
 
 [[durable_objects.bindings]]
 name = "DAILY_QUOTA"
