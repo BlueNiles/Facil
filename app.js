@@ -1,436 +1,185 @@
-
 /* =========================================
-   FÁCIL — MAIN LEARNING ENGINE
+   FÁCIL — EXPANDED LEARNING ENGINE
+   Course content, sentence practice, daily vocabulary,
+   spaced review, progress, and searchable reference library.
    ========================================= */
+(() => {
+  "use strict";
+  const $ = (selector, root=document) => root.querySelector(selector);
+  const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const todayKey = () => new Date().toLocaleDateString("en-CA");
+  const addDays = (date, days) => { const d=new Date(`${date}T12:00:00`); d.setDate(d.getDate()+days); return d.toLocaleDateString("en-CA"); };
 
-const Facil = {
-  currentPage: "dashboard",
-  currentLesson: 0,
-  currentQuestion: 0,
-  selectedAnswer: null,
-  answered: false,
-  score: 0,
+  const course = [
+    {unit:"1",title:"Meet and greet",level:"A1",description:"Start speaking: greetings, introductions, questions, and basic identity.",lessons:[
+      {title:"Greetings and first expressions",skill:"Vocabulary · Conversation",teaching:"Spanish greetings depend on the time of day and the situation. Hola works in almost any casual situation. You can greet someone and then ask how they are.",examples:[["Hola, ¿cómo estás?","Hi, how are you?"],["Buenos días.","Good morning."],["Mucho gusto.","Nice to meet you."],["Hasta luego.","See you later."]],activities:[
+        {type:"mcq",prompt:"Someone says ‘Buenos días.’ What does it mean?",options:["Good morning","Good night","See you later"],answer:"Good morning",explain:"Buenos días is the usual greeting for the morning."},
+        {type:"text",prompt:"Write the Spanish word for ‘thank you.’",answers:["gracias"],hint:"It starts with gra-.",explain:"Gracias means thank you. Por favor means please."},
+        {type:"mcq",prompt:"Which expression means ‘Nice to meet you’?",options:["Mucho gusto","Buenas noches","De nada"],answer:"Mucho gusto",explain:"Mucho gusto is a common way to say nice to meet you."}]},
+      {title:"Introduce yourself",skill:"Full sentences · SER",teaching:"Use me llamo + name to say your name. Use soy + identity or origin. Spanish often leaves out yo because the verb ending already tells us who is speaking.",examples:[["Me llamo Ana.","My name is Ana."],["Soy de México.","I am from Mexico."],["Soy estudiante.","I am a student."],["¿Cómo te llamas?","What is your name?"]],activities:[
+        {type:"mcq",prompt:"How do you say ‘My name is Luis’?",options:["Me llamo Luis.","Estoy Luis.","Mi llamo Luis."],answer:"Me llamo Luis.",explain:"Me llamo is the natural expression for my name is."},
+        {type:"build",prompt:"Build: ‘I am from Mexico.’",words:["Soy","de","México"],answer:"Soy de México.",explain:"Soy = I am; de = from; México = Mexico."},
+        {type:"text",prompt:"Complete the sentence: Yo ___ estudiante.",answers:["soy"],hint:"Use SER for identity.",explain:"Soy is the yo form of SER. Soy estudiante = I am a student."}]},
+      {title:"Subject pronouns",skill:"Grammar · Sentence structure",teaching:"Subject pronouns identify who performs the action. In everyday Spanish, the pronoun is often optional: Yo hablo español and Hablo español can both mean I speak Spanish.",examples:[["yo","I"],["tú","you (informal)"],["usted","you (formal)"],["nosotros / nosotras","we"],["ustedes","you all (common in Mexico)"]],activities:[
+        {type:"mcq",prompt:"Which pronoun means ‘we’?",options:["Nosotros","Ustedes","Ella"],answer:"Nosotros",explain:"Nosotros or nosotras means we."},
+        {type:"mcq",prompt:"Which plural ‘you’ is normally used in Mexico?",options:["Ustedes","Vosotros","Tú"],answer:"Ustedes",explain:"Mexican Spanish uses ustedes for plural you. Vosotros is primarily used in Spain."},
+        {type:"build",prompt:"Build: ‘We are students.’",words:["Somos","estudiantes"],answer:"Somos estudiantes.",explain:"Somos is the nosotros form of SER. The subject pronoun nosotros can be omitted."}]},
+      {title:"Ask simple questions",skill:"Communication · Questions",teaching:"Question words help you keep a conversation going. Spanish uses ¿ at the beginning and ? at the end of a question.",examples:[["¿Cómo estás?","How are you?"],["¿De dónde eres?","Where are you from?"],["¿Dónde vives?","Where do you live?"],["¿Qué haces?","What do you do? / What are you doing?"]],activities:[
+        {type:"mcq",prompt:"Which word means ‘where’?",options:["Dónde","Cuándo","Quién"],answer:"Dónde",explain:"Dónde asks about a place: ¿Dónde vives?"},
+        {type:"text",prompt:"Write the Spanish question word for ‘why.’",answers:["por qué","porque"],hint:"Two words, with an accent on qué.",explain:"¿Por qué? means why. Porque (one word) means because."},
+        {type:"build",prompt:"Build: ‘Where do you live?’",words:["¿Dónde","vives?"],answer:"¿Dónde vives?",explain:"Dónde means where; vives is the tú form of vivir."}]}
+    ]},
+    {unit:"2",title:"Everyday life",level:"A1",description:"Talk about routines, places, food, and what you do every day.",lessons:[
+      {title:"Regular -AR verbs",skill:"Grammar · Full sentences",teaching:"To conjugate a regular -AR verb in the present tense, remove -ar and add: -o, -as, -a, -amos, -an. HABLAR becomes hablo, hablas, habla, hablamos, hablan.",examples:[["Yo trabajo.","I work."],["Tú estudias.","You study."],["Ella habla español.","She speaks Spanish."],["Trabajamos juntos.","We work together."]],activities:[
+        {type:"mcq",prompt:"Complete: Yo ___ español. (hablar)",options:["hablo","hablas","habla"],answer:"hablo",explain:"For yo, regular -AR verbs use -o: hablar → hablo."},
+        {type:"text",prompt:"Write the tú form of estudiar.",answers:["estudias"],hint:"Remove -ar and add -as.",explain:"Estudiar → estudi + as = estudias."},
+        {type:"build",prompt:"Build: ‘She works in Mexico.’",words:["Ella","trabaja","en","México"],answer:"Ella trabaja en México.",explain:"Ella + trabaja (the él/ella form) + en México."}]},
+      {title:"Regular -ER and -IR verbs",skill:"Grammar · Sentence building",teaching:"Regular -ER verbs use -o, -es, -e, -emos, -en. Regular -IR verbs use -o, -es, -e, -imos, -en. Compare comer and vivir.",examples:[["Como fruta.","I eat fruit."],["Bebes agua.","You drink water."],["Vivimos aquí.","We live here."],["Ellos aprenden español.","They learn Spanish."]],activities:[
+        {type:"mcq",prompt:"Complete: Nosotros ___ en Sioux Falls. (vivir)",options:["vivimos","viven","vives"],answer:"vivimos",explain:"Nosotros uses -imos for regular -IR verbs."},
+        {type:"text",prompt:"Write the yo form of comer.",answers:["como"],hint:"Remove -er and add -o.",explain:"Comer → como."},
+        {type:"build",prompt:"Build: ‘They eat tacos.’",words:["Ellos","comen","tacos"],answer:"Ellos comen tacos.",explain:"Ellos is followed by comen, the ellos form of comer."}]},
+      {title:"SER or ESTAR in context",skill:"Grammar · Meaning",teaching:"SER often describes identity, origin, characteristics, relationships, and time. ESTAR often describes location, conditions, and current states. Think about what the sentence means rather than memorizing ‘permanent versus temporary.’",examples:[["Soy enfermero.","I am a nurse."],["Estoy cansado.","I am tired."],["Ella es de México.","She is from Mexico."],["Estamos en casa.","We are at home."]],activities:[
+        {type:"mcq",prompt:"Complete: Mi hermana ___ médica.",options:["es","está","son"],answer:"es",explain:"Use SER for identity or profession: es médica."},
+        {type:"mcq",prompt:"Complete: Nosotros ___ en casa.",options:["estamos","somos","están"],answer:"estamos",explain:"Use ESTAR for location: estamos en casa."},
+        {type:"text",prompt:"Complete: Hoy yo ___ muy cansado. (estar)",answers:["estoy"],hint:"Use the yo form of ESTAR.",explain:"Estoy describes how you feel today."}]},
+      {title:"Food and ordering",skill:"Vocabulary · Practical conversation",teaching:"Use quisiera or me gustaría to make a polite request. Quiero is also common and direct. In Mexico, you may hear ¿Me da…? when ordering or asking for something.",examples:[["Quisiera un café.","I would like a coffee."],["¿Me da agua, por favor?","Can you give me water, please?"],["La cuenta, por favor.","The bill, please."],["Está delicioso.","It's delicious."]],activities:[
+        {type:"mcq",prompt:"What does ‘La cuenta, por favor’ mean?",options:["The bill, please","The menu, please","A table for two"],answer:"The bill, please",explain:"La cuenta is the bill or check."},
+        {type:"build",prompt:"Build: ‘I would like water, please.’",words:["Quisiera","agua,","por","favor."],answer:"Quisiera agua, por favor.",explain:"Quisiera is a polite way to say I would like."},
+        {type:"text",prompt:"Write ‘please’ in Spanish.",answers:["por favor"],hint:"Two words.",explain:"Por favor means please."}]}
+    ]},
+    {unit:"3",title:"People and places",level:"A1",description:"Describe people, talk about family, and navigate everyday situations.",lessons:[
+      {title:"Family and possessives",skill:"Vocabulary · Grammar",teaching:"Mi means my, tu means your (informal), and su can mean his, her, or your formal. Nuestro/nuestra means our and agrees with the noun. Add -s for plural mi/mis and tu/tus.",examples:[["Mi familia","My family"],["Tus hijos","Your children"],["Su hermano","His/her brother"],["Nuestra casa","Our house"]],activities:[
+        {type:"mcq",prompt:"Complete: María ama a ___ familia.",options:["su","tu","mi"],answer:"su",explain:"Su means her in this context: María ama a su familia."},
+        {type:"mcq",prompt:"Choose the correct phrase for ‘our house.’",options:["Nuestra casa","Nuestro casa","Nuestros casa"],answer:"Nuestra casa",explain:"Casa is feminine singular, so use nuestra."},
+        {type:"build",prompt:"Build: ‘My children live here.’",words:["Mis","hijos","viven","aquí."],answer:"Mis hijos viven aquí.",explain:"Mis agrees with plural hijos. Viven is the ellos form of vivir."}]},
+      {title:"Describe people",skill:"Vocabulary · Adjective agreement",teaching:"Many adjectives change to agree with the noun. A masculine singular noun may use alto; a feminine singular noun alta. Plural forms usually add -s. Adjectives commonly follow the noun.",examples:[["un hombre alto","a tall man"],["una mujer alta","a tall woman"],["dos niños pequeños","two small boys"],["una persona amable","a kind person"]],activities:[
+        {type:"mcq",prompt:"Complete: una casa ___. (big)",options:["grande","grandes","grando"],answer:"grande",explain:"Grande works with feminine singular casa. It does not change for masculine/feminine."},
+        {type:"text",prompt:"Write the feminine form of ‘alto.’",answers:["alta"],hint:"Change the final -o.",explain:"Alto becomes alta with a feminine singular noun."},
+        {type:"build",prompt:"Build: ‘The children are happy.’",words:["Los","niños","están","felices."],answer:"Los niños están felices.",explain:"Están is the ellos form of estar. Felices is plural."}]},
+      {title:"The personal A",skill:"Grammar · Sentence accuracy",teaching:"Spanish commonly places a before a specific person who is the direct object: Veo a María. Do not normally use it before ordinary objects: Veo la casa. Learn the pattern in complete sentences.",examples:[["Veo a María.","I see María."],["Conozco a tu hermano.","I know your brother."],["Llamo a mi mamá.","I call my mom."],["Veo la casa.","I see the house."]],activities:[
+        {type:"mcq",prompt:"Choose the natural sentence.",options:["Conozco a tu hermano.","Conozco tu hermano.","Conozco para tu hermano."],answer:"Conozco a tu hermano.",explain:"Use the personal a before a specific person who is the direct object."},
+        {type:"mcq",prompt:"Complete: Veo ___ casa.",options:["la","a la","por la"],answer:"la",explain:"The personal a is not normally used before an ordinary object like a house."},
+        {type:"text",prompt:"Add the missing word: Amo ___ mi familia.",answers:["a"],hint:"This is the personal A before people/family members.",explain:"Amo a mi familia is the usual form."}]},
+      {title:"Around town and directions",skill:"Vocabulary · Practical conversation",teaching:"Use ¿Dónde está…? to ask where a place is. A la derecha means to the right, a la izquierda means to the left, and todo derecho means straight ahead. Use estar to locate places.",examples:[["¿Dónde está el baño?","Where is the bathroom?"],["A la derecha","To the right"],["A la izquierda","To the left"],["Sigue todo derecho","Continue straight ahead"]],activities:[
+        {type:"mcq",prompt:"What does ‘a la izquierda’ mean?",options:["To the left","To the right","Straight ahead"],answer:"To the left",explain:"Izquierda means left."},
+        {type:"build",prompt:"Build: ‘Where is the bathroom?’",words:["¿Dónde","está","el","baño?"],answer:"¿Dónde está el baño?",explain:"Dónde asks where; está is used to locate something."},
+        {type:"text",prompt:"Write the Spanish word for ‘right’ (direction).",answers:["derecha"],hint:"A la ___ .",explain:"Derecha means right; a la derecha = to the right."}]}
+    ]}
+  ];
 
-  lessons: [
-    {
-      title: "First conversations",
-      level: "A1",
-      description: "Learn greetings and basic introductions.",
-      teaching: "Spanish greetings change depending on the situation. Hola means hello. Buenos días means good morning. Mucho gusto means nice to meet you.",
-      examples: [
-        ["Hola", "Hello"],
-        ["Buenos días", "Good morning"],
-        ["¿Cómo estás?", "How are you?"],
-        ["Mucho gusto", "Nice to meet you"]
-      ],
-      questions: [
-        { q: "How do you say hello in Spanish?", a: ["Hola", "Gracias", "Adiós"], correct: 0, explanation: "Hola means hello. It is commonly used throughout the Spanish-speaking world." },
-        { q: "What does 'Buenos días' mean?", a: ["Good night", "Good morning", "Goodbye"], correct: 1, explanation: "Buenos días means good morning." },
-        { q: "How do you say 'Thank you'?", a: ["Por favor", "Perdón", "Gracias"], correct: 2, explanation: "Gracias means thank you. Por favor means please." }
-      ]
-    },
-    {
-      title: "SER vs. ESTAR",
-      level: "A1",
-      description: "Understand the two most important Spanish verbs.",
-      teaching: "Spanish has two verbs for 'to be.' SER usually describes identity, characteristics, origin, and time. ESTAR usually describes location, conditions, and temporary states. Context matters, and some uses overlap.",
-      examples: [
-        ["Soy estudiante.", "I am a student."],
-        ["Ella es mexicana.", "She is Mexican."],
-        ["Estoy cansado.", "I am tired."],
-        ["Estamos en casa.", "We are at home."]
-      ],
-      questions: [
-        { q: "Complete: Yo ___ estudiante.", a: ["estoy", "soy", "eres"], correct: 1, explanation: "Use soy, from SER, to describe identity or profession. Yo soy = I am." },
-        { q: "Complete: Ella ___ cansada.", a: ["es", "son", "está"], correct: 2, explanation: "Use está, from ESTAR, to describe how someone feels or their current condition." },
-        { q: "Complete: Nosotros ___ en México.", a: ["estamos", "somos", "están"], correct: 0, explanation: "Use estamos because location generally takes ESTAR." }
-      ]
-    },
-    {
-      title: "POR vs. PARA",
-      level: "A1",
-      description: "Learn how to express reasons, destinations, and purposes.",
-      teaching: "PARA often expresses purpose, destination, or a deadline. POR often expresses cause, exchange, duration, or movement through an area. The best choice depends on what you mean.",
-      examples: [
-        ["Esto es para ti.", "This is for you."],
-        ["Estudio para aprender.", "I study in order to learn."],
-        ["Gracias por ayudarme.", "Thank you for helping me."],
-        ["Caminamos por el parque.", "We walk through the park."]
-      ],
-      questions: [
-        { q: "Este regalo es ___ ti. (This gift is for you.)", a: ["por", "para", "de"], correct: 1, explanation: "Use PARA for the intended recipient: para ti = for you." },
-        { q: "Gracias ___ venir.", a: ["para", "con", "por"], correct: 2, explanation: "Use POR to express the reason for gratitude: gracias por venir." },
-        { q: "Estudio ___ aprender español.", a: ["para", "por", "a"], correct: 0, explanation: "Use PARA to express purpose: studying in order to learn Spanish." }
-      ]
-    },
-    {
-      title: "Possessive words",
-      level: "A1",
-      description: "Say my, your, his, her, and our.",
-      teaching: "Spanish possessives usually come before the noun. Mi means my, tu means your, su can mean his, her, or your formal, and nuestro means our. Possessives agree with the thing owned in number, and sometimes gender.",
-      examples: [
-        ["Mi casa", "My house"],
-        ["Tu familia", "Your family"],
-        ["Su libro", "His or her book"],
-        ["Nuestra comida", "Our food"]
-      ],
-      questions: [
-        { q: "Complete: María ama a ___ familia.", a: ["mi", "su", "tu"], correct: 1, explanation: "Su means her in this sentence. María ama a su familia = María loves her family." },
-        { q: "How do you say 'my house'?", a: ["Tu casa", "Su casa", "Mi casa"], correct: 2, explanation: "Mi means my. Mi casa = my house." },
-        { q: "How do you say 'our house'?", a: ["Nuestra casa", "Su casa", "Mi casa"], correct: 0, explanation: "Nuestra means our when referring to a feminine singular noun such as casa." }
-      ]
-    },
-    {
-      title: "The personal A",
-      level: "A1",
-      description: "Understand when Spanish uses the word 'a' before people.",
-      teaching: "Spanish often places a before a specific person who is the direct object of a verb. This is called the personal A. It does not usually translate directly into English.",
-      examples: [
-        ["Veo a María.", "I see María."],
-        ["Conozco a tu hermano.", "I know your brother."],
-        ["Amo a mi familia.", "I love my family."],
-        ["Veo la casa.", "I see the house."]
-      ],
-      questions: [
-        { q: "Complete: Veo ___ María.", a: ["a", "para", "por"], correct: 0, explanation: "Use the personal A before a specific person who receives the action: veo a María." },
-        { q: "Which sentence is correct?", a: ["Conozco tu hermano.", "Conozco a tu hermano.", "Conozco para tu hermano."], correct: 1, explanation: "Use the personal A before tu hermano because he is a specific person." },
-        { q: "Complete: Veo ___ casa.", a: ["a la", "por la", "la"], correct: 2, explanation: "The personal A is generally not used before ordinary objects. Veo la casa = I see the house." }
-      ]
-    }
-  ],
+  const dailyWords = [
+    ["aprovechar","to make the most of / take advantage of","Aprovecha el día.","Make the most of the day.","Everyday"],
+    ["antojo","craving / sudden desire","Tengo antojo de tacos.","I'm craving tacos.","Food"],
+    ["platicar","to chat / talk","Me gusta platicar contigo.","I like chatting with you.","Conversation"],
+    ["pendiente","pending / something to take care of","Tengo algo pendiente.","I have something I need to take care of.","Everyday"],
+    ["apenas","barely / just","Apenas estoy aprendiendo.","I'm just learning.","Everyday"],
+    ["quedar","to remain / to meet / to fit","¿A qué hora quedamos?","What time shall we meet?","Verbs"],
+    ["echar de menos","to miss someone/something","Te echo de menos.","I miss you.","Expressions"],
+    ["platicamos","we chat","Platicamos después.","We'll talk later.","Conversation"],
+    ["cerca","near / close","Vivo cerca de aquí.","I live near here.","Places"],
+    ["lejos","far","La tienda está lejos.","The store is far away.","Places"],
+    ["todavía","still / yet","Todavía no entiendo.","I still don't understand.","Everyday"],
+    ["enseñar","to teach / to show","Quiero enseñar español.","I want to teach Spanish.","Verbs"],
+    ["despacio","slowly","Habla más despacio, por favor.","Speak more slowly, please.","Conversation"],
+    ["ahorita","right now / in a little while","Ahorita voy.","I'm coming in a moment.","Mexican Spanish"],
+    ["mande","pardon? / could you repeat that?","¿Mande? No escuché.","Pardon? I didn't hear.","Mexican Spanish"],
+    ["chamba","job / work (informal)","Tengo mucha chamba.","I have a lot of work.","Mexican Spanish"],
+    ["güey","dude / buddy (very informal)","¿Qué pasó, güey?","What's up, dude?","Mexican Spanish"],
+    ["órale","expression of surprise/agreement/encouragement","¡Órale, vamos!","All right, let's go!","Mexican Spanish"],
+    ["desayunar","to eat breakfast","Desayuno a las siete.","I eat breakfast at seven.","Verbs"],
+    ["conseguir","to get / obtain","Quiero conseguir un libro.","I want to get a book.","Verbs"],
+    ["aunque","although / even though","Voy aunque llueva.","I'll go even if it rains.","Connectors"],
+    ["por eso","that's why / therefore","Estoy cansado; por eso descanso.","I'm tired; that's why I rest.","Connectors"],
+    ["juntos","together","Aprendemos juntos.","We learn together.","Everyday"],
+    ["todavía no","not yet","Todavía no estoy listo.","I'm not ready yet.","Expressions"],
+    ["de repente","suddenly","De repente empezó a llover.","Suddenly it started raining.","Expressions"],
+    ["cuidar","to take care of","Cuido a mis hijos.","I take care of my children.","Verbs"],
+    ["lograr","to achieve / manage to","Puedes lograrlo.","You can do it.","Verbs"],
+    ["mientras","while","Escucho música mientras trabajo.","I listen to music while I work.","Connectors"],
+    ["en cuanto","as soon as","Te llamo en cuanto llegue.","I'll call you as soon as I arrive.","Expressions"],
+    ["vale la pena","it's worth it","Estudiar vale la pena.","Studying is worth it.","Expressions"]
+  ];
 
-  state: {
-    completedLessons: [],
-    vocabulary: [],
-    streak: 0,
-    totalCorrect: 0
-  },
+  const defaults = {completedLessons:[],vocabulary:[],streak:0,lastActivity:null,totalCorrect:0,totalAnswered:0,history:[],dailyGoal:10,xp:0,lessonBest:{}};
+  const state = {page:"dashboard",lessonIndex:0,activityIndex:0,answer:null,feedback:null,buildSelection:[],libraryQuery:"",reviewIndex:0,conversationIndex:0};
+  let progress;
+  try { progress={...defaults,...JSON.parse(localStorage.getItem("facil-progress-v2")||"{}")}; }
+  catch { progress={...defaults}; }
+  if (!Array.isArray(progress.vocabulary)) progress.vocabulary=[];
+  progress.vocabulary=progress.vocabulary.map(v=>typeof v==="string"?{word:v,meaning:"Saved from a lesson",example:"",translation:"",category:"Saved",due:todayKey(),interval:0,streak:0}:v);
 
-  init() {
-    try {
-      const saved = JSON.parse(localStorage.getItem("facil-progress"));
-      if (saved) this.state = { ...this.state, ...saved };
-    } catch (error) {
-      console.warn("Fácil progress could not be loaded.", error);
-    }
+  const allLessons = () => course.flatMap(unit=>unit.lessons.map(lesson=>({...lesson,unit:unit.unit,unitTitle:unit.title,level:unit.level})));
+  const lessons = allLessons();
+  const currentLesson = () => lessons[state.lessonIndex];
+  const currentActivity = () => currentLesson().activities[state.activityIndex];
+  const save = () => { try { localStorage.setItem("facil-progress-v2",JSON.stringify(progress)); } catch(e) { console.warn("Could not save progress",e); } };
+  const savedWord = word => progress.vocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase());
+  const addWord = item => { if(!savedWord(item.word)){progress.vocabulary.push({...item,due:todayKey(),interval:0,streak:0});save();render();} };
+  const dailyWord = () => { const day=Math.floor(new Date().setHours(0,0,0,0)/86400000); const item=dailyWords[((day%dailyWords.length)+dailyWords.length)%dailyWords.length]; return {word:item[0],meaning:item[1],example:item[2],translation:item[3],category:item[4]}; };
+  const recordActivity = correct => { progress.totalAnswered++; if(correct){progress.totalCorrect++;progress.xp+=10;} progress.history.push({date:todayKey(),correct,lesson:currentLesson().title,skill:currentLesson().skill}); if(progress.history.length>300)progress.history=progress.history.slice(-300); save(); };
+  const markStudyDay = () => { const today=todayKey(); if(progress.lastActivity!==today){const yesterday=addDays(today,-1);progress.streak=progress.lastActivity===yesterday?(progress.streak||0)+1:1;progress.lastActivity=today;} save(); };
+  const startLesson = index => { state.lessonIndex=index;state.activityIndex=0;state.answer=null;state.feedback=null;state.buildSelection=[];lessonCorrectCount=0;state.page="lesson";markStudyDay();render(); };
+  const finishLesson = () => { const id=state.lessonIndex;if(!progress.completedLessons.includes(id))progress.completedLessons.push(id);progress.lessonBest[id]=Math.max(progress.lessonBest[id]||0,lessonCorrectCount);save();state.page="complete";render(); };
+  let lessonCorrectCount=0;
 
-    document.addEventListener("click", (event) => {
-      const pageButton = event.target.closest("[data-page]");
-      const lessonButton = event.target.closest("[data-lesson]");
-      const answerButton = event.target.closest("[data-answer]");
-      const nextButton = event.target.closest("[data-next]");
-      const saveButton = event.target.closest("[data-save-word]");
+  function nav(page){state.page=page;state.feedback=null;state.answer=null;render();}
+  function answerMCQ(value){if(state.feedback)return;const a=currentActivity(),correct=value===a.answer;state.answer=value;state.feedback={correct,message:a.explain};recordActivity(correct);if(correct)lessonCorrectCount++;render();}
+  function submitText(){if(state.feedback)return;const a=currentActivity(),value=($('#text-answer')?.value||"").trim().toLowerCase().replace(/[.!?¿¡]/g,"");const accepted=a.answers.map(x=>x.toLowerCase().replace(/[.!?¿¡]/g,""));const correct=accepted.includes(value);state.answer=value;state.feedback={correct,message:a.explain};recordActivity(correct);if(correct)lessonCorrectCount++;render();}
+  function submitBuild(){if(state.feedback)return;const a=currentActivity(),value=state.buildSelection.map(i=>a.words[i]).join(" ");const normalize=s=>s.toLowerCase().replace(/[.!?¿¡]/g,"").replace(/\s+/g," ").trim();const correct=normalize(value)===normalize(a.answer);state.answer=value;state.feedback={correct,message:a.explain};recordActivity(correct);if(correct)lessonCorrectCount++;render();}
+  function nextActivity(){const list=currentLesson().activities;if(state.activityIndex<list.length-1){state.activityIndex++;state.answer=null;state.feedback=null;state.buildSelection=[];render();}else finishLesson();}
+  function saveDailyWord(){addWord(dailyWord());}
+  function reviewWords(){return progress.vocabulary.filter(w=>!w.due||w.due<=todayKey());}
+  function rateReview(rating){const words=reviewWords(),item=words[state.reviewIndex];if(!item)return;const intervals={again:1,hard:1,good:item.interval?Math.min(30,item.interval*2):2,easy:item.interval?Math.min(60,Math.round(item.interval*2.5)):4};item.interval=intervals[rating];item.streak=rating==="again"?0:(item.streak||0)+1;item.due=addDays(todayKey(),item.interval||1);state.reviewIndex++;save();render();}
 
-      if (pageButton) {
-        event.preventDefault();
-        this.navigate(pageButton.dataset.page);
-      }
+  function dashboard(){const done=progress.completedLessons.length,word=dailyWord(),due=reviewWords().length;return `<section class="page"><p class="eyebrow">YOUR LEARNING JOURNEY</p><section class="hero"><div><p class="eyebrow">¡HOLA! WELCOME TO FÁCIL</p><h1>Learn to think and speak in Spanish.</h1><p>Build real sentences, understand grammar, grow your vocabulary, and practice Mexican Spanish every day.</p><div class="hero-actions"><button class="primary-button" data-page="course">Continue learning →</button><button class="secondary-button" data-page="sentences">Build a sentence</button></div></div><div class="hero-art" aria-hidden="true">👨🏻‍🏫</div></section>
+    <div class="stats-grid"><div class="stat-card"><span>Lessons completed</span><strong>${done}/${lessons.length}</strong></div><div class="stat-card"><span>Words saved</span><strong>${progress.vocabulary.length}</strong></div><div class="stat-card"><span>XP earned</span><strong>${progress.xp}</strong></div></div>
+    <div class="daily-card"><div><p class="eyebrow">WORD OF THE DAY · ${escapeHTML(word.category)}</p><h2>${escapeHTML(word.word)}</h2><p><strong>${escapeHTML(word.meaning)}</strong></p><p class="spanish-example">${escapeHTML(word.example)}</p><p class="muted">${escapeHTML(word.translation)}</p><button class="secondary-button" data-action="save-daily" ${savedWord(word.word)?"disabled":""}>${savedWord(word.word)?"✓ Saved":"+ Save word"}</button></div><div class="daily-icon">📖</div></div>
+    <div class="section-heading"><h2>Your A1 learning path</h2><button class="text-button" data-page="course">View course map →</button></div><div class="unit-grid">${course.map(unit=>`<article class="unit-card"><span class="level-tag">${unit.level} · UNIT ${unit.unit}</span><h3>${escapeHTML(unit.title)}</h3><p>${escapeHTML(unit.description)}</p><strong>${unit.lessons.length} lessons</strong><button class="secondary-button" data-action="unit" data-unit="${unit.unit}">Open unit →</button></article>`).join("")}</div>
+    <div class="quick-grid"><button class="quick-card" data-page="review"><span>↻</span><strong>Review words</strong><small>${due} due today</small></button><button class="quick-card" data-page="library"><span>⌕</span><strong>Look something up</strong><small>Grammar and usage guide</small></button><button class="quick-card" data-page="conversation"><span>☏</span><strong>Conversation practice</strong><small>Try a real-life situation</small></button></div></section>`;}
 
-      if (lessonButton) {
-        this.startLesson(Number(lessonButton.dataset.lesson));
-      }
+  function coursePage(){return `<section class="page"><p class="eyebrow">STRUCTURED COURSE</p><h1>Your Spanish course</h1><p>Start with A1 foundations. Each lesson teaches a concept, shows examples, and asks you to use it in different ways.</p>${course.map(unit=>`<section class="course-unit"><div class="unit-heading"><div><span class="level-tag">${unit.level} · UNIT ${unit.unit}</span><h2>${escapeHTML(unit.title)}</h2><p>${escapeHTML(unit.description)}</p></div><span class="unit-count">${unit.lessons.filter(l=>progress.completedLessons.includes(lessons.findIndex(item=>item.title===l.title&&item.unit===unit.unit))).length}/${unit.lessons.length}</span></div><div class="lesson-grid">${unit.lessons.map(lesson=>{const index=lessons.findIndex(item=>item.title===lesson.title&&item.unit===unit.unit),done=progress.completedLessons.includes(index);return `<article class="lesson-card"><span class="skill-tag">${escapeHTML(lesson.skill)}</span>${done?'<span class="completed-label">✓ Completed</span>':''}<h3>${escapeHTML(lesson.title)}</h3><p>${escapeHTML(lesson.teaching.slice(0,120))}…</p><button class="secondary-button" data-action="start-lesson" data-index="${index}">${done?"Practice again":"Start lesson"} →</button></article>`;}).join("")}</div></section>`).join("")}<p class="note">This is the first A1 course expansion. Higher levels will be added as complete, reviewed curriculum—not just empty level labels.</p></section>`;}
 
-      if (answerButton) {
-        this.answerQuestion(Number(answerButton.dataset.answer));
-      }
+  function lessonPage(){const l=currentLesson(),a=currentActivity(),n=l.activities.length,pct=Math.round((state.activityIndex/n)*100);let activity="";if(a.type==="mcq"){activity=`<div class="answer-list">${a.options.map(option=>`<button class="answer-option" data-action="answer" data-value="${escapeHTML(option)}" ${state.feedback?"disabled":""} ${state.feedback&&option===a.answer?'data-correct="true"':''} ${state.feedback&&option===state.answer&&option!==a.answer?'data-wrong="true"':''}>${escapeHTML(option)}</button>`).join("")}</div>`;}else if(a.type==="text"){activity=`<div class="text-answer-row"><input id="text-answer" type="text" placeholder="Type your answer…" ${state.feedback?"disabled":""}><button class="primary-button" data-action="submit-text" ${state.feedback?"disabled":""}>Check answer</button></div>${a.hint?`<p class="hint">Hint: ${escapeHTML(a.hint)}</p>`:''}`;}else{activity=`<p class="hint">Tap the words in the correct order. Tap a selected word to remove it.</p><div class="build-answer">${state.buildSelection.map((i,pos)=>`<button class="word-tile selected" data-action="remove-word" data-position="${pos}">${escapeHTML(a.words[i])}</button>`).join("")||'<span class="muted">Your sentence will appear here.</span>'}</div><div class="word-bank">${a.words.map((w,i)=>`<button class="word-tile" data-action="add-word" data-index="${i}" ${state.buildSelection.includes(i)||state.feedback?"disabled":""}>${escapeHTML(w)}</button>`).join("")}</div><button class="primary-button" data-action="submit-build" ${state.feedback?"disabled":""}>Check sentence</button>`;}
+    return `<section class="page classroom"><button class="text-button" data-page="course">← Back to course</button><p class="eyebrow">A1 · UNIT ${l.unit} · ${escapeHTML(l.skill)}</p><h1>${escapeHTML(l.title)}</h1><div class="lesson-progress"><div style="width:${pct}%"></div></div><article class="teaching-card"><p class="eyebrow">LESSON EXPLANATION</p><h2>Understand it first.</h2><p>${escapeHTML(l.teaching)}</p><div class="example-list">${l.examples.map(ex=>`<div class="example-row"><div><strong>${escapeHTML(ex[0])}</strong><span>${escapeHTML(ex[1])}</span></div><button class="text-button" data-action="save-example" data-word="${escapeHTML(ex[0])}" data-meaning="${escapeHTML(ex[1])}">+ Save</button></div>`).join("")}</div></article><article class="question-card"><p class="eyebrow">PRACTICE · ${state.activityIndex+1} OF ${n} · ${a.type.toUpperCase()}</p><h2>${escapeHTML(a.prompt)}</h2>${activity}${state.feedback?`<div class="feedback ${state.feedback.correct?'':'incorrect'}"><h3>${state.feedback.correct?'¡Muy bien! 🎉':'Let’s learn from that.'}</h3><p>${escapeHTML(state.feedback.message)}</p>${!state.feedback.correct&&a.type==='build'?`<p><strong>Suggested answer:</strong> ${escapeHTML(a.answer)}</p>`:''}<button class="primary-button" data-action="next-activity">${state.activityIndex===n-1?'Finish lesson':'Continue →'}</button></div>`:''}</article></section>`;}
 
-      if (nextButton) {
-        this.nextQuestion();
-      }
+  function completePage(){const l=currentLesson();return `<section class="completion-page"><div class="completion-icon">🎉</div><p class="eyebrow">LESSON COMPLETE</p><h1>¡Excelente trabajo!</h1><p>You finished <strong>${escapeHTML(l.title)}</strong>.</p><p>You practiced explanations, examples, and different exercise types. Keep reviewing so the material sticks.</p><button class="primary-button" data-page="course">Back to course map</button><button class="text-button" data-page="dashboard">Return to dashboard</button></section>`;}
 
-      if (saveButton) {
-        this.addVocabulary(saveButton.dataset.saveWord);
-      }
-    });
+  function vocabularyPage(){const words=progress.vocabulary;return `<section class="page"><p class="eyebrow">YOUR PERSONAL WORD BANK</p><h1>Vocabulary</h1><p>Save words from lessons and the daily word. Each saved word enters your review schedule.</p><div class="stats-grid"><div class="stat-card"><span>Total saved</span><strong>${words.length}</strong></div><div class="stat-card"><span>Due for review</span><strong>${reviewWords().length}</strong></div><div class="stat-card"><span>Daily word</span><strong>${escapeHTML(dailyWord().word)}</strong></div></div>${words.length?`<div class="vocabulary-grid">${words.map(w=>`<article class="vocabulary-card"><span class="skill-tag">${escapeHTML(w.category||'Saved word')}</span><h2>${escapeHTML(w.word)}</h2><p>${escapeHTML(w.meaning||'')}</p>${w.example?`<p class="spanish-example">${escapeHTML(w.example)}</p><p class="muted">${escapeHTML(w.translation||'')}</p>`:''}<small class="muted">${w.due<=todayKey()?'Due for review':`Review on ${escapeHTML(w.due)}`}</small><button class="text-button" data-action="remove-saved" data-word="${escapeHTML(w.word)}">Remove</button></article>`).join('')}</div>`:'<div class="empty-state">Your word bank is empty. Save examples in a lesson or add the daily word.</div>'}</section>`;}
 
-    this.render();
-  },
+  function reviewPage(){const words=reviewWords();const item=words[state.reviewIndex];return `<section class="page"><p class="eyebrow">SPACED REPETITION</p><h1>Review what you've learned</h1><p>Words you save return for review. Rate how well you remembered each one so the next review can be scheduled.</p><div class="stats-grid"><div class="stat-card"><span>Due now</span><strong>${words.length}</strong></div><div class="stat-card"><span>Saved total</span><strong>${progress.vocabulary.length}</strong></div><div class="stat-card"><span>Completed lessons</span><strong>${progress.completedLessons.length}</strong></div></div>${item?`<article class="review-card"><p class="eyebrow">WORD ${state.reviewIndex+1} OF ${words.length}</p><h2>${escapeHTML(item.word)}</h2><p class="muted">Try to remember the meaning before revealing it.</p><details><summary>Show meaning and example</summary><h3>${escapeHTML(item.meaning||'')}</h3><p class="spanish-example">${escapeHTML(item.example||'')}</p><p>${escapeHTML(item.translation||'')}</p></details><div class="review-buttons"><button class="review-again" data-action="rate" data-rating="again">Again</button><button data-action="rate" data-rating="hard">Hard</button><button data-action="rate" data-rating="good">Good</button><button data-action="rate" data-rating="easy">Easy</button></div></article>`:`<div class="empty-state">You're all caught up! Save more vocabulary and come back when it's due. <button class="secondary-button" data-page="vocabulary">Open vocabulary</button></div>`}</section>`;}
 
-  save() {
-    try {
-      localStorage.setItem("facil-progress", JSON.stringify(this.state));
-    } catch (error) {
-      console.warn("Fácil could not save progress.", error);
-    }
-  },
+  function sentencePage(){const prompts=[{en:"I speak Spanish every day.",es:"Hablo español todos los días.",note:"The subject yo is optional because hablo identifies the speaker."},{en:"My family lives in Mexico.",es:"Mi familia vive en México.",note:"Familia is singular, so use vive."},{en:"We want to learn together.",es:"Queremos aprender juntos.",note:"Queremos is the nosotros form of querer. The second verb stays in the infinitive: aprender."},{en:"I am tired, but I am happy.",es:"Estoy cansado, pero estoy feliz.",note:"Use estar for current states. Adjective forms may change depending on the speaker."}];const p=prompts[state.conversationIndex%prompts.length];return `<section class="page"><p class="eyebrow">SENTENCE LAB</p><h1>Think in complete sentences.</h1><p>Practice meaning, word order, verb choice, and connecting ideas—not just isolated verb endings.</p><div class="lesson-grid"><article class="lesson-card"><span class="skill-tag">WORD ORDER</span><h3>Build complete sentences</h3><p>Use the sentence-building activities inside the course. Start with a subject, verb, and useful details.</p><button class="primary-button" data-action="start-lesson" data-index="1">Practice sentence building →</button></article><article class="lesson-card"><span class="skill-tag">TRANSLATION</span><h3>Translate the whole thought</h3><p>Focus on what the sentence means, not translating each English word in the same order.</p><button class="secondary-button" data-action="start-lesson" data-index="5">Practice full sentences →</button></article></div><article class="daily-card"><div><p class="eyebrow">SENTENCE OF THE MOMENT</p><h2>${escapeHTML(p.en)}</h2><details><summary>Reveal the Mexican Spanish version</summary><h3 class="spanish-example">${escapeHTML(p.es)}</h3><p>${escapeHTML(p.note)}</p><button class="text-button" data-action="next-sentence">Try another sentence →</button></details></div><div class="daily-icon">💬</div></article><div class="section-heading"><h2>Sentence-building principles</h2></div><div class="reference-grid"><div class="reference-card"><strong>Subject + verb + details</strong><p>Yo estudio español en casa. (I study Spanish at home.)</p></div><div class="reference-card"><strong>Adjectives agree</strong><p>Una casa bonita; dos casas bonitas.</p></div><div class="reference-card"><strong>Connect ideas</strong><p>Estudio porque quiero aprender. (I study because I want to learn.)</p></div></div></section>`;}
 
-  navigate(page) {
-    this.currentPage = page;
-    this.render();
-  },
+  function libraryPage(){const query=state.libraryQuery.trim().toLowerCase(),items=(window.FacilKnowledge||[]).filter(item=>!query||[item.title,item.category,item.level,item.body,...item.keywords].join(' ').toLowerCase().includes(query));return `<section class="page"><p class="eyebrow">INDEPENDENT LEARNING LIBRARY</p><h1>Spanish reference library</h1><p>This reference content is bundled with Fácil. It is separate from our ChatGPT conversation history and can be searched whenever you use the website.</p><input class="library-search" id="library-search" type="search" placeholder="Search grammar, verbs, phrases, sentence structure…" value="${escapeHTML(state.libraryQuery)}"><p class="muted">${items.length} reference ${items.length===1?'entry':'entries'} found · Grammar · Mexican Spanish · Communication</p><div class="library-list">${items.map(item=>`<details class="library-item"><summary><span><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(item.category)} · ${escapeHTML(item.level)}</small></span><span>＋</span></summary><p>${escapeHTML(item.body)}</p><div class="keyword-row">${item.keywords.map(k=>`<span class="word-chip">${escapeHTML(k)}</span>`).join('')}</div></details>`).join('')||'<div class="empty-state">No matching entries. Try a broader search term.</div>'}</div><p class="note">This is a searchable reference library, not yet a live generative AI tutor. The future tutor can retrieve these entries and use them to explain concepts and generate personalized practice.</p></section>`;}
 
-  startLesson(index) {
-    if (!this.lessons[index]) return;
-    this.currentLesson = index;
-    this.currentQuestion = 0;
-    this.selectedAnswer = null;
-    this.answered = false;
-    this.score = 0;
-    this.currentPage = "lesson";
-    this.render();
-  },
+  const scenarios=[{title:"At a taco stand",prompt:"¡Buenas! ¿Qué te gustaría ordenar?",translation:"Hi! What would you like to order?",options:["Quisiera tres tacos, por favor.","Soy tres tacos.","Estoy tacos."],best:0,reply:"¡Claro! ¿De qué los quieres: pastor, asada o pollo?"},{title:"Meeting someone",prompt:"¡Hola! ¿Cómo te llamas?",translation:"Hi! What's your name?",options:["Me llamo…","Tengo llamo…","Estoy nombre…"],best:0,reply:"¡Mucho gusto! ¿De dónde eres?"},{title:"Asking for directions",prompt:"¿Qué buscas? ¿Te puedo ayudar?",translation:"What are you looking for? Can I help you?",options:["Busco la estación de autobuses.","Soy la estación.","Estoy buscar estación."],best:0,reply:"Está cerca. Sigue todo derecho y gira a la derecha."}];
+  function conversationPage(){const s=scenarios[state.conversationIndex%scenarios.length];return `<section class="page"><p class="eyebrow">REAL-LIFE MEXICAN SPANISH</p><h1>Conversation practice</h1><p>Practice responding naturally in common situations. These guided roleplays are the first conversation module; open-ended AI dialogue can be added with a backend later.</p><article class="conversation-card"><span class="level-tag">ROLEPLAY · A1</span><h2>${escapeHTML(s.title)}</h2><div class="chat-bubble teacher-bubble"><strong>Maestro</strong><p>${escapeHTML(s.prompt)}</p><small>${escapeHTML(s.translation)}</small></div><h3>How would you respond?</h3><div class="answer-list">${s.options.map((o,i)=>`<button class="answer-option" data-action="conversation-answer" data-index="${i}">${escapeHTML(o)}</button>`).join('')}</div><div id="conversation-feedback" class="muted"></div><button class="secondary-button" data-action="next-scenario">Next situation →</button></article></section>`;}
 
-  answerQuestion(choice) {
-    if (this.answered) return;
+  function progressPage(){const accuracy=progress.totalAnswered?Math.round(progress.totalCorrect/progress.totalAnswered*100):0;return `<section class="page"><p class="eyebrow">YOUR ACHIEVEMENTS</p><h1>My progress</h1><p>Track your learning over time. Progress is saved in this browser on this device.</p><div class="stats-grid"><div class="stat-card"><span>Lessons completed</span><strong>${progress.completedLessons.length}/${lessons.length}</strong></div><div class="stat-card"><span>Answer accuracy</span><strong>${accuracy}%</strong></div><div class="stat-card"><span>Current streak</span><strong>🔥 ${progress.streak||0}</strong></div><div class="stat-card"><span>XP earned</span><strong>${progress.xp}</strong></div><div class="stat-card"><span>Saved vocabulary</span><strong>${progress.vocabulary.length}</strong></div><div class="stat-card"><span>Questions answered</span><strong>${progress.totalAnswered}</strong></div></div><article class="card"><h2>A1 course progress</h2><div class="lesson-progress"><div style="width:${Math.round(progress.completedLessons.length/lessons.length*100)}%"></div></div><strong>${Math.round(progress.completedLessons.length/lessons.length*100)}% completed</strong><p>More course levels and mastery checks will be added as the curriculum expands.</p></article><article class="card"><h2>Recent practice</h2>${progress.history.slice(-8).reverse().map(h=>`<div class="history-row"><span>${h.correct?'✓':'↻'} ${escapeHTML(h.lesson)}</span><small>${h.correct?'Correct':'Needs review'} · ${escapeHTML(h.date)}</small></div>`).join('')||'<p class="muted">Your activity will appear here as you practice.</p>'}</article><button class="text-button" data-action="reset-progress">Reset all local progress</button></section>`;}
 
-    const question = this.lessons[this.currentLesson].questions[this.currentQuestion];
-    this.selectedAnswer = choice;
-    this.answered = true;
+  function practicePage(){return `<section class="page"><p class="eyebrow">PRACTICE CENTER</p><h1>Choose what to practice.</h1><p>Use different learning modes to strengthen different skills.</p><div class="unit-grid"><article class="unit-card"><span class="skill-tag">GRAMMAR</span><h3>Grammar in context</h3><p>Learn rules through full sentences and practical examples.</p><button class="secondary-button" data-page="library">Explore grammar →</button></article><article class="unit-card"><span class="skill-tag">SENTENCES</span><h3>Sentence lab</h3><p>Build longer thoughts and learn natural word order.</p><button class="secondary-button" data-page="sentences">Open sentence lab →</button></article><article class="unit-card"><span class="skill-tag">VOCABULARY</span><h3>Daily words and flashcards</h3><p>Learn practical words and keep them in your personal word bank.</p><button class="secondary-button" data-page="vocabulary">Open vocabulary →</button></article><article class="unit-card"><span class="skill-tag">RECALL</span><h3>Spaced review</h3><p>Return to words before you forget them.</p><button class="secondary-button" data-page="review">Review now →</button></article><article class="unit-card"><span class="skill-tag">VERBS</span><h3>Conjugation trainer</h3><p>Practice verb forms independently from the course.</p><button class="secondary-button" data-page="conjugations">Practice verbs →</button></article><article class="unit-card"><span class="skill-tag">SPEAKING</span><h3>Guided conversations</h3><p>Practice ordering food, introductions, and asking directions.</p><button class="secondary-button" data-page="conversation">Start roleplay →</button></article></div></section>`;}
 
-    if (choice === question.correct) {
-      this.score++;
-      this.state.totalCorrect++;
-    }
+  function render(){const pages={dashboard,course:coursePage,lesson:lessonPage,complete:completePage,practice:practicePage,sentences:sentencePage,vocabulary:vocabularyPage,review:reviewPage,library:libraryPage,conversation:conversationPage,progress:progressPage,conjugations:()=>window.FacilConjugations?window.FacilConjugations.render():'<div class="empty-state">The conjugation trainer is loading. Refresh the page.</div>'};const root=$('#app');if(!root)return;root.innerHTML=(pages[state.page]||dashboard)();document.querySelectorAll('[data-page]').forEach(el=>el.classList.toggle('active',el.dataset.page===state.page));const streak=$('#header-streak');if(streak)streak.textContent=progress.streak||0;}
 
-    this.save();
-    this.render();
-  },
-
-  nextQuestion() {
-    const questions = this.lessons[this.currentLesson].questions;
-
-    if (this.currentQuestion < questions.length - 1) {
-      this.currentQuestion++;
-      this.selectedAnswer = null;
-      this.answered = false;
-      this.render();
-    } else {
-      this.completeLesson();
-    }
-  },
-
-  completeLesson() {
-    if (!this.state.completedLessons.includes(this.currentLesson)) {
-      this.state.completedLessons.push(this.currentLesson);
-    }
-
-    const today = new Date().toISOString().slice(0, 10);
-    if (this.lastActivity !== today) {
-      this.state.streak = Math.max(1, this.state.streak || 0);
-      this.lastActivity = today;
-    }
-
-    this.save();
-    this.currentPage = "lesson-complete";
-    this.render();
-  },
-
-  addVocabulary(word) {
-    if (!this.state.vocabulary.includes(word)) {
-      this.state.vocabulary.push(word);
-      this.save();
-      this.render();
-    }
-  },
-
-  render() {
-    const app = document.getElementById("app");
-    if (!app) return;
-
-    const pages = {
-      dashboard: () => this.dashboard(),
-      lessons: () => this.lessonList(),
-      practice: () => this.practicePage(),
-      vocabulary: () => this.vocabularyPage(),
-      progress: () => this.progressPage(),
-      lesson: () => this.lessonPage(),
-      "lesson-complete": () => this.completionPage(),
-      conjugations: () => window.FacilConjugations
-        ? window.FacilConjugations.render()
-        : '<div class="empty-state">The conjugation trainer is loading. Please refresh the page.</div>'
-    };
-
-    app.innerHTML = (pages[this.currentPage] || pages.dashboard)();
-
-    document.querySelectorAll("[data-page]").forEach(button => {
-      button.classList.toggle("active", button.dataset.page === this.currentPage ||
-        (this.currentPage === "lesson" && button.dataset.page === "lessons"));
-    });
-
-    const streak = document.getElementById("header-streak");
-    if (streak) streak.textContent = this.state.streak || 0;
-  },
-
-  dashboard() {
-    const completed = this.state.completedLessons.length;
-
-    return `
-      <section class="page">
-        <p class="eyebrow">YOUR LEARNING JOURNEY</p>
-        <section class="hero">
-          <div>
-            <p class="eyebrow">¡HOLA! WELCOME BACK</p>
-            <h1>Spanish starts with one small step.</h1>
-            <p>Build confidence in Spanish with clear lessons, practical examples, and a little practice every day.</p>
-            <div class="hero-actions">
-              <button class="primary-button" data-lesson="${Math.min(completed, this.lessons.length - 1)}">Continue learning →</button>
-              <button class="secondary-button" data-page="lessons">Explore lessons</button>
-            </div>
-          </div>
-          <div class="hero-art" aria-hidden="true">👨🏻‍🏫</div>
-        </section>
-
-        <div class="stats-grid">
-          <div class="stat-card"><span>Lessons completed</span><strong>${completed}</strong></div>
-          <div class="stat-card"><span>Correct answers</span><strong>${this.state.totalCorrect}</strong></div>
-          <div class="stat-card"><span>Day streak</span><strong>🔥 ${this.state.streak || 0}</strong></div>
-        </div>
-
-        <div class="section-heading">
-          <h2>Your learning path</h2>
-          <button class="text-button" data-page="lessons">View all →</button>
-        </div>
-        <div class="lesson-grid">
-          ${this.lessons.slice(0, 3).map((lesson, i) => this.lessonCard(lesson, i)).join("")}
-        </div>
-      </section>`;
-  },
-
-  lessonCard(lesson, index) {
-    const done = this.state.completedLessons.includes(index);
-    return `
-      <article class="lesson-card">
-        <span class="level-tag">${lesson.level}</span>
-        ${done ? '<span class="completed-label">✓ Completed</span>' : ""}
-        <h3>${lesson.title}</h3>
-        <p>${lesson.description}</p>
-        <button class="secondary-button" data-lesson="${index}">${done ? "Practice again" : "Start lesson"} →</button>
-      </article>`;
-  },
-
-  lessonList() {
-    return `
-      <section class="page">
-        <p class="eyebrow">YOUR COURSE</p>
-        <h1>My lessons</h1>
-        <p>Learn step by step, from your first Spanish words to more advanced conversations.</p>
-        <div class="lesson-grid">
-          ${this.lessons.map((lesson, i) => this.lessonCard(lesson, i)).join("")}
-        </div>
-      </section>`;
-  },
-
-  practicePage() {
-    return `
-      <section class="page">
-        <p class="eyebrow">BUILD YOUR SKILLS</p>
-        <h1>Practice makes progress.</h1>
-        <p>Choose a topic to revisit. Each lesson includes an explanation, examples, and questions.</p>
-        <div class="lesson-grid">
-          ${this.lessons.map((lesson, i) => this.lessonCard(lesson, i)).join("")}
-        </div>
-        <div class="section-heading"><h2>Independent verb practice</h2></div>
-        <article class="lesson-card">
-          <h3>Conjugation trainer</h3>
-          <p>Practice Spanish verbs and their different forms.</p>
-          <button class="primary-button" data-page="conjugations">Open conjugations →</button>
-        </article>
-      </section>`;
-  },
-
-  lessonPage() {
-    const lesson = this.lessons[this.currentLesson];
-    const question = lesson.questions[this.currentQuestion];
-    const progress = ((this.currentQuestion + 1) / lesson.questions.length) * 100;
-
-    return `
-      <section class="page classroom">
-        <button class="text-button" data-page="lessons">← Back to lessons</button>
-        <p class="eyebrow">${lesson.level} · LESSON ${this.currentLesson + 1}</p>
-        <h1>${lesson.title}</h1>
-        <div class="lesson-progress"><div style="width:${progress}%"></div></div>
-
-        <article class="teaching-card">
-          <p class="eyebrow">TODAY'S EXPLANATION</p>
-          <h2>Let's learn something new.</h2>
-          <p>${lesson.teaching}</p>
-          <div class="example-list">
-            ${lesson.examples.map(example => `
-              <div class="example-row">
-                <div><strong>${example[0]}</strong><span>${example[1]}</span></div>
-                <button class="text-button" data-save-word="${example[0].replace(/"/g, "&quot;")}">+ Save</button>
-              </div>`).join("")}
-          </div>
-        </article>
-
-        <article class="question-card">
-          <p class="eyebrow">CHECK YOUR UNDERSTANDING · ${this.currentQuestion + 1} OF ${lesson.questions.length}</p>
-          <h2>${question.q}</h2>
-          <div class="answer-list">
-            ${question.a.map((answer, i) => {
-              const correct = i === question.correct;
-              const chosen = i === this.selectedAnswer;
-              let attributes = "";
-              if (this.answered && correct) attributes = 'data-correct="true"';
-              if (this.answered && chosen && !correct) attributes = 'data-wrong="true"';
-              return `<button class="answer-option" data-answer="${i}" ${attributes} ${this.answered ? "disabled" : ""}>${answer}</button>`;
-            }).join("")}
-          </div>
-          ${this.answered ? `
-            <div class="feedback ${this.selectedAnswer === question.correct ? "" : "incorrect"}">
-              <h3>${this.selectedAnswer === question.correct ? "¡Muy bien! 🎉" : "Not quite — let's learn from it."}</h3>
-              <p>${question.explanation}</p>
-              <button class="primary-button" data-next="true">${this.currentQuestion === lesson.questions.length - 1 ? "Finish lesson" : "Continue →"}</button>
-            </div>` : ""}
-        </article>
-      </section>`;
-  },
-
-  completionPage() {
-    const total = this.lessons[this.currentLesson].questions.length;
-    return `
-      <section class="completion-page">
-        <div class="completion-icon">🎉</div>
-        <p class="eyebrow">LESSON COMPLETE</p>
-        <h1>¡Excelente trabajo!</h1>
-        <p>You finished ${this.lessons[this.currentLesson].title}.</p>
-        <h2>${this.score} / ${total} correct answers</h2>
-        <button class="primary-button" data-page="lessons">Explore more lessons</button>
-        <button class="text-button" data-page="dashboard">Return to dashboard</button>
-      </section>`;
-  },
-
-  vocabularyPage() {
-    const words = this.state.vocabulary;
-    return `
-      <section class="page">
-        <p class="eyebrow">YOUR PERSONAL WORD BANK</p>
-        <h1>Vocabulary</h1>
-        <p>Save useful Spanish words and expressions while you learn.</p>
-        ${words.length ? `
-          <div class="saved-words">${words.map(word => `<span class="word-chip">${word}</span>`).join("")}</div>
-        ` : '<div class="empty-state">You have not saved any words yet. Open a lesson and press + Save beside an example.</div>'}
-        <div class="section-heading"><h2>Explore vocabulary in lessons</h2></div>
-        <div class="lesson-grid">
-          ${this.lessons.map((lesson, i) => this.lessonCard(lesson, i)).join("")}
-        </div>
-      </section>`;
-  },
-
-  progressPage() {
-    const completed = this.state.completedLessons.length;
-    const total = this.lessons.length;
-    const percent = Math.round((completed / total) * 100);
-
-    return `
-      <section class="page">
-        <p class="eyebrow">YOUR ACHIEVEMENTS</p>
-        <h1>My progress</h1>
-        <p>Every lesson and every mistake is part of learning.</p>
-        <div class="stats-grid">
-          <div class="stat-card"><span>Completed lessons</span><strong>${completed}/${total}</strong></div>
-          <div class="stat-card"><span>Correct answers</span><strong>${this.state.totalCorrect}</strong></div>
-          <div class="stat-card"><span>Saved words</span><strong>${this.state.vocabulary.length}</strong></div>
-        </div>
-        <article class="card">
-          <h2>Course completion</h2>
-          <div class="lesson-progress"><div style="width:${percent}%"></div></div>
-          <strong>${percent}% completed</strong>
-          <p>Keep going. Your learning path will grow as you complete more lessons.</p>
-        </article>
-      </section>`;
-  }
-};
-
-window.Facil = Facil;
-Facil.init();
+  document.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;if(button.dataset.page){event.preventDefault();nav(button.dataset.page);return;}const action=button.dataset.action;if(!action)return;
+    if(action==='start-lesson')startLesson(Number(button.dataset.index));
+    else if(action==='unit'){const idx=lessons.findIndex(l=>l.unit===button.dataset.unit);startLesson(Math.max(0,idx));}
+    else if(action==='answer')answerMCQ(button.dataset.value);
+    else if(action==='submit-text')submitText();
+    else if(action==='submit-build')submitBuild();
+    else if(action==='next-activity')nextActivity();
+    else if(action==='save-daily')saveDailyWord();
+    else if(action==='save-example')addWord({word:button.dataset.word,meaning:button.dataset.meaning,example:button.dataset.word,translation:button.dataset.meaning,category:'Lesson example'});
+    else if(action==='add-word'){const i=Number(button.dataset.index);if(!state.buildSelection.includes(i))state.buildSelection.push(i);render();}
+    else if(action==='remove-word'){state.buildSelection.splice(Number(button.dataset.position),1);render();}
+    else if(action==='rate')rateReview(button.dataset.rating);
+    else if(action==='remove-saved'){progress.vocabulary=progress.vocabulary.filter(w=>w.word!==button.dataset.word);save();render();}
+    else if(action==='next-sentence'){state.conversationIndex++;render();}
+    else if(action==='next-scenario'){state.conversationIndex++;render();}
+    else if(action==='conversation-answer'){const s=scenarios[state.conversationIndex%scenarios.length],idx=Number(button.dataset.index),feedback=$('#conversation-feedback');if(feedback)feedback.innerHTML=idx===s.best?`<strong class="success-text">¡Muy bien!</strong><p>${escapeHTML(s.reply)}</p>`:`<strong>Try again.</strong><p>${escapeHTML(s.options[s.best])} is the most natural response here.</p>`;}
+    else if(action==='reset-progress'){if(confirm('This will erase your saved lessons, vocabulary, and progress in this browser. Continue?')){localStorage.removeItem('facil-progress-v2');progress={...defaults};state.page='dashboard';render();}}
+  });
+  document.addEventListener('input',event=>{if(event.target.id==='library-search'){const pos=event.target.selectionStart;state.libraryQuery=event.target.value;render();const input=$('#library-search');input?.focus();input?.setSelectionRange(pos,pos);}});
+  window.Facil={course,lessons,dailyWords,progress,state,render,navigate:nav};
+  render();
+})();
