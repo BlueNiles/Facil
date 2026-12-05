@@ -1,0 +1,35 @@
+name: Build Javier course recordings
+on:
+  push:
+    branches: [redesign]
+    paths: ['.github/workflows/build-javier.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: facil-javier-recordings
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: redesign
+
+      - name: Generate bounded batch
+        env:
+          TUTOR_ACCESS_TOKEN: ${{ secrets.TUTOR_ACCESS_TOKEN }}
+        run: python3 tools/build-javier.py
+
+      - name: Save shared audio for upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Javier-course-audio
+          path: audio/
+          retention-days: 7
+          if-no-files-found: error
