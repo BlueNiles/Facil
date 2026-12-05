@@ -3,8 +3,19 @@
 const LEVELS=new Set(["A1","A2","B1","B2","C1","C2"]);
 const TASKS=new Set(["grammar","correction","conversation","exercise"]);
 const SPEAKERS=new Set(["javier"]);
-const RELEASE="0.9.1";
+const RELEASE="0.9.2";
 const VOICE_MODEL="@cf/deepgram/aura-2-es";
+// Never log the input text, token or full upstream error (which may contain input).
+const knownVoiceCodes=new Set([3003,3006,3007,3008,3023,3036,3040,3041,3042,5004,5007,5016,5018,5028,5035]);
+function voiceFailure(err,stage,origin){
+ const message=String(err?.message||"");
+ const candidate=Number(err?.code)||Number(message.match(/\b(\d{4})\s*:/)?.[1]);
+ const code=knownVoiceCodes.has(candidate)?candidate:null;
+ const kind=stage==="quota"?"voice-quota-service":code===3036?"cloudflare-free-quota":code===3040?"cloudflare-capacity":code===5035?"voice-model-paid-only":[5016,5018,3023,3041].includes(code)?"voice-model-access":stage==="audio"?"voice-format":"voice-provider";
+ const status=kind==="cloudflare-free-quota"?429:kind==="voice-format"||kind==="voice-model-paid-only"||kind==="voice-model-access"?502:503;
+ console.warn("Facil voice failure",JSON.stringify({kind,stage,code}));
+ return json({error:kind,providerCode:code},status,origin);
+}
 const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const json=(body,status=200,origin)=>new Response(JSON.stringify(body),{status,headers:{...HEADERS,...(origin?{"Access-Control-Allow-Origin":origin,"Vary":"Origin"}:{})}});
 async function equalToken(a,b){if(typeof b!=="string"||b.length<24||b.length>256||a.length>256)return false;const enc=new TextEncoder(),[aa,bb]=await Promise.all([crypto.subtle.digest("SHA-256",enc.encode(a)),crypto.subtle.digest("SHA-256",enc.encode(b))]);const x=new Uint8Array(aa),y=new Uint8Array(bb);let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;}
@@ -68,15 +79,20 @@ export default {
    }else d=validate(raw);
   }catch{return json({error:"Invalid or oversized request"},400,origin);}
   if(!d)return json({error:"Invalid request"},400,origin);
+  let voiceStage="quota";
   try{
    const quota=env.DAILY_QUOTA.get(env.DAILY_QUOTA.idFromName("facil-private-beta"));
    const permit=await quota.fetch(voice?"https://quota.internal/reserve-voice?chars="+d.text.length:"https://quota.internal/reserve",{method:"POST"});
    if(permit.status===429)return json({error:voice?"Daily AI voice limit reached":"Daily request limit reached"},429,origin);
-   if(permit.status!==204)return json({error:"Quota unavailable"},503,origin);
+   if(permit.status!==204)return voice?voiceFailure(null,"quota",origin):json({error:"Quota unavailable"},503,origin);
    if(voice){
-    const result=await env.AI.run(VOICE_MODEL,{text:d.text,speaker:d.speaker,encoding:"mp3",container:"none"});
+    voiceStage="provider";
+    // Cloudflare documents that this binding returns MPEG by default. Avoid optional format overrides.
+    const result=await env.AI.run(VOICE_MODEL,{text:d.text,speaker:d.speaker});
+    voiceStage="audio";
+    if(result instanceof Response&&!result.ok)return voiceFailure(null,voiceStage,origin);
     const stream=result instanceof Response?result.body:result;
-    if(!stream||typeof stream.getReader!=="function")return json({error:"No voice audio"},502,origin);
+    if(!stream||(typeof stream.getReader!=="function"&&!ArrayBuffer.isView(stream)&&!(stream instanceof ArrayBuffer)))return voiceFailure(null,voiceStage,origin);
     return new Response(stream,{status:200,headers:{"Content-Type":"audio/mpeg","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":origin,"Vary":"Origin"}});
    }
    const payload=await env.AI.run(env.AI_MODEL,{
@@ -101,6 +117,6 @@ export default {
     if(written&&speech)return json({reply:written.slice(0,5000),speech,...(d.compact?{version:RELEASE}:{})},200,origin);
    }
    return json({reply:reply.slice(0,5000),...(d.compact?{version:RELEASE}:{})},200,origin);
-  }catch{return json({error:"Tutor service temporarily unavailable"},503,origin);}
+  }catch(err){return voice?voiceFailure(err,voiceStage,origin):json({error:"Tutor service temporarily unavailable"},503,origin);}
  }
 };
