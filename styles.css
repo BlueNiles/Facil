@@ -128,3 +128,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .lesson-voice-status[hidden]{display:none}
 .lesson-voice-status p{margin:0;font-size:.9rem}
 @media(max-width:420px){.tutor-page .tutor-intro>.facil-teacher{width:65px;flex-basis:65px}.tutor-chat .tutor-message{max-width:96%}.tutor-chat .tutor-settings{grid-template-columns:1fr 1fr}}
+
+/* 0.9: short teacher answers — Spanish first, English underneath. */
+.tutor-structured .tutor-spanish{display:block;color:#174f39;font-size:1.3rem;line-height:1.45;letter-spacing:-.01em;margin:4px 0 2px}
+.tutor-structured .tutor-translation{font-size:1rem;color:#526356;margin:3px 0 8px}
+.tutor-structured .tutor-tip{margin:8px 0 0;padding:9px 0 0;border-top:1px solid #d7e3d5;font-size:.92rem;line-height:1.5}
