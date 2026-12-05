@@ -89,7 +89,7 @@ course.forEach(u=>u.lessons.forEach(l=>{
  const [objective,mistake]=originalNotes[legacyOrder.length-1];l.objectives=[objective];l.mistakes=[mistake];
  l.activities.push(...examplesPractice(l.examples,l.teaching));
 }));
-function unit(unit,title,description,lessons){course.push({unit:String(unit),title,description,level:"A1",lessons});}
+function unit(unit,title,description,lessons,level="A1",workshop=null,number=Number(unit)){course.push({unit:String(unit),number,title,description,level,lessons,workshop});}
 function lesson(title,skill,objective,teaching,mistake,examples,activities){
  return {title,skill,objectives:[objective],teaching,mistakes:[mistake],examples,activities:[...activities,...examplesPractice(examples,teaching)]};
 }
@@ -177,14 +177,25 @@ unit(9,"Health, weather and social plans","Handle simple appointments, weather, 
  ["Hola, Ana. Llego a las ocho.","Hi, Ana. I arrive at eight."],["No puedo ir hoy porque trabajo.","I can't go today because I work."],["¿Podemos vernos mañana?","Can we see each other tomorrow?"],["Gracias por tu ayuda.","Thank you for your help."]],[
  mc("Why can't Luis attend?","He works",["He is on a bus","He has no money"],"Porque trabajo gives the reason.","reading","Hola, soy Luis. No puedo ir hoy porque trabajo."),txt("Write: Thank you for your help (informal).",["gracias por tu ayuda","muchas gracias por tu ayuda"],"Use por to express the cause of thanks.","translation"),mc("Which reply proposes another day?","¿Podemos vernos mañana?",["Buenas noches.","No tengo hambre."],"Mañana means tomorrow in this context.")])
 ]);
+window.FacilCourseExpansion?.({unit,lesson,mc,txt,build,listen});
 for(const u of course){
- for(const l of u.lessons){ l.id ||= "a1-"+u.unit+"-"+slug(l.title); l.level=u.level; l.activities.forEach((a,i)=>a.id=l.id+"-q"+(i+1)); }
+ u.number ||= Number(u.unit);
+ const prefix=u.level.toLowerCase()+"-"+u.number;
+ for(const l of u.lessons){ l.id ||= prefix+"-"+slug(l.title); l.level=u.level; l.activities.forEach((a,i)=>a.id=l.id+"-q"+(i+1)); }
  // Assessment uses different skills from every lesson, with no teaching material or hints exposed during the test.
- const questions=u.lessons.flatMap((l,i)=>[l.activities[i%3],l.activities[3+(i%3)]]).map((a,i)=>({...a,id:"a1-"+u.unit+"-assessment-q"+(i+1),hint:undefined,sourceLesson:a.id.split("-q")[0]}));
- u.lessons.push({id:"a1-"+u.unit+"-assessment",level:u.level,title:"Unit "+u.unit+" mastery check",skill:"Assessment · Mixed skills",objectives:["Demonstrate understanding of the unit without hints."],teaching:"Recall what you learned in this unit. Aim for at least 80% correct.",mistakes:[],examples:[],activities:questions,assessment:true});
+ const questions=u.lessons.flatMap((l,i)=>[l.activities[i%3],l.activities[3+(i%3)]]).map((a,i)=>({...a,id:prefix+"-assessment-q"+(i+1),hint:undefined,sourceLesson:a.id.split("-q")[0]}));
+ u.lessons.push({id:prefix+"-assessment",level:u.level,title:"Unit "+u.number+" mastery check",skill:"Assessment · Mixed skills",objectives:["Demonstrate understanding of the unit without hints."],teaching:"Recall what you learned in this unit. Aim for at least 80% correct.",mistakes:[],examples:[],activities:questions,assessment:true});
+}
+// Cumulative retrieval: sample different taught skills across the entire level.
+for(const level of ["A1","A2"]){
+ const units=course.filter(u=>u.level===level);
+ if(!units.length)continue;
+ const id=level.toLowerCase()+"-cumulative";
+ const activities=units.flatMap((u,i)=>[u.lessons[0].activities[2],u.lessons[2].activities[4]]).map((a,i)=>({...a,id:id+"-q"+(i+1),hint:undefined,sourceLesson:a.id.split("-q")[0]}));
+ units.at(-1).lessons.push({id,level,title:level+" cumulative assessment",skill:"Assessment · Level review",objectives:["Recall and apply learning from every unit in "+level+"."],teaching:"Review the skills you have learned across this level. Aim for 80% or better. This is an internal course check, not an official CEFR certification.",mistakes:[],examples:[],activities,assessment:true,capstone:true});
 }
 let previous=null;
-for(const u of course)for(const l of u.lessons){l.prerequisites=l.assessment?u.lessons.filter(x=>!x.assessment).map(x=>x.id):previous?[previous]:[];previous=l.id;}
+for(const u of course)for(const l of u.lessons){l.prerequisites=l.capstone?[previous]:l.assessment?u.lessons.filter(x=>!x.assessment).map(x=>x.id):previous?[previous]:[];previous=l.id;}
 if(Array.isArray(window.FacilKnowledge)){for(const u of course)for(const l of u.lessons)if(!l.assessment&&!window.FacilKnowledge.some(x=>x.title.toLowerCase()===l.title.toLowerCase()))window.FacilKnowledge.push({title:l.title,category:l.skill,level:l.level,keywords:[l.title,...l.objectives],body:l.teaching+" Examples: "+l.examples.map(e=>e[0]+" ("+e[1]+")").join("; ")+". Common mistake: "+l.mistakes.join(" ")});}
-window.FacilCurriculum={levels:[{id:"A1",name:"Beginner",status:"available"},{id:"A2",name:"Elementary",status:"planned"},{id:"B1",name:"Intermediate",status:"planned"},{id:"B2",name:"Upper intermediate",status:"planned"},{id:"C1",name:"Advanced",status:"planned"},{id:"C2",name:"Mastery",status:"planned"}],course,legacyOrder};
+window.FacilCurriculum={levels:[{id:"A1",name:"Beginner",status:"available"},{id:"A2",name:"Elementary",status:"available"},{id:"B1",name:"Intermediate",status:"planned"},{id:"B2",name:"Upper intermediate",status:"planned"},{id:"C1",name:"Advanced",status:"planned"},{id:"C2",name:"Mastery",status:"planned"}],course,legacyOrder};
 })();

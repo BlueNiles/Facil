@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="knowledge.js" defer></script>
+  <script src="course-expansion.js" defer></script>
   <script src="curriculum.js" defer></script>
   <script src="vocabulary.js" defer></script>
   <script src="conjugations.js" defer></script>
@@ -21,31 +22,37 @@
   <div class="app-shell">
     <aside class="sidebar">
       <a href="#" class="brand" data-page="dashboard" aria-label="Fácil home"><span class="brand-mark">F</span><span>Fácil<span class="brand-period">.</span></span></a>
-      <div class="sidebar-label">LEARN</div>
+
       <nav class="main-navigation" aria-label="Main navigation">
+        <div class="nav-group-label">LEARN</div>
         <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
         <button class="nav-item" data-page="course"><span class="nav-icon">▤</span>Course map</button>
         <button class="nav-item" data-page="practice"><span class="nav-icon">✎</span>Practice</button>
+        <div class="nav-group-label">LANGUAGE TOOLS</div>
         <button class="nav-item" data-page="sentences"><span class="nav-icon">▦</span>Sentence lab</button>
         <button class="nav-item" data-page="grammar"><span class="nav-icon">▤</span>Grammar center</button>
         <button class="nav-item" data-page="analysis"><span class="nav-icon">◇</span>Sentence analysis</button>
         <button class="nav-item" data-page="conjugations"><span class="nav-icon">Aa</span>Conjugations</button>
         <button class="nav-item" data-page="vocabulary"><span class="nav-icon">▣</span>Vocabulary</button>
-        <button class="nav-item" data-page="review"><span class="nav-icon">↻</span>Review</button>
+
         <button class="nav-item" data-page="library"><span class="nav-icon">⌕</span>Spanish library</button>
+        <div class="nav-group-label">REAL-LIFE PRACTICE</div>
         <button class="nav-item" data-page="conversation"><span class="nav-icon">☏</span>Conversation</button>
         <button class="nav-item" data-page="listening"><span class="nav-icon">♫</span>Listening</button>
         <button class="nav-item" data-page="writing"><span class="nav-icon">✎</span>Writing</button>
         <button class="nav-item" data-page="speaking"><span class="nav-icon">◉</span>Speaking</button>
+        <button class="nav-item" data-page="workshops"><span class="nav-icon">✦</span>Workshops</button>
+        <div class="nav-group-label">YOUR PROGRESS</div>
+        <button class="nav-item" data-page="review"><span class="nav-icon">↻</span>Review</button>
         <button class="nav-item" data-page="placement"><span class="nav-icon">✓</span>Placement</button>
         <button class="nav-item" data-page="progress"><span class="nav-icon">↗</span>My progress</button>
       </nav>
-      <div class="sidebar-bottom"><div class="sidebar-teacher"><div class="teacher-avatar" aria-hidden="true">👨🏻‍🏫</div><div><strong>Your Spanish teacher</strong><span>¡Vamos a aprender!</span></div></div><div class="sidebar-footer">Mexican Spanish · English explanations</div></div>
+      <div class="sidebar-bottom"><div class="sidebar-teacher"><div class="teacher-avatar" aria-hidden="true">👨🏻‍🏫</div><div><strong>Your study companion</strong><span>¡Vamos a aprender!</span></div></div><div class="sidebar-footer">Mexican Spanish · English explanations</div></div>
     </aside>
     <main class="main-content">
-      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">F</span><strong>Fácil<span class="brand-period">.</span></strong></div><div class="topbar-message">Your journey to Spanish fluency</div><div class="topbar-right"><div class="streak-indicator"><span>🔥</span><strong id="header-streak">0</strong><span>day streak</span></div><div class="profile-avatar" aria-label="Profile">F</div></div></header>
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">F</span><strong>Fácil<span class="brand-period">.</span></strong></div><div class="topbar-message">Mexican Spanish · Your learning space</div><div class="topbar-right"><div class="streak-indicator"><span>🔥</span><strong id="header-streak">0</strong><span>day streak</span></div><div class="profile-avatar" aria-label="Profile">F</div></div></header>
       <div id="app" class="page-container" aria-live="polite"><div class="loading-state"><div class="loading-logo">F</div><h2>¡Hola!</h2><p>Preparing your Spanish classroom...</p></div></div>
-      <footer class="mobile-footer" aria-label="Mobile navigation"><button class="active" data-page="dashboard"><span>⌂</span>Home</button><button data-page="course"><span>▤</span>Course</button><button data-page="practice"><span>✎</span>Practice</button><button data-page="sentences"><span>▦</span>Sentences</button><button data-page="vocabulary"><span>▣</span>Words</button><button data-page="review"><span>↻</span>Review</button></footer>
+      <footer class="mobile-footer" aria-label="Mobile navigation"><button class="active" data-page="dashboard"><span>⌂</span>Home</button><button data-page="course"><span>▤</span>Course</button><button data-page="practice"><span>✎</span>Practice</button><button data-page="vocabulary"><span>▣</span>Words</button><button data-page="review"><span>↻</span>Review</button></footer>
     </main>
   </div>
 </body>
