@@ -250,7 +250,7 @@ function create(api){
  let recognition=null,recognitionTimer=null,audio=null,objectUrl=null,voiceAbort=null,voiceId=0;
  const voiceCache=new Map();
  const tutorVisible=()=>getPage()==="tutor"&&st.mode==="ai";
- let lessonVoicePage=null,lessonRate=1,playingLabel="Playing Javier · Mexican Spanish.";
+ let lessonVoicePage=null,lessonRate=1,lessonAllowLive=true,lessonForceRecorded=false,playingLabel="Playing Javier · Mexican Spanish.";
  const voiceVisible=()=>getPage()==="tutor"||(lessonVoicePage!==null&&getPage()===lessonVoicePage);
  const refresh=()=>{if(getPage()==="tutor")render();else if(lessonVoicePage===getPage()){
   const el=document.querySelector("#facil-lesson-audio");if(el){
@@ -259,17 +259,17 @@ function create(api){
    el.querySelector(".lesson-voice-copy").innerHTML=lessonAudioPanel();mountTeachers();
    if(st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady)el.scrollIntoView?.({block:"nearest"});}
  }};
- function lessonAudioPanel(){return `<strong class="lesson-voice-name">Pronunciation audio</strong><p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-device">Use device voice</button><button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
- function speakLesson(text,rate=1,allowLive=true){
-  lessonVoicePage=getPage();lessonRate=rate;
-  return speakShared(text,rate,allowLive,true);
+ function lessonAudioPanel(){return `<strong class="lesson-voice-name">Pronunciation audio</strong><p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`${lessonForceRecorded?"":'<button class="secondary-button" data-action="exp-lesson-device">Use device voice</button>'}<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
+ function speakLesson(text,rate=1,allowLive=true,forceRecorded=false){
+  lessonVoicePage=getPage();lessonRate=rate;lessonAllowLive=allowLive;lessonForceRecorded=forceRecorded;
+  return speakShared(text,rate,allowLive,true,forceRecorded);
  }
- async function speakShared(text,rate,allowLive,lesson){
+ async function speakShared(text,rate,allowLive,lesson,forceRecorded=false){
   stopVoice();st.voiceRetry=String(text||"").trim().slice(0,600);
   if(!st.voiceRetry)return;
   const phrase=st.voiceRetry.normalize("NFC"),id=voiceId;
-  if(st.voiceMode==="browser"){browserSpeak(phrase,"Device voice selected.",rate);return;}
-  if(typeof window.Audio!=="function"){st.voiceStatus="Recorded audio is unsupported in this browser. You can choose device voice.";refresh();return;}
+  if(st.voiceMode==="browser"&&!forceRecorded){browserSpeak(phrase,"Device voice selected.",rate);return;}
+  if(typeof window.Audio!=="function"){st.voiceStatus=forceRecorded?"Recorded audio is unsupported in this browser.":"Recorded audio is unsupported in this browser. You can choose device voice.";refresh();return;}
   const file=findRecording(window.FacilJavierLibrary||{},phrase);
   if(file){playRecordedLesson("audio/"+file,phrase,rate);return;}
   let shared=findRecording(remoteCourse,phrase);
@@ -290,7 +290,7 @@ function create(api){
   }
   if(allowLive&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
   st.voiceLoading=false;
-  st.voiceStatus=window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier has not recorded this phrase yet. Choose device voice or retry later.":"The shared Javier library is currently unavailable. Retry Javier or choose device voice.";
+  st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier has not recorded this phrase yet. Choose device voice or retry later.":"The shared Javier library is currently unavailable. Retry Javier or choose device voice.");
   refresh();
  }
  function playRecordedLesson(url,text,rate,blob=null){
@@ -301,9 +301,9 @@ function create(api){
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
    audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
-   audio.onerror=()=>{if(id!==voiceId)return;stopVoice("Shared Javier recording could not load. Retry Javier or choose device voice.");st.voiceRetry=text;refresh();};
+   audio.onerror=()=>{if(id!==voiceId)return;stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier or choose device voice.");st.voiceRetry=text;refresh();};
    st.voiceLoading=false;st.voiceReady=true;st.voiceStatus="Loading shared Javier recording…";void resumeAudio();refresh();
-  }catch{stopVoice("Shared audio unavailable. Try device voice.");st.voiceRetry=text;refresh();}
+  }catch{stopVoice(lessonForceRecorded?"Shared audio unavailable. Retry Javier.":"Shared audio unavailable. Try device voice.");st.voiceRetry=text;refresh();}
  }
  function leavePage(){stopVoice();st.voiceRetry="";st.voiceStatus="";lessonVoicePage=null;}
 
@@ -477,8 +477,8 @@ function create(api){
  case "exp-ai-send":void sendAI();return true;
  case "exp-connection-settings":st.connectionOpen=!st.connectionOpen;break;
  case "exp-voice-settings":st.voiceSettings=!st.voiceSettings;break;
- case "exp-lesson-device":if(st.voiceRetry)browserSpeak(st.voiceRetry,"",lessonRate);return true;
- case "exp-lesson-neural":if(st.voiceRetry){st.voiceMode="neural";void speakLesson(st.voiceRetry,lessonRate);}return true;
+ case "exp-lesson-device":if(st.voiceRetry&&!lessonForceRecorded)browserSpeak(st.voiceRetry,"",lessonRate);return true;
+ case "exp-lesson-neural":if(st.voiceRetry){st.voiceMode="neural";void speakLesson(st.voiceRetry,lessonRate,lessonAllowLive,lessonForceRecorded);}return true;
  case "exp-library-status":captureTutorControls();void loadShared().then(()=>{if(getPage()==="tutor"){captureTutorControls();render();}});return true;
  case "exp-voice-retry":if(st.voiceRetry){st.voiceMode="neural";void speakText(st.voiceRetry);}return true;
  case "exp-voice-device-retry":if(st.voiceRetry)browserSpeak(st.voiceRetry);return true;
@@ -493,5 +493,5 @@ function create(api){
  }
  return {prepareExercise,visualPage,achievementsPage,tutorPage,speakLesson,leavePage,lessonAudioPanel,handle,tutorChange,leaveTutor,unlockBadges,teacher,reference,cards,badges,state:st,reset(){leaveTutor();voiceCache.clear();st.draft="";st.requestId++;st.busy=false;st.token="";st.aiEndpoint="";st.aiVerified=false;st.backendVersion="";st.messages=[];st.error="";st.visualQuiz=null;st.matches=null;st.query="";st.mode="reference";}};
 }
-window.FacilExperience={create,teacher,setSpeaking,mountTeachers,deviceSpeak,stopDeviceSpeech};
+window.FacilExperience={create,teacher,setSpeaking,mountTeachers,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
 })();

@@ -243,3 +243,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 
 /* 2.3.1 — transcript feedback remains readable without color or sound. */
 .speech-word{display:inline-block;margin:3px 2px;padding:2px 6px;border-radius:6px;font-weight:700}.speech-ok{background:#e1f1e3;color:#205d36}.speech-miss{background:#f9e2dc;color:#8c3021}
+
+/* 2.5 Audio Lab */
+.lab-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin:16px 0}.lab-filters label{display:grid;gap:6px;font-weight:700;min-width:0}.lab-filters input,.lab-filters select{width:100%;min-width:0;padding:10px;border:1px solid #c9c6bd;border-radius:9px;font:inherit;background:#fff;color:#26362e}.lab-check{display:flex;align-items:center;gap:8px;margin:12px 0}.lab-item{margin-bottom:12px;overflow-wrap:anywhere}.lab-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.lab-item h3{margin:12px 0 4px}.lab-item .hero-actions{margin:10px 0}.lab-item>small{display:block;margin:8px 0}.lab-item>button{margin-top:10px}

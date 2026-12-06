@@ -43,12 +43,20 @@ async function run(all){
  if(!confirm(all?"Generate the remaining approved course phrases, within the server character cap? This may incur Cloudflare charges.":"Generate one approved course clip? This may incur Cloudflare charges."))return;
  running=true;pauseRequested=false;controls();$("message").textContent="";
  try{
+  let batch=0;
   do{
    inFlight=true;controls();const d=await api("step","POST");
-   $("last").textContent=d.result+(d.phrase?": "+d.phrase:"");await refresh();inFlight=false;controls();
-   if(!["recorded","recovered"].includes(d.result)||status.missing===0||!status.enabled)break;
+   const success=["recorded","recovered"].includes(d.result);
+   if(success)batch++;
+   $("last").textContent=d.result+(d.phrase?": "+d.phrase:"")+(batch?` · ${batch} clips since last inventory refresh`:"");
+   // Avoid sending the growing 10,000-entry manifest on every single clip.
+   // Server still enforces the character cap and lock on every request.
+   if(!success||!all||pauseRequested||batch>=25||batch>=status.missing){await refresh();batch=0;}
+   inFlight=false;controls();
+   if(!success||status.missing===0||!status.enabled)break;
    if(all&&!pauseRequested)await new Promise(r=>setTimeout(r,350));
   }while(all&&!pauseRequested);
+  if(batch)await refresh();
  }catch(e){error(e);$("last").textContent="Stopped. Refresh before manually resuming; no automatic retry.";}
  finally{running=false;pauseRequested=false;inFlight=false;controls();}
 }

@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="231";
+const VERSION="250";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -21,7 +21,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=231",
+ "experience.js?v=250",
  "quality.js?v=210",
  "lesson-variants.js?v=160",
  "adaptive.js?v=160",
@@ -29,13 +29,15 @@ const FILES=[
  "stories.js?v=160",
  "patterns.js?v=210",
  "progress-tools.js?v=231",
- "app.js?v=231",
+ "audio-lab-data.js?v=250",
+ "audio-lab.js?v=250",
+ "app.js?v=250",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=231"
+ "styles.css?v=250"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
