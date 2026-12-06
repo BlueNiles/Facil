@@ -156,6 +156,15 @@ function mountTeachers(){
   if(image.complete)start();else image.addEventListener("load",onLoad,{once:true});
  }
 }
+// Public course library is independently loaded, never needs a learner token.
+const sharedCourseRoot="https://facil-tutor.tygaman.workers.dev/course-audio/";
+let remoteCourse=Object.create(null);
+void fetch(sharedCourseRoot+"manifest",{credentials:"omit"}).then(r=>r.ok?r.json():null).then(m=>{
+ if(m?.version!==1||!m.recordings||typeof m.recordings!=="object")return;
+ for(const [phrase,file] of Object.entries(m.recordings)){
+  if(typeof file==="string"&&/^[a-f0-9]{64}\.mp3$/.test(file))remoteCourse[phrase]=file;
+ }
+}).catch(()=>{});
 function create(api){
  const {escapeHTML:e,bar,lessons,course,getProgress,save,render,navigate,audioButtons,shuffle,todayKey,addDays,markStudyDay,getPage}=api;
  const st={visualCategory:"All",visualQuiz:null,query:"",matches:null,aiEndpoint:"",token:"",mode:"reference",messages:[],busy:false,error:"",aiLevel:"A1",aiTask:"grammar",requestId:0,aiVerified:false,backendVersion:"",draft:"",voiceSpeed:1,voiceMode:"neural",autoRead:false,voiceStatus:"",voicePlaying:false,voiceLoading:false,voiceReady:false,voiceSettings:false,connectionOpen:false,voiceRetry:"",micActive:false,micStatus:""};
@@ -209,15 +218,19 @@ function create(api){
   const phrase=st.voiceRetry.normalize("NFC");
   const file=Object.prototype.hasOwnProperty.call(window.FacilJavierLibrary||{},phrase)?window.FacilJavierLibrary[phrase]:null;
   if(st.voiceMode!=="browser"&&typeof file==="string"&&/^[a-f0-9]{64}\.mp3$/.test(file)&&typeof window.Audio==="function"){
-   playRecordedLesson(file,phrase,rate);return;
+   playRecordedLesson("audio/"+file,phrase,rate);return;
+  }
+  const shared=remoteCourse[phrase];
+  if(st.voiceMode!=="browser"&&shared&&typeof window.Audio==="function"){
+   playRecordedLesson(sharedCourseRoot+shared,phrase,rate);return;
   }
   if(st.token&&st.aiEndpoint&&st.voiceMode!=="browser"){void speakText(st.voiceRetry,false,true);return;}
   browserSpeak(st.voiceRetry,st.voiceMode==="browser"?"":"Shared Javier recording not available yet. Connect to the AI tutor for live Javier.",rate);
  }
- function playRecordedLesson(file,text,rate){
+ function playRecordedLesson(url,text,rate){
   const id=voiceId;playingLabel="Playing Javier · shared course recording.";
   try{
-   audio=new window.Audio("audio/"+file);audio.playbackRate=rate;audio.volume=1;audio.muted=false;
+   audio=new window.Audio(url);audio.playbackRate=rate;audio.volume=1;audio.muted=false;
    if("preservesPitch" in audio)audio.preservesPitch=true;
    audio.onplay=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=()=>{if(id===voiceId)setSpeaking(false);};
