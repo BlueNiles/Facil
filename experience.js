@@ -208,6 +208,14 @@ async function publicClip(file,allowNetwork){
   return blob;
  }catch{return null;}finally{if(timer!==undefined)window.clearTimeout?.(timer);}
 }
+// Shared playback resolver for immersion: no live generation or private credentials.
+async function resolveRecording(phrase){
+ const local=findRecording(window.FacilJavierLibrary||{},phrase);if(local)return {url:"audio/"+local};
+ let file=findRecording(remoteCourse,phrase);if(!file&&window.navigator?.onLine!==false){await loadShared();file=findRecording(remoteCourse,phrase);}
+ if(!file)return null;
+ const blob=await publicClip(file,window.navigator?.onLine!==false);if(blob)return {blob};
+ return window.navigator?.onLine!==false?{url:sharedCourseRoot+file}:null;
+}
 void loadShared();
 function create(api){
  const {escapeHTML:e,bar,lessons,course,getProgress,save,render,navigate,audioButtons,shuffle,todayKey,addDays,markStudyDay,getPage}=api;
@@ -234,6 +242,9 @@ function create(api){
  ["streak","◈","Three-day rhythm","Study on three consecutive days.",p=>Math.max(p.bestStreak||0,p.streak||0),3],
  ["picture","▣","Visual explorer","Recognize eight different images.",p=>Object.values(p.visualPractice||{}).filter(m=>m.correct>0).length,8],
  ["talk","☏","Conversation star","Finish a four-turn roleplay with all first answers correct.",p=>Object.values(p.roleplays||{}).filter(v=>v===4).length,1],
+ ["immersion-listen","♫","Escucha sin traducir","Complete four distinct passages with every comprehension answer correct, without transcript or translation.",p=>Object.entries(p.immersion||{}).filter(([k,r])=>k.endsWith(":listen")&&r.best===r.total).length,4],
+ ["immersion-scenes","▣","Scene explorer","Complete three distinct visual scenes with all answers correct and no preview help.",p=>Object.entries(p.immersion||{}).filter(([k,r])=>k.endsWith(":visual")&&r.best===r.total).length,3],
+ ["immersion-dictation","✎","Dictado","Spell four different dictation sentences correctly.",p=>Object.entries(p.immersion||{}).filter(([k,r])=>k.endsWith(":dictation")&&r.best===1).length,4],
  ["a1","A1","A1 course mastery","Master every A1 course item.",p=>lessons.filter(l=>l.level==="A1"&&p.mastered.includes(l.id)).length,lessons.filter(l=>l.level==="A1").length],
  ["a2","A2","A2 course mastery","Master every A2 course item.",p=>lessons.filter(l=>l.level==="A2"&&p.mastered.includes(l.id)).length,lessons.filter(l=>l.level==="A2").length],
  ["b1","B1","B1 course mastery","Master every B1 course item.",p=>lessons.filter(l=>l.level==="B1"&&p.mastered.includes(l.id)).length,lessons.filter(l=>l.level==="B1").length]
@@ -493,5 +504,5 @@ function create(api){
  }
  return {prepareExercise,visualPage,achievementsPage,tutorPage,speakLesson,leavePage,lessonAudioPanel,handle,tutorChange,leaveTutor,unlockBadges,teacher,reference,cards,badges,state:st,reset(){leaveTutor();voiceCache.clear();st.draft="";st.requestId++;st.busy=false;st.token="";st.aiEndpoint="";st.aiVerified=false;st.backendVersion="";st.messages=[];st.error="";st.visualQuiz=null;st.matches=null;st.query="";st.mode="reference";}};
 }
-window.FacilExperience={create,teacher,setSpeaking,mountTeachers,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
+window.FacilExperience={create,resolveRecording,teacher,setSpeaking,mountTeachers,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
 })();

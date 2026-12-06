@@ -15,18 +15,18 @@
   const weak=rows.filter(r=>r.n>=3).sort((a,b)=>a.accuracy-b.accuracy||b.n-a.n)[0]||null;
   return {rows,topics,weak};
  }
- function plan({history,index,mistakes,today,level,eligible,limit=5}){
+ function plan({history,index,mistakes,retention={},today,level,eligible,limit=5}){
   const last=latest(history),p=profile(history,index,level),out=[],used=new Set(),usedText=new Set(),counts=new Map();
   const recentText=new Set([...last.keys()].map(id=>index.get(id)).filter(Boolean).map(signature));
-  const add=(x,reason)=>{if(!x||used.has(x.a.id)||usedText.has(signature(x))||out.length>=limit)return;used.add(x.a.id);usedText.add(signature(x));counts.set(topic(x),(counts.get(topic(x))||0)+1);out.push({...x,reason});};
-  const due=Object.values(mistakes||{}).filter(m=>m&&m.due<=today&&index.has(m.id)).sort((a,b)=>(a.streak||0)-(b.streak||0)||String(a.due).localeCompare(String(b.due))||(b.wrong||0)-(a.wrong||0));
-  const pool=[...index.values()].filter(x=>!x.l.assessment&&eligible(x.l)&&x.l.level===level&&!(mistakes[x.a.id]?.due>today));
-  // Mix exact recall with different examples rather than spending an entire session on one missed question.
-  for(const m of due.slice(0,Math.min(2,limit)))add(index.get(m.id),"Due mistake");
+  const add=(x,reason)=>{if(!x||used.has(x.a.id)||usedText.has(signature(x))||out.length>=limit)return false;used.add(x.a.id);usedText.add(signature(x));counts.set(topic(x),(counts.get(topic(x))||0)+1);out.push({...x,reason});return true;};
+  const due=window.FacilLearning.due(retention,index,today,eligible);
+  // Reserve space for new examples, but allow earlier levels' overdue recall.
+  for(const [id,r] of due){if(out.length>=Math.min(3,limit))break;add(index.get(id),!r.lastCorrect?"Due mistake":r.lastConfidence==="guess"||r.lastConfidence==="unsure"?"Recall after uncertainty":"Spaced recall due");}
+  const pool=[...index.values()].filter(x=>!x.l.assessment&&eligible(x.l)&&x.l.level===level&&!retention[x.a.id]);
   const weaknesses=new Map(p.topics.filter(x=>x.accuracy<.8).map(x=>[x.id,1-x.accuracy]));
-  const score=x=> (weaknesses.get(topic(x))||0)*6+(p.weak?.accuracy<.8&&kind(x)===p.weak.skill?2:0)+(recentText.has(signature(x))?0:2)-(counts.get(topic(x))||0)*3;
-  while(out.length<limit){const next=pool.filter(x=>!used.has(x.a.id)&&!usedText.has(signature(x))).sort((a,b)=>score(b)-score(a)||(last.get(a.a.id)?.order??-1)-(last.get(b.a.id)?.order??-1))[0];if(!next)break;add(next,weaknesses.has(topic(next))?"Fresh practice on a weaker topic":p.weak?.accuracy<.8&&kind(next)===p.weak.skill?"Recommended skill practice":recentText.has(signature(next))?"Recall practice":"New example");}
-  for(const m of due)add(index.get(m.id),"Due mistake");
+  const score=x=>(weaknesses.get(topic(x))||0)*6+(p.weak?.accuracy<.8&&kind(x)===p.weak.skill?2:0)+(recentText.has(signature(x))?0:2)-(counts.get(topic(x))||0)*3;
+  while(out.length<limit){const next=pool.filter(x=>!used.has(x.a.id)&&!usedText.has(signature(x))).sort((a,b)=>score(b)-score(a)||(last.get(a.a.id)?.order??-1)-(last.get(b.a.id)?.order??-1))[0];if(!next)break;add(next,weaknesses.has(topic(next))?"Fresh practice on a weaker topic":p.weak?.accuracy<.8&&kind(next)===p.weak.skill?"Recommended skill practice":"New example");}
+  for(const [id,r] of due)add(index.get(id),r.lastCorrect?"Spaced recall due":"Due mistake");
   return out;
  }
  function checkup({history,index,level,shuffle}){
