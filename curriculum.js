@@ -180,6 +180,7 @@ unit(9,"Health, weather and social plans","Handle simple appointments, weather, 
 window.FacilCourseExpansion?.({unit,lesson,mc,txt,build,listen});
 window.FacilB1?.({unit,lesson,mc,txt,build,listen});
 window.FacilB2?.({unit,lesson,mc,txt,build,listen});
+window.FacilAdvancedCourse?.({unit,lesson,mc,txt,build,listen});
 for(const u of course){
  u.number ||= Number(u.unit);
  const prefix=u.level.toLowerCase()+"-"+u.number;
@@ -189,7 +190,7 @@ for(const u of course){
  u.lessons.push({id:prefix+"-assessment",level:u.level,title:"Unit "+u.number+" mastery check",skill:"Assessment · Mixed skills",objectives:["Demonstrate understanding of the unit without hints."],teaching:"Recall what you learned in this unit. Aim for at least 80% correct.",mistakes:[],examples:[],activities:questions,assessment:true});
 }
 // Cumulative retrieval: sample different taught skills across the entire level.
-for(const level of ["A1","A2","B1","B2"]){
+for(const level of ["A1","A2","B1","B2","C1","C2"]){
  const units=course.filter(u=>u.level===level);
  if(!units.length)continue;
  const id=level.toLowerCase()+"-cumulative";
@@ -199,5 +200,5 @@ for(const level of ["A1","A2","B1","B2"]){
 let previous=null;
 for(const u of course)for(const l of u.lessons){l.prerequisites=l.capstone?[previous]:l.assessment?u.lessons.filter(x=>!x.assessment).map(x=>x.id):previous?[previous]:[];previous=l.id;}
 if(Array.isArray(window.FacilKnowledge)){for(const u of course)for(const l of u.lessons)if(!l.assessment&&!window.FacilKnowledge.some(x=>x.title.toLowerCase()===l.title.toLowerCase()))window.FacilKnowledge.push({title:l.title,category:l.skill,level:l.level,keywords:[l.title,...l.objectives],body:l.teaching+" Examples: "+l.examples.map(e=>e[0]+" ("+e[1]+")").join("; ")+". Common mistake: "+l.mistakes.join(" ")});}
-window.FacilCurriculum={levels:[{id:"A1",name:"Beginner",status:"available"},{id:"A2",name:"Elementary",status:"available"},{id:"B1",name:"Intermediate",status:"available"},{id:"B2",name:"Upper intermediate",status:window.FacilB2?"available":"planned"},{id:"C1",name:"Advanced",status:"planned"},{id:"C2",name:"Mastery",status:"planned"}],course,legacyOrder};
+window.FacilCurriculum={levels:[{id:"A1",name:"Beginner",status:"available"},{id:"A2",name:"Elementary",status:"available"},{id:"B1",name:"Intermediate",status:"available"},{id:"B2",name:"Upper intermediate",status:window.FacilB2?"available":"planned"},{id:"C1",name:"Advanced",status:window.FacilAdvancedCourse?"available":"planned"},{id:"C2",name:"Mastery practice",status:window.FacilAdvancedCourse?"available":"planned"}],course,legacyOrder};
 })();

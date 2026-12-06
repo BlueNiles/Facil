@@ -62,6 +62,27 @@ Object.assign(curated,{
  [["Hola, Hoka. La comida está en la mesa.","Hi, Hoka. The food is on the table."],["María, regreso a las ocho.","Maria, I'll be back at eight."],["Por favor, cierra la puerta.","Please close the door."],["Gracias por tu ayuda, Isaiah.","Thank you for your help, Isaiah."]],
  [["Abel, dejé las llaves en la cocina.","Abel, I left the keys in the kitchen."],["Hannia, llego un poco tarde.","Hannia, I'll arrive a little late."],["Compra pan, por favor.","Buy bread, please."],["Nos vemos esta noche, Lupe.","See you tonight, Lupe."]]]
 });
+// Append new decks; prior deck IDs and contents remain intact.
+curated["a1-1-greetings-and-first-expressions"].push([
+ ["Hola, Cruz. ¿Cómo estás?","Hi, Cruz. How are you?"],
+ ["Buenas tardes, L.","Good afternoon, L."],
+ ["Hasta mañana, Cruz.","See you tomorrow, Cruz."],
+ ["Mucho gusto, L.","Nice to meet you, L."]]);
+curated["a1-1-introduce-yourself"].push([
+ ["Me llamo Cruz.","My name is Cruz."],
+ ["Me llamo L.","My name is L."],
+ ["Cruz estudia español.","Cruz studies Spanish."],
+ ["L vive en México.","L lives in Mexico."]]);
+curated["a1-1-ask-simple-questions"].push([
+ ["¿Dónde vive Cruz?","Where does Cruz live?"],
+ ["¿Qué estudia L?","What does L study?"],
+ ["¿Cómo estás, Cruz?","How are you, Cruz?"],
+ ["¿De dónde eres, L?","Where are you from, L?"]]);
+curated["a1-11-an-invitation-and-a-reply"].push([
+ ["Cruz, ¿quieres ir al mercado?","Cruz, do you want to go to the market?"],
+ ["L, ¿puedes venir mañana?","L, can you come tomorrow?"],
+ ["Claro, después de comer.","Of course, after lunch."],
+ ["Nos vemos a las seis, L.","See you at six, L."]]);
 const id=(l,v,i)=>l.id+"-alt"+v+"-q"+(i+1);
 const text=(prompt,answers,explain,type="translation")=>({type,prompt,answers:[answers],explain});
 const build=(p)=>({type:"build",prompt:"Build: "+p[1],words:p[0].split(" "),answer:p[0],explain:p[0]+" = "+p[1]});
@@ -73,7 +94,7 @@ const uniquePairs=ps=>ps.filter((p,i)=>ps.findIndex(x=>x[0]===p[0]||x[1]===p[1])
 function variants(l){
  if(l.assessment||!l.examples?.length)return [l.activities];
  const own=curated[l.id],result=[l.activities];
- for(let k=0;k<2;k++){
+ for(let k=0;k<(own?.length||2);k++){
   const examples=uniquePairs((own?.[k]||l.examples).map(p=>p.slice(0,2)));
   if(examples.length<3)continue;
   const p=examples[k%examples.length],q=examples[(k+1)%examples.length],r=examples[(k+2)%examples.length],s=examples[(k+3)%examples.length];

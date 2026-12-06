@@ -287,7 +287,7 @@ function create(api){
  function leaveTutor(){captureTutorControls();stopRecognition();stopVoice();st.micStatus="";st.voiceStatus="";st.voiceRetry="";}
  function browserSpeak(text,reason="",rate=st.voiceSpeed){
   stopVoice();const id=voiceId;st.voiceRetry=text;
-  deviceSpeak(text,rate,(phase,message)=>{
+  deviceSpeak(lessonVoicePage!==null?(window.FacilAdaptive?.speechText(text)||text):text,rate,(phase,message)=>{
    if(id!==voiceId)return;
    st.voiceLoading=phase==="loading";st.voicePlaying=phase==="playing";
    st.voiceStatus=(reason?reason+" ":"")+message;
@@ -334,7 +334,7 @@ function create(api){
     const controller=new AbortController();voiceAbort=controller;
     const timeout=window.setTimeout?.(()=>controller.abort(),30000);
     let res;
-    try{res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+st.token},body:JSON.stringify({speaker,text}),signal:controller.signal});
+    try{res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+st.token},body:JSON.stringify({speaker,text:lesson?(window.FacilAdaptive?.speechText(text)||text):text}),signal:controller.signal});
      if(!res.ok)throw Error(res.status===429?"Daily AI voice allowance reached.":res.status===404?"Voice endpoint not deployed.":res.status===401?"Voice access token rejected.":"AI voice unavailable (HTTP "+res.status+").");
      if(!String(res.headers.get("Content-Type")||"").startsWith("audio/"))throw Error("No AI audio was returned.");
      blob=await res.blob();if(!blob.size||blob.size>3000000)throw Error("Invalid audio response.");
