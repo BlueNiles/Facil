@@ -9,7 +9,9 @@ AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 DAILY_REQUEST_LIMIT = "20"
 VOICE_DAILY_LIMIT = "20"
 VOICE_CHARACTER_LIMIT = "1200"
-COURSE_AUDIO_AUTO = "true"
+COURSE_AUDIO_AUTO = "false"
+COURSE_BULK_ENABLED = "false"
+COURSE_BULK_MAX_CHARS = "0"
 
 [triggers]
 crons = ["0 0-15 * * *"]
@@ -24,3 +26,7 @@ new_sqlite_classes = ["DailyQuota"]
 
 [ai]
 binding = "AI"
+
+[[r2_buckets]]
+binding = "COURSE_AUDIO_BUCKET"
+bucket_name = "facil-javier-audio"
