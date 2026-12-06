@@ -126,5 +126,14 @@ function options(a){const distractors=a.prompt==="What does this mean?"?alternat
 const characters=["Hannia","Lupe","Hoka","Maria","María","Abel","Pillo","Isaiah","Cruz","L","Martinez","Martínez","Chico","Perro"];
 const namePattern=new RegExp("\\b(?:"+characters.join("|")+")\\b","g");
 function names(s){return [...new Set((String(s).match(namePattern)||[]).map(x=>acute(x.toLowerCase())))].sort().join("|");}
-window.FacilQuality={grade,options,names,alternatives,normalize};
+function matchingOrder(pairs,shuffle){
+ const left=shuffle(pairs.map((_,i)=>i)),right=shuffle(pairs.map((_,i)=>i));
+ // Keep original pair identities; avoid giving away every answer by row.
+ if(left.length>1&&left.every((id,i)=>pairs[id][1]===pairs[right[i]][1])){
+  const j=right.findIndex(id=>pairs[id][1]!==pairs[right[0]][1]);
+  if(j>0)[right[0],right[j]]=[right[j],right[0]];
+ }
+ return {left,right:right.map(i=>pairs[i][1])};
+}
+window.FacilQuality={grade,options,names,alternatives,normalize,matchingOrder};
 })();
