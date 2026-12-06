@@ -21,7 +21,34 @@ for(const a of [...decks.values()].flat(2)){
   if(typeof t==="string")assert.ok(!/\be Isaiah\b/.test(t),"Isaiah conjunction mismatch "+a.id);
  }
 }
+// Regression: every matching deck must be solvable even if both shuffles agree.
+let matchingChecked=0;
+const shuffle=items=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+for(const a of [...decks.values()].flat(2).filter(a=>a.type==="matching")){
+ const pairs=a.pairs;
+ assert.equal(new Set(pairs.map(p=>p[1])).size,pairs.length,"Duplicate matching targets "+a.id);
+ for(const permute of [xs=>[...xs],xs=>[...xs].reverse(),...Array(20).fill(shuffle)]){
+  const {left,right}=Q.matchingOrder(pairs,permute);
+  assert.equal(left.length,pairs.length);
+  assert.equal(right.length,pairs.length);
+  assert.equal(new Set(left).size,pairs.length);
+  assert.equal(new Set(right).size,pairs.length);
+  assert.ok(left.every(i=>Number.isInteger(i)&&i>=0&&i<pairs.length));
+  assert.ok(right.every(v=>pairs.some(p=>p[1]===v)));
+  if(pairs.length>1)assert.ok(!left.every((id,i)=>pairs[id][1]===right[i]),"Aligned matching answers "+a.id);
+ }
+ matchingChecked++;
+}
+assert.ok(matchingChecked>0);
+console.log("PASS:",matchingChecked,"matching exercises; 22 shuffle trials per exercise");
 const grade=(v,t,a={type:"translation",prompt:"Translate into Spanish"})=>Q.grade(v,[t],a);
+for(const mode of ["relaxed","balanced","strict"]){
+ assert.equal(Q.grade("  MUCHO GUSTO  ",["Mucho gusto."],{},mode).correct,true);
+ assert.equal(Q.grade("Hola como estás",["Hola, cómo estás?"],{},mode).correct,false);
+ assert.equal(Q.grade("Hola, ¿cómo estás",["Hola, ¿cómo estás?"],{},mode).correct,true);
+ assert.equal(Q.grade("hablo",["habló"],{type:"conjugation"},mode).correct,false);
+}
+
 assert.equal(grade("Mucho gusto, Maria","Mucho gusto, María.").correct,true);
 assert.equal(grade("Mucho gusto, Maria","Mucho gusto, María.").accent,true);
 assert.equal(grade("El nino come","El niño come.").correct,true);
