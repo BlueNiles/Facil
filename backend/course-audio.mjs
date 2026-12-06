@@ -9,6 +9,17 @@ const CLIP=/^[a-f0-9]{64}\.mp3$/;
 const CRON="0 0-15 * * *";
 const audioObject=env=>env.DAILY_QUOTA.get(env.DAILY_QUOTA.idFromName("facil-course-audio-v1"));
 const response=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
+// Normalize only presentation differences. Accents, ñ and question marks matter.
+const keyFor=phrase=>phrase.normalize("NFC").trim().toLocaleLowerCase("es-MX").replace(/\s+/g," ").replace(/\.$/,"");
+const starter=new Set(["¡Qué gusto verte! Vamos a aprender español.","Hola, ¿cómo estás?","Buenos días.","Mucho gusto.","Hasta luego.","Me llamo Ana.","Soy de México.","Soy estudiante."].map(keyFor));
+if(starter.size!==STATIC_COUNT)throw Error("Starter audio count mismatch");
+const distinct=new Map();
+for(const [phrase,file] of COURSE_QUEUE){const key=keyFor(phrase);if(!starter.has(key)&&!distinct.has(key))distinct.set(key,[phrase,file]);}
+// Keep the original ordered queue and cursor intact for migration/rollback.
+// New successful recordings are tracked separately; no nonexistent file is advertised.
+const rows=p=>[...COURSE_QUEUE.slice(0,p.cursor||0),...(p.additional||[])];
+const completed=p=>new Set(rows(p).map(([phrase])=>keyFor(phrase)));
+const nextClip=p=>{const existing=completed(p);return [...distinct.entries()].find(([key])=>!existing.has(key))?.[1];};
 const initial=()=>({cursor:0,day:"",attempts:0,failures:0,lastSlot:-1,lastResult:"waiting"});
 const audioHeaders={"Content-Type":"audio/mpeg","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"};
 async function getMP3(result){
@@ -30,8 +41,10 @@ export async function courseStorage(request,state,env) {
  const url=new URL(request.url),storage=state.storage,path=url.pathname;
  if(request.method==="GET"&&path==="/course/manifest"){
   const p=await storage.get("course-progress")||initial();
-  return response({version:1,total:STATIC_COUNT+COURSE_QUEUE.length,recorded:STATIC_COUNT+p.cursor,
-   automatic:p.cursor,lastResult:p.lastResult,recordings:Object.fromEntries(COURSE_QUEUE.slice(0,p.cursor))});
+  const existing=rows(p),unique=new Set(existing.map(([phrase])=>keyFor(phrase)).filter(key=>!starter.has(key)));
+  return response({version:1,total:STATIC_COUNT+distinct.size,recorded:STATIC_COUNT+unique.size,
+   automatic:unique.size,storedAutomaticFiles:existing.length,duplicatesAvoided:COURSE_QUEUE.length-distinct.size,
+   lastResult:p.lastResult,day:p.day,enabled:env.COURSE_AUDIO_AUTO==="true",recordings:Object.fromEntries(existing)});
  }
  if((request.method==="GET"||request.method==="HEAD")&&path.startsWith("/course/clip/")){
   const file=path.slice("/course/clip/".length);if(!CLIP.test(file))return response({error:"Not found"},404);
@@ -61,12 +74,12 @@ export async function courseStorage(request,state,env) {
  const job=await storage.transaction(async t=>{
   let p=await t.get("course-progress")||initial();
   if(p.day!==day)p={...p,day,attempts:0,failures:0,lastResult:"waiting"};
-  if(p.cursor>=COURSE_QUEUE.length||p.lastSlot>=slot||p.attempts>=AUTO_DAILY_LIMIT||p.failures>=3||p.lastResult==="quota-reached"&&p.day===day)return null;
+  if(!nextClip(p)||p.lastSlot>=slot||p.attempts>=AUTO_DAILY_LIMIT||p.failures>=3||p.lastResult==="quota-reached"&&p.day===day)return null;
   // No replay of the same slot. A new hour can recover from interrupted jobs.
   p={...p,lastSlot:slot,attempts:p.attempts+1,lastResult:"generating"};await t.put("course-progress",p);return p;
  });
  if(!job)return response({result:"idle"});
- const [phrase,file]=COURSE_QUEUE[job.cursor];
+ const [phrase,file]=nextClip(job);
  let bytes,result="recorded";
  try{
   const quota=env.DAILY_QUOTA.get(env.DAILY_QUOTA.idFromName("facil-private-beta"));
@@ -78,7 +91,7 @@ export async function courseStorage(request,state,env) {
  await storage.transaction(async t=>{
   const p=await t.get("course-progress");
   if(!p||p.lastSlot!==job.lastSlot||p.cursor!==job.cursor)return;
-  if(bytes){await t.put("clip:"+file,bytes);p.cursor++;p.failures=0;}
+  if(bytes){await t.put("clip:"+file,bytes);p.additional=[...(p.additional||[]),[phrase,file]];p.failures=0;}
   else if(result!=="quota-reached")p.failures++;
   p.lastResult=result;await t.put("course-progress",p);
  });
