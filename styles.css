@@ -179,3 +179,19 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .goal-select{display:block;margin:6px 0 15px;padding:9px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--ink)}
 @media(max-width:660px){.analytics-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-track{height:86px}.analytics-day small{font-size:9px}.backup-comparison{font-size:.86rem}}
 .analytics-range-label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.85rem}
+
+/* 1.9 — install and offline status; independent of the current lesson. */
+.pwa-panel{margin:0 0 14px;border:1px solid var(--border);border-radius:13px;background:#fff}
+.pwa-panel summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;cursor:pointer;font-size:.88rem;font-weight:800;color:var(--green-dark);list-style:none}
+.pwa-panel summary::-webkit-details-marker{display:none}
+.pwa-panel summary>span:first-child::before{content:"▸ ";font-size:.9em}
+.pwa-panel[open] summary>span:first-child::before{content:"▾ "}
+.pwa-badge{font-size:.72rem;font-weight:800;border-radius:20px;padding:4px 9px;background:#f1f2ec;color:#657069;white-space:nowrap}
+.pwa-badge[data-state=ready]{background:#e4f2e6;color:#176047}
+.pwa-badge[data-state=offline]{background:#fff1d9;color:#77551d}
+.pwa-body{padding:0 13px 13px;border-top:1px solid var(--border);font-size:.88rem}
+.pwa-body .hero-actions{justify-content:flex-start;margin:8px 0 12px}
+.pwa-body ul{padding-left:20px;margin:5px 0}
+.pwa-body [hidden],.pwa-offline-notice[hidden]{display:none!important}
+.pwa-offline-notice{margin-bottom:14px}
+@media(max-width:760px){.main-content{padding-top:calc(14px + env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:calc(95px + env(safe-area-inset-bottom))}}

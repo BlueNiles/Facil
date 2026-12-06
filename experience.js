@@ -311,12 +311,12 @@ function create(api){
   if(st.voiceMode!=="browser"&&typeof file==="string"&&/^[a-f0-9]{64}\.mp3$/.test(file)&&typeof window.Audio==="function"){
    playRecordedLesson("audio/"+file,phrase,rate);return;
   }
-  const shared=remoteCourse[phrase];
+  const shared=window.navigator?.onLine===false?null:remoteCourse[phrase];
   if(st.voiceMode!=="browser"&&shared&&typeof window.Audio==="function"){
    playRecordedLesson(sharedCourseRoot+shared,phrase,rate);return;
   }
   if(allowLive&&st.token&&st.aiEndpoint&&st.voiceMode!=="browser"){void speakText(st.voiceRetry,false,true);return;}
-  browserSpeak(st.voiceRetry,st.voiceMode==="browser"?"":!allowLive?"Using device voice for this story.":"Shared Javier recording not available yet. Connect to the AI tutor for live Javier.",rate);
+  browserSpeak(st.voiceRetry,window.navigator?.onLine===false?"Offline: using device voice if available.":st.voiceMode==="browser"?"":!allowLive?"Using device voice for this story.":"Shared Javier recording not available yet. Connect to the AI tutor for live Javier.",rate);
  }
  function playRecordedLesson(url,text,rate){
   const id=voiceId;playingLabel="Playing Javier · shared course recording.";
@@ -326,7 +326,7 @@ function create(api){
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
    audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
-   audio.onerror=()=>{if(id!==voiceId)return;stopVoice("Shared recording could not load. Try device voice or retry Javier live if connected.");st.voiceRetry=text;refresh();};
+   audio.onerror=()=>{if(id!==voiceId)return;if(window.navigator?.onLine===false){browserSpeak(text,"This recording is not available offline.",rate);return;}stopVoice("Shared recording could not load. Try device voice or retry Javier live if connected.");st.voiceRetry=text;refresh();};
    st.voiceLoading=false;st.voiceReady=true;st.voiceStatus="Loading shared Javier recording…";void resumeAudio();refresh();
   }catch{stopVoice("Shared audio unavailable. Try device voice.");st.voiceRetry=text;refresh();}
  }
@@ -422,6 +422,7 @@ function create(api){
    if(!blob&&lesson)blob=await readCourseAudio(endpoint,text);
    if(id!==voiceId||!voiceVisible())return;
    if(!blob){
+    if(window.navigator?.onLine===false){browserSpeak(text,"Offline: using device voice if available.",lesson?lessonRate:st.voiceSpeed);return;}
     const controller=new AbortController();voiceAbort=controller;
     const timeout=window.setTimeout?.(()=>controller.abort(),30000);
     let res;
@@ -464,7 +465,7 @@ function create(api){
  }
  async function sendAI(){
  if(st.busy||!st.token||!st.aiEndpoint)return;
- captureTutorControls();const q=st.draft.trim();if(!q||q.length>1200){st.error="Enter a message of 1–1,200 characters.";render();return;}
+ captureTutorControls();if(window.navigator?.onLine===false){st.error="You appear to be offline. Your message is preserved. Reconnect to use live AI, or try the free reference tutor.";render();return;}const q=st.draft.trim();if(!q||q.length>1200){st.error="Enter a message of 1–1,200 characters.";render();return;}
  st.aiLevel=document.querySelector("#facil-ai-level")?.value||st.aiLevel;st.aiTask=document.querySelector("#facil-ai-task")?.value||st.aiTask;
  stopRecognition();stopVoice();st.voiceStatus="";st.voiceRetry="";st.draft="";st.messages.push({role:"user",content:q});st.messages=st.messages.slice(-12);const recent=st.messages.slice(-6);while(recent.length>1&&recent.reduce((n,m)=>n+m.content.length,0)>12000)recent.shift();st.busy=true;st.error="";const id=++st.requestId;render();
  try{const res=await fetch(st.aiEndpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+st.token},body:JSON.stringify({level:st.aiLevel,task:st.aiTask,messages:recent.map(m=>({role:m.role,content:m.content})),voice:true,format:"compact-v1",reference:reference(q).map(x=>({title:x.title,body:String(x.body).slice(0,750)}))}),signal:typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?AbortSignal.timeout(35000):undefined});
