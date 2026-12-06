@@ -1,5 +1,5 @@
 // Server-owned public course recordings. No user text is ever stored here.
-// Only scheduled free jobs or authenticated owner requests can invoke generation. A distinct instance of the
+// Only opted-in scheduled jobs or authenticated owner requests can invoke generation. A distinct instance of the
 // already migrated SQLite Durable Object keeps audio separate from live quota.
 import { COURSE_QUEUE, STATIC_COUNT } from "./course-audio-queue.mjs";
 const AUTO_DAILY_LIMIT=16;
@@ -7,6 +7,10 @@ const MODEL="@cf/deepgram/aura-2-es";
 const LIMIT_BYTES=2_000_000;
 const CLIP=/^[a-f0-9]{64}\.mp3$/;
 const CRON="0 0-15 * * *";
+const BACKGROUND_CRON="* * * * *";
+const BACKGROUND_BATCH_LIMIT=20;
+const BACKGROUND_WINDOW_MS=45000;
+const BACKGROUND_STOP_RESULTS=new Set(["provider-quota-reached","generation-or-storage-error","background-error"]);
 const audioObject=env=>env.DAILY_QUOTA.get(env.DAILY_QUOTA.idFromName("facil-course-audio-v1"));
 const response=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 // Normalize only presentation differences. Accents, ñ and question marks matter.
@@ -26,6 +30,14 @@ const bulkInitial=()=>({cursor:0,attempts:0,chars:0,bytes:0,lastResult:"ready",l
 const bulkKey=i=>"bulk:page:"+String(Math.floor(i/PAGE_SIZE)).padStart(4,"0");
 const bulkCap=env=>{const v=Number(env.COURSE_BULK_MAX_CHARS);return Number.isSafeInteger(v)&&v>0&&v<=1_000_000?v:0;};
 const bulkEnabled=env=>env.COURSE_BULK_ENABLED==="true"&&bulkCap(env)>0&&!!env.COURSE_AUDIO_BUCKET;
+// Explicit opt-in; no new paid work unless both existing bulk controls and
+// the background flag are enabled. Keep the cumulative cap across deployments.
+const backgroundEnabled=env=>env.COURSE_BULK_BACKGROUND==="true"&&bulkEnabled(env)&&env.COURSE_AUDIO_AUTO!=="true";
+function backgroundCanRun(b,env){
+ if(!backgroundEnabled(env)||BACKGROUND_STOP_RESULTS.has(b.lastResult)||b.cursor>=bulkQueue.length)return false;
+ if(b.lastResult==="character-cap-reached"&&b.chars+(bulkQueue[b.cursor]?.[0].length||0)>bulkCap(env))return false;
+ return true;
+}
 async function bulkRows(storage){
  const pages=await storage.list({prefix:"bulk:page:",limit:200});
  return [...pages.values()].flat();
@@ -37,20 +49,23 @@ async function bulkStatus(storage,env){
  const known=new Set(existing.map(([phrase])=>keyFor(phrase)).filter(k=>!starter.has(k)));
  const missing=bulkQueue.filter(([phrase])=>!known.has(keyFor(phrase)));
  return {version:1,enabled:bulkEnabled(env),bucketBound:!!env.COURSE_AUDIO_BUCKET,
-  scheduledEnabled:env.COURSE_AUDIO_AUTO==="true"&&env.COURSE_BULK_ENABLED!=="true"&&!b.cursor&&!b.lock,
+  scheduledEnabled:backgroundCanRun(b,env)||(env.COURSE_AUDIO_AUTO==="true"&&env.COURSE_BULK_ENABLED!=="true"&&!b.cursor&&!b.lock),
+  backgroundEnabled:backgroundEnabled(env),backgroundLastSlot:await storage.get("background:slot")??null,
   total:STATIC_COUNT+bulkQueue.length,recorded:STATIC_COUNT+known.size,staticCount:STATIC_COUNT,
   missing:missing.length,remainingChars:missing.reduce((n,[phrase])=>n+phrase.length,0),
   cap:bulkCap(env),attemptedChars:b.chars,attempts:b.attempts,storedBytes:b.bytes,
   lastResult:b.lastResult,locked:!!b.lock,recoverable:!!b.lock&&Date.now()-b.lock.at>=600000,
   next:missing[0]?.[0]||null,recordings:Object.fromEntries(existing)};
 }
-// One explicitly requested clip per call. No background paid generation. The
-// lock and cumulative character reservation persist across tabs and restarts.
-async function bulkStep(storage,env){
+// One approved clip per step. Both owner and scheduler share the same lock,
+// queue, R2 recovery and cumulative character reservation.
+async function bulkStep(storage,env,backgroundSlot=null){
  if(!bulkEnabled(env))return response({result:"disabled"},409);
  const job=await storage.transaction(async t=>{
   const b=await t.get("bulk:state")||bulkInitial();
   if(b.lock)return {result:"busy"};
+  if(backgroundSlot!==null&&(!backgroundCanRun(b,env)||await t.get("background:slot")!==backgroundSlot))return {result:"background-paused"};
+  if(backgroundSlot===null&&backgroundCanRun(b,env))return {result:"background-active"};
   const p=await t.get("course-progress")||initial();
   if(p.lastResult==="generating"&&Date.now()-p.lastSlot*3600000<7200000)return {result:"scheduled-job-active"};
   const known=completed(p);
@@ -89,6 +104,42 @@ async function bulkStep(storage,env){
  });
  return response({result,phrase,file});
 }
+// Internal-only cron route. One claim per UTC minute; overlapping events
+// cannot charge twice because every clip uses the existing persistent lock.
+// Stop on any non-success. Provider/storage errors latch until the owner
+// explicitly retries a single clip; a raised cap can resume a capped queue.
+async function backgroundBatch(storage,env,slot){
+ const now=Date.now(),minute=Math.floor(now/60000);
+ if(!Number.isSafeInteger(slot)||slot<minute-1||slot>minute)return response({result:"stale"});
+ if(!backgroundEnabled(env))return response({result:"disabled"});
+ const claim=await storage.transaction(async t=>{
+  const b=await t.get("bulk:state")||bulkInitial();
+  if(b.lock)return "busy";
+  if(!backgroundCanRun(b,env))return "background-paused";
+  const last=await t.get("background:slot");
+  if(last!==undefined&&last>=slot)return "duplicate-slot";
+  await t.put("background:slot",slot);return "claimed";
+ });
+ if(claim!=="claimed")return response({result:claim});
+ let count=0,result="batch-limit";
+ try{
+  while(count<BACKGROUND_BATCH_LIMIT&&Date.now()-now<BACKGROUND_WINDOW_MS){
+   const r=await bulkStep(storage,env,slot),d=await r.json();
+   result=d.result;
+   if(!r.ok||!["recorded","recovered"].includes(result))return response({result,count});
+   count++;
+  }
+  return response({result:"batch-finished",count});
+ }catch(err){
+  // If storage itself is unavailable this write can fail, but no new AI
+  // attempt is made here. A persisted in-flight lock still blocks future jobs.
+  await storage.transaction(async t=>{
+   const b=await t.get("bulk:state")||bulkInitial();
+   if(!b.lock){b.lastResult="background-error";await t.put("bulk:state",b);}
+  });
+  return response({result:"background-error",count},503);
+ }
+}
 async function bulkRecover(storage){
  return storage.transaction(async t=>{
   const b=await t.get("bulk:state")||bulkInitial();
@@ -118,6 +169,10 @@ export async function courseStorage(request,state,env) {
  if(request.method==="GET"&&path==="/course/owner/status")return response(await bulkStatus(storage,env));
  if(request.method==="POST"&&path==="/course/owner/step")return bulkStep(storage,env);
  if(request.method==="POST"&&path==="/course/owner/recover")return bulkRecover(storage);
+ if(request.method==="POST"&&path==="/course/background"){
+  const raw=url.searchParams.get("slot");
+  return backgroundBatch(storage,env,raw!==null&&/^\d+$/.test(raw)?Number(raw):NaN);
+ }
  if(request.method==="GET"&&path==="/course/manifest"){
   const p=await storage.get("course-progress")||initial();
   const existing=[...rows(p),...await bulkRows(storage)],unique=new Set(existing.map(([phrase])=>keyFor(phrase)).filter(key=>!starter.has(key)));
@@ -211,6 +266,15 @@ async function ownerCourseAudio(request,env){
  try{const upstream=await audioObject(env).fetch("https://course.internal/course/owner/"+action,{method:request.method});return new Response(upstream.body,{status:upstream.status,headers:{...cors,"Content-Type":"application/json"}});}catch{return reply({error:"Owner service unavailable"},503);}
 }
 export async function scheduleCourseAudio(controller,env){
+ if(controller.cron===BACKGROUND_CRON){
+  if(!backgroundEnabled(env))return;
+  const slot=Math.floor(controller.scheduledTime/60000);
+  const result=await audioObject(env).fetch("https://course.internal/course/background?slot="+slot,{method:"POST"});
+  const data=await result.json();
+  console.log("Fácil background audio:",data.result,data.count||0);
+  if(!result.ok)throw Error("Background audio job unavailable");
+  return;
+ }
  if(controller.cron!==CRON||env.COURSE_AUDIO_AUTO!=="true"||env.COURSE_BULK_ENABLED==="true")return;
  const slot=Math.floor(controller.scheduledTime/3600000);
  const result=await audioObject(env).fetch("https://course.internal/course/generate?slot="+slot,{method:"POST"});
