@@ -41,7 +41,20 @@ for(const a of [...decks.values()].flat(2).filter(a=>a.type==="matching")){
 }
 assert.ok(matchingChecked>0);
 console.log("PASS:",matchingChecked,"matching exercises; 22 shuffle trials per exercise");
+for(const l of lessons.filter(l=>l.assessment)){
+ const bank=decks.get(l.id);
+ for(const deck of bank.slice(1))for(let i=0;i<deck.length;i++){
+  assert.equal(deck[i].type,l.activities[i].type,"Assessment format changed "+deck[i].id);
+  assert.equal(deck[i].prompt,l.activities[i].prompt,"Assessment prompt changed "+deck[i].id);
+ }
+}
 const grade=(v,t,a={type:"translation",prompt:"Translate into Spanish"})=>Q.grade(v,[t],a);
+for(const [answer,canonical] of [["Trabajo.","Yo trabajo."],["Soy enfermera.","Soy enfermero."],["Hola, ¿qué tal?","Hola, ¿cómo estás?"],["Si tuviese más tiempo, estudiaría otro idioma.","Si tuviera más tiempo, estudiaría otro idioma."],["Volvieron a presentar la solicitud.","Volvió a presentar la solicitud."]]){
+ assert.equal(grade(answer,canonical).correct,true,answer);
+ assert.equal(grade(answer,canonical,{type:"listening",prompt:"Listen and write what you hear."}).correct,false,answer);
+}
+assert.equal(grade("Trabajas.","Yo trabajo.").correct,false);
+assert.equal(grade("Soy enfermera.","Soy enfermero.",{type:"translation",strict:true}).correct,false);
 for(const mode of ["relaxed","balanced","strict"]){
  assert.equal(Q.grade("  MUCHO GUSTO  ",["Mucho gusto."],{},mode).correct,true);
  assert.equal(Q.grade("Hola como estás",["Hola, cómo estás?"],{},mode).correct,false);
