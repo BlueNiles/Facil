@@ -1,5 +1,5 @@
 // Server-owned public course recordings. No user text is ever stored here.
-// Only the scheduled handler can invoke generation. A distinct instance of the
+// Only scheduled free jobs or authenticated owner requests can invoke generation. A distinct instance of the
 // already migrated SQLite Durable Object keeps audio separate from live quota.
 import { COURSE_QUEUE, STATIC_COUNT } from "./course-audio-queue.mjs";
 const AUTO_DAILY_LIMIT=16;
@@ -20,6 +20,82 @@ for(const [phrase,file] of COURSE_QUEUE){const key=keyFor(phrase);if(!starter.ha
 const rows=p=>[...COURSE_QUEUE.slice(0,p.cursor||0),...(p.additional||[])];
 const completed=p=>new Set(rows(p).map(([phrase])=>keyFor(phrase)));
 const nextClip=p=>{const existing=completed(p);return [...distinct.entries()].find(([key])=>!existing.has(key))?.[1];};
+const bulkQueue=[...distinct.values()];
+const PAGE_SIZE=100;
+const bulkInitial=()=>({cursor:0,attempts:0,chars:0,bytes:0,lastResult:"ready",lock:null});
+const bulkKey=i=>"bulk:page:"+String(Math.floor(i/PAGE_SIZE)).padStart(4,"0");
+const bulkCap=env=>{const v=Number(env.COURSE_BULK_MAX_CHARS);return Number.isSafeInteger(v)&&v>0&&v<=1_000_000?v:0;};
+const bulkEnabled=env=>env.COURSE_BULK_ENABLED==="true"&&bulkCap(env)>0&&!!env.COURSE_AUDIO_BUCKET;
+async function bulkRows(storage){
+ const pages=await storage.list({prefix:"bulk:page:",limit:200});
+ return [...pages.values()].flat();
+}
+async function bulkStatus(storage,env){
+ const p=await storage.get("course-progress")||initial();
+ const b=await storage.get("bulk:state")||bulkInitial();
+ const existing=[...rows(p),...await bulkRows(storage)];
+ const known=new Set(existing.map(([phrase])=>keyFor(phrase)).filter(k=>!starter.has(k)));
+ const missing=bulkQueue.filter(([phrase])=>!known.has(keyFor(phrase)));
+ return {version:1,enabled:bulkEnabled(env),bucketBound:!!env.COURSE_AUDIO_BUCKET,
+  scheduledEnabled:env.COURSE_AUDIO_AUTO==="true"&&env.COURSE_BULK_ENABLED!=="true"&&!b.cursor&&!b.lock,
+  total:STATIC_COUNT+bulkQueue.length,recorded:STATIC_COUNT+known.size,staticCount:STATIC_COUNT,
+  missing:missing.length,remainingChars:missing.reduce((n,[phrase])=>n+phrase.length,0),
+  cap:bulkCap(env),attemptedChars:b.chars,attempts:b.attempts,storedBytes:b.bytes,
+  lastResult:b.lastResult,locked:!!b.lock,recoverable:!!b.lock&&Date.now()-b.lock.at>=600000,
+  next:missing[0]?.[0]||null,recordings:Object.fromEntries(existing)};
+}
+// One explicitly requested clip per call. No background paid generation. The
+// lock and cumulative character reservation persist across tabs and restarts.
+async function bulkStep(storage,env){
+ if(!bulkEnabled(env))return response({result:"disabled"},409);
+ const job=await storage.transaction(async t=>{
+  const b=await t.get("bulk:state")||bulkInitial();
+  if(b.lock)return {result:"busy"};
+  const p=await t.get("course-progress")||initial();
+  if(p.lastResult==="generating"&&Date.now()-p.lastSlot*3600000<7200000)return {result:"scheduled-job-active"};
+  const known=completed(p);
+  while(b.cursor<bulkQueue.length&&known.has(keyFor(bulkQueue[b.cursor][0])))b.cursor++;
+  if(b.cursor>=bulkQueue.length){b.lastResult="complete";await t.put("bulk:state",b);return {result:"complete"};}
+  const [phrase,file]=bulkQueue[b.cursor];
+  b.lock={id:crypto.randomUUID(),at:Date.now(),index:b.cursor};b.lastResult="checking-storage";
+  await t.put("bulk:state",b);return {phrase,file,lock:b.lock};
+ });
+ if(job.result)return response({result:job.result});
+ const {phrase,file,lock}=job;
+ let result="generation-error",bytes=null,stored=false;
+ try{
+  const existing=await env.COURSE_AUDIO_BUCKET.get("clips/"+file);
+  if(existing){bytes=await getMP3(await existing.arrayBuffer());stored=true;result="recovered";}
+  else{
+   const reserved=await storage.transaction(async t=>{
+    const b=await t.get("bulk:state");
+    if(b?.lock?.id!==lock.id)return false;
+    if(b.chars+phrase.length>bulkCap(env))return false;
+    b.chars+=phrase.length;b.attempts++;b.lastResult="generating";await t.put("bulk:state",b);return true;
+   });
+   if(!reserved)result="character-cap-reached";
+   else{
+    bytes=await getMP3(await env.AI.run(MODEL,{text:phrase,speaker:"javier"}));
+    if((await storage.get("bulk:state"))?.lock?.id!==lock.id)throw Error("stale job");
+    await env.COURSE_AUDIO_BUCKET.put("clips/"+file,bytes,{httpMetadata:{contentType:"audio/mpeg"}});
+    stored=true;result="recorded";
+   }
+  }
+ }catch(err){result=Number(err?.code)===3036||/\b3036\s*:/.test(String(err?.message||""))?"provider-quota-reached":"generation-or-storage-error";}
+ await storage.transaction(async t=>{
+  const b=await t.get("bulk:state");if(b?.lock?.id!==lock.id)return;
+  if(stored){const key=bulkKey(lock.index),page=await t.get(key)||[];page.push([phrase,file]);await t.put(key,page);b.cursor=lock.index+1;b.bytes+=bytes.byteLength;}
+  b.lock=null;b.lastResult=result;await t.put("bulk:state",b);
+ });
+ return response({result,phrase,file});
+}
+async function bulkRecover(storage){
+ return storage.transaction(async t=>{
+  const b=await t.get("bulk:state")||bulkInitial();
+  if(!b.lock||Date.now()-b.lock.at<600000)return response({result:"not-recoverable"},409);
+  b.lock=null;b.lastResult="recovered-lock";await t.put("bulk:state",b);return response({result:"recovered-lock"});
+ });
+}
 const initial=()=>({cursor:0,day:"",attempts:0,failures:0,lastSlot:-1,lastResult:"waiting"});
 const audioHeaders={"Content-Type":"audio/mpeg","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"};
 async function getMP3(result){
@@ -39,16 +115,21 @@ async function getMP3(result){
 }
 export async function courseStorage(request,state,env) {
  const url=new URL(request.url),storage=state.storage,path=url.pathname;
+ if(request.method==="GET"&&path==="/course/owner/status")return response(await bulkStatus(storage,env));
+ if(request.method==="POST"&&path==="/course/owner/step")return bulkStep(storage,env);
+ if(request.method==="POST"&&path==="/course/owner/recover")return bulkRecover(storage);
  if(request.method==="GET"&&path==="/course/manifest"){
   const p=await storage.get("course-progress")||initial();
-  const existing=rows(p),unique=new Set(existing.map(([phrase])=>keyFor(phrase)).filter(key=>!starter.has(key)));
+  const existing=[...rows(p),...await bulkRows(storage)],unique=new Set(existing.map(([phrase])=>keyFor(phrase)).filter(key=>!starter.has(key)));
   return response({version:1,total:STATIC_COUNT+distinct.size,recorded:STATIC_COUNT+unique.size,
    automatic:unique.size,storedAutomaticFiles:existing.length,duplicatesAvoided:COURSE_QUEUE.length-distinct.size,
-   lastResult:p.lastResult,day:p.day,enabled:env.COURSE_AUDIO_AUTO==="true",recordings:Object.fromEntries(existing)});
+   lastResult:(await storage.get("bulk:state"))?.lastResult||p.lastResult,day:p.day,enabled:env.COURSE_AUDIO_AUTO==="true"||bulkEnabled(env),recordings:Object.fromEntries(existing)});
  }
  if((request.method==="GET"||request.method==="HEAD")&&path.startsWith("/course/clip/")){
   const file=path.slice("/course/clip/".length);if(!CLIP.test(file))return response({error:"Not found"},404);
-  const bytes=await storage.get("clip:"+file);if(!bytes)return response({error:"Not found"},404);
+  let bytes=await storage.get("clip:"+file);
+  if(!bytes&&env.COURSE_AUDIO_BUCKET){const obj=await env.COURSE_AUDIO_BUCKET.get("clips/"+file);if(obj&&obj.size<=LIMIT_BYTES)bytes=await obj.arrayBuffer();}
+  if(!bytes)return response({error:"Not found"},404);
   // Explicit range support for Safari/iOS media playback.
   const size=bytes.byteLength, range=request.headers.get("Range");
   const headers={...audioHeaders,"Accept-Ranges":"bytes","Content-Length":String(size)};
@@ -70,8 +151,9 @@ export async function courseStorage(request,state,env) {
  // late replays. One attempt per hour, 16 max/day; shared quota still applies.
  const slot=Number(url.searchParams.get("slot")),now=Date.now(),day=new Date(now).toISOString().slice(0,10);
  if(!Number.isSafeInteger(slot)||slot>Math.floor(now/3600000)||slot<Math.floor(now/3600000)-1||new Date(slot*3600000).toISOString().slice(0,10)!==day||new Date(slot*3600000).getUTCHours()>15)return response({result:"stale"});
- if(env.COURSE_AUDIO_AUTO!=="true")return response({result:"disabled"});
+ if(env.COURSE_AUDIO_AUTO!=="true"||env.COURSE_BULK_ENABLED==="true")return response({result:"disabled"});
  const job=await storage.transaction(async t=>{
+  const bulk=await t.get("bulk:state");if(bulk?.lock||bulk?.cursor>0)return null;
   let p=await t.get("course-progress")||initial();
   if(p.day!==day)p={...p,day,attempts:0,failures:0,lastResult:"waiting"};
   if(!nextClip(p)||p.lastSlot>=slot||p.attempts>=AUTO_DAILY_LIMIT||p.failures>=3||p.lastResult==="quota-reached"&&p.day===day)return null;
@@ -100,6 +182,7 @@ export async function courseStorage(request,state,env) {
 export async function publicCourseAudio(request,env){
  const url=new URL(request.url),origin=request.headers.get("Origin");
  if(origin&&origin!==env.ALLOWED_ORIGIN)return response({error:"Origin not allowed"},403);
+ if(url.pathname.startsWith("/course-audio/owner/"))return ownerCourseAudio(request,env);
  if(!["GET","HEAD"].includes(request.method))return response({error:"Method not allowed"},405);
  const file=url.pathname.slice("/course-audio/".length);
  const path=file==="manifest"?"/course/manifest":CLIP.test(file)?"/course/clip/"+file:null;
@@ -112,8 +195,23 @@ export async function publicCourseAudio(request,env){
   return new Response(request.method==="HEAD"?null:upstream.body,{status:upstream.status,headers});
  }catch{return response({error:"Course audio temporarily unavailable"},503);}
 }
+// Only the public gateway can reach the internal Durable Object routes.
+// Use a separate owner secret; the learner's tutor token never grants bulk access.
+async function ownerCourseAudio(request,env){
+ const origin=request.headers.get("Origin"),cors={"Access-Control-Allow-Origin":env.ALLOWED_ORIGIN,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type","Vary":"Origin","Cache-Control":"no-store"};
+ const reply=(body,status=200)=>Response.json(body,{status,headers:cors});
+ if(!origin||origin!==env.ALLOWED_ORIGIN)return response({error:"Origin not allowed"},403);
+ if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+ const auth=request.headers.get("Authorization")||"",secret=env.COURSE_OWNER_TOKEN;
+ if(typeof secret!=="string"||secret.length<32||secret.length>256||!auth.startsWith("Bearer ")||auth.length>263)return reply({error:"Unauthorized"},401);
+ const enc=new TextEncoder(),[a,b]=await Promise.all([crypto.subtle.digest("SHA-256",enc.encode(auth.slice(7))),crypto.subtle.digest("SHA-256",enc.encode(secret))]);
+ const aa=new Uint8Array(a),bb=new Uint8Array(b);let diff=0;for(let i=0;i<aa.length;i++)diff|=aa[i]^bb[i];if(diff)return reply({error:"Unauthorized"},401);
+ const action=new URL(request.url).pathname.split("/").at(-1);
+ if(!((action==="status"&&request.method==="GET")||(["step","recover"].includes(action)&&request.method==="POST")))return reply({error:"Not found"},404);
+ try{const upstream=await audioObject(env).fetch("https://course.internal/course/owner/"+action,{method:request.method});return new Response(upstream.body,{status:upstream.status,headers:{...cors,"Content-Type":"application/json"}});}catch{return reply({error:"Owner service unavailable"},503);}
+}
 export async function scheduleCourseAudio(controller,env){
- if(controller.cron!==CRON||env.COURSE_AUDIO_AUTO!=="true")return;
+ if(controller.cron!==CRON||env.COURSE_AUDIO_AUTO!=="true"||env.COURSE_BULK_ENABLED==="true")return;
  const slot=Math.floor(controller.scheduledTime/3600000);
  const result=await audioObject(env).fetch("https://course.internal/course/generate?slot="+slot,{method:"POST"});
  if(!result.ok)throw Error("Course audio job unavailable");
