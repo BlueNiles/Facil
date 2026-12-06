@@ -266,11 +266,11 @@ function create(api){
  const refresh=()=>{if(getPage()==="tutor")render();else if(lessonVoicePage===getPage()){
   const el=document.querySelector("#facil-lesson-audio");if(el){
    el.hidden=false;
-   if(!el.querySelector(".lesson-voice-copy"))el.innerHTML=`<div class="lesson-voice-stage">${teacher("welcome",true)}<div class="lesson-voice-copy"></div></div>`;
+   if(!el.querySelector(".lesson-voice-copy"))el.innerHTML=`<div class="lesson-voice-copy"></div>`;
    el.querySelector(".lesson-voice-copy").innerHTML=lessonAudioPanel();mountTeachers();
    if(st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady)el.scrollIntoView?.({block:"nearest"});}
  }};
- function lessonAudioPanel(){return `<strong class="lesson-voice-name">Pronunciation audio</strong><p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`${lessonForceRecorded?"":'<button class="secondary-button" data-action="exp-lesson-device">Use device voice</button>'}<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
+ function lessonAudioPanel(){return `<p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`${lessonForceRecorded?"":'<button class="secondary-button" data-action="exp-lesson-device">Use device voice</button>'}<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
  function speakLesson(text,rate=1,allowLive=true,forceRecorded=false){
   lessonVoicePage=getPage();lessonRate=rate;lessonAllowLive=allowLive;lessonForceRecorded=forceRecorded;
   return speakShared(text,rate,allowLive,true,forceRecorded);
@@ -285,14 +285,14 @@ function create(api){
   if(file){playRecordedLesson("audio/"+file,phrase,rate);return;}
   let shared=findRecording(remoteCourse,phrase);
   if(!shared&&window.navigator?.onLine!==false){
-   st.voiceLoading=true;st.voiceStatus="Looking for a shared Javier recording…";refresh();
+   st.voiceLoading=true;st.voiceStatus="Loading audio…";refresh();
    await loadShared();
    if(id!==voiceId||!voiceVisible())return;
    shared=findRecording(remoteCourse,phrase);
   }
   if(shared){
    if(window.caches&&window.URL?.createObjectURL){
-    st.voiceLoading=true;st.voiceStatus="Preparing shared Javier audio…";refresh();
+    st.voiceLoading=true;st.voiceStatus="Loading audio…";refresh();
     const blob=await publicClip(shared,window.navigator?.onLine!==false);
     if(id!==voiceId||!voiceVisible())return;
     if(blob){objectUrl=window.URL.createObjectURL(blob);playRecordedLesson(objectUrl,phrase,rate,blob);return;}
@@ -301,7 +301,7 @@ function create(api){
   }
   if(allowLive&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
   st.voiceLoading=false;
-  st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier has not recorded this phrase yet. Choose device voice or retry later.":"The shared Javier library is currently unavailable. Retry Javier or choose device voice.");
+  st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier audio isn’t ready yet.":"Javier audio is unavailable.");
   refresh();
  }
  function playRecordedLesson(url,text,rate,blob=null){

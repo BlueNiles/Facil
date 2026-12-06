@@ -3,6 +3,10 @@
 (() => {
 "use strict";
 const alternatives={
+"It seemed to María that time was not moving.":["It seemed to María that time was passing quickly.","María thought she had arrived too late."],
+"They believed they had understood the situation.":["They pretended to understand the situation.","They believed they had misunderstood the situation."],
+"What changed was the deadline.":["What changed was the cost.","What stayed the same was the deadline."],
+"It was Abel who confirmed the news.":["It was Abel who denied the news.","It was Abel who heard the news."],
 "Good afternoon, Hannia.":["Good morning, Hannia.","Good evening, Hannia."],
 "Good evening, Hoka.":["Good morning, Hoka.","Good afternoon, Hoka."],
 "See you later, Isaiah.":["Nice to meet you, Isaiah.","See you tomorrow, Isaiah."],
@@ -109,7 +113,7 @@ function grade(value,expected,activity={},mode="balanced"){
   let changes=0,accent=false,typo=false;
   const ok=tt.every((t,i)=>{
    const g=gt[i];if(t===g)return true;
-   if(acute(t)===g&&(optionalAcute.has(t)||(["está","estás","están"].includes(t)&&i===1&&["cómo","dónde"].includes(tt[0])&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||(["qué","cuál","cuáles","quién","quiénes","cómo","dónde","adónde","cuándo","cuánto","cuánta","cuántos","cuántas"].includes(t)&&i===0&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||mode==="relaxed"&&((t==="habló"&&tt.some(w=>["ayer","anoche"].includes(w)))||(t==="sí"&&i===0&&tt.length>1&&["gracias","claro","por"].includes(tt[1]))))){changes++;accent=true;return true;}
+   if(acute(t)===g&&(optionalAcute.has(t)||(t==="tú"&&(tt.length>1||/informal|pronoun|you/i.test(activity.prompt||"")))||(["está","estás","están"].includes(t)&&i===1&&["cómo","dónde"].includes(tt[0])&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||(["qué","cuál","cuáles","quién","quiénes","cómo","dónde","adónde","cuándo","cuánto","cuánta","cuántos","cuántas"].includes(t)&&i===0&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||mode==="relaxed"&&((t==="habló"&&tt.some(w=>["ayer","anoche"].includes(w)))||(t==="sí"&&i===0&&tt.length>1&&["gracias","claro","por"].includes(tt[1]))))){changes++;accent=true;return true;}
    if(optionalEnye.has(t)&&t.replace(/ñ/g,"n")===g){changes++;typo=true;return true;}
    if(duplicate(g,t)){changes++;typo=true;return true;}
    return false;

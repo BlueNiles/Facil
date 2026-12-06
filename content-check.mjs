@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 const window={};const ctx=vm.createContext({window});
-for(const f of ["knowledge.js","course-expansion.js","b1-curriculum.js","b2-curriculum.js","c1-c2-curriculum.js","curriculum.js","quality.js","lesson-variants.js","adaptive.js","stories.js"])vm.runInContext(fs.readFileSync(new URL(f,import.meta.url),"utf8"),ctx,{filename:f});
+for(const f of ["knowledge.js","course-expansion.js","b1-curriculum.js","b2-curriculum.js","c1-c2-curriculum.js","curriculum.js","curriculum-29.js","quality.js","lesson-variants.js","adaptive.js","stories.js"])vm.runInContext(fs.readFileSync(new URL(f,import.meta.url),"utf8"),ctx,{filename:f});
 const Q=window.FacilQuality,S=window.FacilStories,lessons=window.FacilCurriculum.course.flatMap(u=>u.lessons);
 const decks=window.FacilLessonVariants.buildDecks(lessons),ids=new Set();
 let checked=0,named=0;
 for(const a of [...decks.values()].flat(2)){
  assert.ok(a.id&&!ids.has(a.id),"duplicate activity ID "+a.id);ids.add(a.id);checked++;
+ if(a.type==="build")assert.ok(a.words.every(w=>!w.includes("/")),"Malformed word tile "+a.id);
  if(a.options){assert.ok(a.options.includes(a.answer),"Missing answer "+a.id);assert.equal(new Set(a.options).size,a.options.length,"Duplicate options "+a.id);}
  if(a.options&&a.prompt==="What does this mean?"&&a.options.some(o=>Q.names(o))){
   named++;
@@ -23,7 +24,12 @@ for(const a of [...decks.values()].flat(2)){
 const grade=(v,t,a={type:"translation",prompt:"Translate into Spanish"})=>Q.grade(v,[t],a);
 assert.equal(grade("Mucho gusto, Maria","Mucho gusto, María.").correct,true);
 assert.equal(grade("Mucho gusto, Maria","Mucho gusto, María.").accent,true);
-assert.equal(grade("El nino come","El niño come.").correct,false);
+assert.equal(grade("El nino come","El niño come.").correct,true);
+assert.equal(grade("Tengo un ano","Tengo un año.").correct,false);
+assert.equal(grade("Tu comes fruta?","Tú comes fruta.").correct,true);
+assert.equal(grade("Tu comes fruta?","Tú comes fruta.").minor,true);
+assert.equal(grade("Tu come fruta","Tú comes fruta.").correct,false);
+assert.equal(Q.grade("Tu comes fruta",["Tú comes fruta."],{},"strict").correct,false);
 assert.equal(grade("Hablo","Habló").correct,false);
 assert.equal(grade("Si","Sí").correct,false);
 assert.equal(grade("El","Él").correct,false);

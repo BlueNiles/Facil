@@ -81,7 +81,7 @@ const listen=(es,en,explain)=>txt("Listen and write what you hear.",es,explain,"
 const translate=(es,en,explain)=>txt("Translate into Spanish: "+en,es,explain,"translation");
 const examplesPractice=(examples,teaching)=> {
  const e=examples[0], f=examples.find(x=>x[0].trim().split(/\s+/).length>=3)||examples[1]||e;
- return [translate(e[0],e[1], e[2]||teaching),build(f[0],f[1],f[2]||teaching),listen((examples[2]||f)[0],(examples[2]||f)[1],(examples[2]||f)[2]||teaching),{type:"matching",prompt:"Match the taught expressions.",pairs:examples.slice(0,3).map(x=>[x[0],x[1]]),explain:"Review the meanings of the phrases: "+examples.slice(0,3).map(x=>x[0]+" = "+x[1]).join("; ")}];
+ return [translate(e[0],e[1], e[2]||teaching),f[0]==="nosotros / nosotras"?mc("Which pronoun means ‘we’ for an all-female group?","Nosotras",["Nosotros","Ustedes"],"Nosotras means we for an all-female group; nosotros is used for a male or mixed group."):build(f[0],f[1],f[2]||teaching),listen((examples[2]||f)[0],(examples[2]||f)[1],(examples[2]||f)[2]||teaching),{type:"matching",prompt:"Match the taught expressions.",pairs:examples.slice(0,3).map(x=>[x[0],x[1]]),explain:"Review the meanings of the phrases: "+examples.slice(0,3).map(x=>x[0]+" = "+x[1]).join("; ")}];
 };
 const legacyOrder=[];
 course.forEach(u=>u.lessons.forEach(l=>{
