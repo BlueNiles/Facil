@@ -1,5 +1,5 @@
-/* Reviewed translation distractors and conservative, accent-aware grading.
-   Keep Spanish spelling canonical; don't turn ñ into n or erase meaningful contrasts. */
+/* Reviewed translation distractors and context-aware, accent-aware grading.
+   Keep standard spelling canonical and only permit curated keyboard corrections. */
 (() => {
 "use strict";
 const alternatives={
@@ -89,20 +89,32 @@ const acute=s=>s.normalize("NFD").replace(/\u0301/g,"").normalize("NFC");
 const optionalAcute=new Set(["maría","méxico","mérida","martínez","josé","sofía","lucía","café","sofá","mamá","papá","menú","bebé","teléfono","música","película","sábado","miércoles","día","días","rápido","rápida","rápidos","rápidas","fácil","difícil","árbol","árboles","lápiz","lápices","médico","médica","médicos","médicas","autobús","estación","estaciones","dirección","direcciones","habitación","habitaciones","corazón","corazones","información","comunicación","situación","situaciones","reunión","reuniones","atención","canción","canciones","también","además","después","inglés","francés","español","matemáticas","número","números","próximo","próxima","último","última","públicamente","miércoles","sábado","miércoles","plátano","plátanos","océano","océanos","universidad","vacación","cómodo","cómoda","histórico","histórica","biología","tecnología","fotografía","geografía","psicología","ortografía"]);
 // Número can contrast with the verb numero; omit it to preserve verb distinctions.
 for(const w of ["número","médico","médica","médicos","médicas","cómodo","cómoda"])optionalAcute.delete(w);
-function grade(value,expected,activity={}){
+// Only curated keyboard substitutions and extra duplicate letters are accepted.
+const optionalEnye=new Set(["niño","niña","niños","niñas","español","española","españoles","españolas","mañana","mañanas","señor","señora","señores","señoras","pequeño","pequeña","pequeños","pequeñas","cumpleaños"]);
+const optionalAcuteExtra=new Set(["decisión","división","televisión","conversación","participación","observación","confirmación","educación","organización","celebración","explicación","invitación","operación","preparación","presentación","traducción","producción","acción","opción","nación","solución","estación","emoción","imaginación","profesión","ocupación","automático","automática","artístico","artística","público","pública","técnico","técnica","así","aquí","allí","allá","todavía","adiós","cuánto","cuánta","cuántos","cuántas","sábado","miércoles"]);
+for(const w of optionalAcuteExtra)optionalAcute.add(w);
+// Accent contrasts remain strict unless the surrounding text explicitly disambiguates.
+for(const w of ["público","pública","técnico","técnica","cuánto","cuánta","cuántos","cuántas"])optionalAcute.delete(w);
+function duplicate(g,t){
+ if(g.length!==t.length+1||t.length<4)return false;
+ return [...g].some((c,i)=>i>0&&c===g[i-1]&&!/[rlñ]/.test(c)&&g.slice(0,i)+g.slice(i+1)===t);
+}
+function grade(value,expected,activity={},mode="balanced"){
  const given=normalize(value),targets=expected.map(normalize);
  if(targets.includes(given))return {correct:true,accent:false};
- // A language mechanics task specifically assessing accents, spelling or verb forms stays strict.
- const strict=/\b(accent|accents|accentuation|spelling|spell|stress|conjugate|conjugation|tilde)\b/i.test(activity.prompt||"")||activity.type==="correction";
- if(!strict)for(const target of targets){
+ const strict=mode==="strict"||activity.strict===true||/\b(accent|accents|accentuation|spelling|spell|stress|conjugate|conjugation|tilde|preterite|subjunctive|imperfect|past tense|present tense|future tense|imperative)\b/i.test(activity.prompt||"")||activity.type==="correction"||activity.type==="build"||activity.type==="conjugation";
+ if(strict)return {correct:false,accent:false};
+ for(const target of targets){
   const gt=given.split(" "),tt=target.split(" ");if(gt.length!==tt.length)continue;
-  let changed=false;
+  let changes=0,accent=false,typo=false;
   const ok=tt.every((t,i)=>{
-   if(t===gt[i])return true;
-   if(acute(t)!==gt[i]||!optionalAcute.has(t))return false;
-   changed=true;return true;
+   const g=gt[i];if(t===g)return true;
+   if(acute(t)===g&&(optionalAcute.has(t)||(["está","estás","están"].includes(t)&&i===1&&["cómo","dónde"].includes(tt[0])&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||(["qué","cuál","cuáles","quién","quiénes","cómo","dónde","adónde","cuándo","cuánto","cuánta","cuántos","cuántas"].includes(t)&&i===0&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||mode==="relaxed"&&((t==="habló"&&tt.some(w=>["ayer","anoche"].includes(w)))||(t==="sí"&&i===0&&tt.length>1&&["gracias","claro","por"].includes(tt[1]))))){changes++;accent=true;return true;}
+   if(optionalEnye.has(t)&&t.replace(/ñ/g,"n")===g){changes++;typo=true;return true;}
+   if(duplicate(g,t)){changes++;typo=true;return true;}
+   return false;
   });
-  if(ok&&changed)return {correct:true,accent:true,canonical:expected[targets.indexOf(target)]};
+  if(ok&&changes&&changes<=Math.max(2,Math.ceil(tt.length/3)))return {correct:true,accent,minor:true,typo,canonical:expected[targets.indexOf(target)]};
  }
  return {correct:false,accent:false};
 }

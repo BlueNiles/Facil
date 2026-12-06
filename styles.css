@@ -206,3 +206,15 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .tool-search{display:grid;gap:6px;margin:18px 0 24px;max-width:640px}.tool-search label{font-weight:700}.tool-search input{width:100%;min-width:0;padding:12px 14px;font:inherit;background:white;border:1px solid var(--border);border-radius:12px;color:var(--ink)}.tool-search input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 @media(max-width:1000px){.routine-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.mobile-footer{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-footer button{min-height:44px;min-width:0;font-size:10px}.new-dashboard .continue-panel .hero-actions{justify-content:flex-start}}
+
+/* 2.1 — pattern lab and answer grading */
+.grading-choices,.pattern-builder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.pattern-builder{grid-template-columns:minmax(0,1fr);max-width:520px}
+.pattern-builder select{min-width:0;width:100%;padding:10px;font:inherit;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--ink)}
+.pattern-chunks{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.pattern-chunks span{padding:7px 11px;border-radius:8px;font-weight:800;background:#e0efe1;color:#17482e;overflow-wrap:anywhere}
+.pattern-chunks span:nth-child(3n+2){background:#e1ebfa;color:#234d86}.pattern-chunks span:nth-child(3n){background:#f9eddb;color:#805118}
+.pattern-rule{padding:10px 0;border-bottom:1px solid var(--border)}.pattern-rule p{margin:4px 0}.pattern-rule small{color:var(--muted)}
+.pattern-reference{margin-top:10px;padding:12px;box-shadow:none}.pattern-reference summary{cursor:pointer}.pattern-reference .history-row{align-items:center;flex-wrap:wrap}
+@media(max-width:760px){.grading-choices{grid-template-columns:1fr}}
+.pattern-chunks span small{display:block;font-size:11px;font-weight:600;opacity:.85;color:inherit}

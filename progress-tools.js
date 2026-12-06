@@ -1,4 +1,4 @@
-/* Fácil 1.8 — private, portable progress and honest local analytics. */
+/* Fácil 2.1 — private, portable progress and honest local analytics. */
 (() => {
  "use strict";
  const LEVELS=["A1","A2","B1","B2","C1","C2"];
@@ -6,7 +6,7 @@
  const KEYS=["facil-progress-v2","facil-advanced-v1","facil_conj_score","facil_conj_attempts"];
  const RECOVERY="facil-restore-recovery-v1";
  const MAX_BYTES=4*1024*1024;
- const fail=()=>{throw Error("This file is not a valid Fácil 1.8 progress backup.");};
+ const fail=()=>{throw Error("This file is not a valid Fácil progress backup.");};
  const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
  const safeKey=k=>typeof k==="string"&&k.length>0&&k.length<=240&&!["__proto__","prototype","constructor"].includes(k);
  const text=(x,max=200000)=>typeof x==="string"&&x.length<=max?x:fail();
@@ -45,7 +45,8 @@
    lessonAttempts:x=>map(x,v=>num(v)),lessonSessions:x=>map(x,v=>{const r=record(v,{variant:num,next:num,correct:num});if(r.correct>r.next)fail();return r;}),
    adaptiveMode:x=>allowed(x,["auto","supported","challenge"]),checkups:x=>list(x,checkup,24),
    stories:x=>map(x,v=>record(v,{node:id,trail:a=>list(a,t=>record(t,{node:id,index:num}),100),endings:a=>list(a,id,100),attempts:num}))
-  });
+  },{gradingMode:x=>allowed(x,["relaxed","balanced","strict"]),typingStats:x=>record(x,{exact:num,minor:num,incorrect:num}),patternStats:x=>map(x,(v,k)=>{if(!/^(cognates|families|false|formulas|grammar)-\d+$/.test(k))fail();const r=record(v,{attempts:num,correct:num,minor:num,streak:v=>num(v,2)});if(r.correct>r.attempts||r.minor>r.correct||r.streak>r.correct)fail();return r;})});
+  y.gradingMode??="balanced";y.patternStats??={};y.typingStats??={exact:0,minor:0,incorrect:0};
   if(y.totalCorrect>y.totalAnswered||y.history.length>y.totalAnswered||y.bestStreak<y.streak)fail();
   return y;
  }
