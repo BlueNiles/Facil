@@ -15,7 +15,7 @@ COURSE_BULK_MAX_CHARS = "10000"
 COURSE_BULK_BACKGROUND = "true"
 
 [triggers]
-crons = ["0 0-15 * * *"]
+crons = ["* * * * *"]
 
 [[durable_objects.bindings]]
 name = "DAILY_QUOTA"
