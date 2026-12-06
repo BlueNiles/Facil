@@ -1,6 +1,7 @@
 name = "facil-tutor"
 main = "worker.mjs"
 compatibility_date = "2026-12-05"
+keep_vars = true
 
 [vars]
 ALLOWED_ORIGIN = "https://blueniles.github.io"
@@ -8,6 +9,10 @@ AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 DAILY_REQUEST_LIMIT = "20"
 VOICE_DAILY_LIMIT = "20"
 VOICE_CHARACTER_LIMIT = "1200"
+COURSE_AUDIO_AUTO = "true"
+
+[triggers]
+crons = ["0 0-15 * * *"]
 
 [[durable_objects.bindings]]
 name = "DAILY_QUOTA"

@@ -18,3 +18,26 @@ Requests and recent chat are sent to Cloudflare for inference. Do not send sensi
 
 ## Verify
 From the full project root, run `node --test tests/worker.test.mjs`. This uses a mocked Workers AI binding, not live inference. Deployment and the live account/model still need verification.
+
+## Automatic Javier course audio (1.1)
+
+The current eight files in GitHub Pages remain the first choice for playback.
+The Worker automatically generates the remaining fixed public queue at most one
+recording per hour, from 00:00 through 15:00 UTC, at most 16 attempts/day.
+It shares the existing 20-call / 1200-character daily voice quota. The scheduler
+pauses for the current UTC day on quota exhaustion or three consecutive failures.
+Its separate SQLite Durable Object instance stores verified MP3s and the cursor.
+No new bindings, migrations, external secrets, or paid service are required.
+Do not reorder or remove the entries in course-audio-queue.mjs; append only.
+
+Read progress via GET /course-audio/manifest. The recording URLs are
+/course-audio/<sha256>.mp3 and require no tutor token or model inference.
+Generation has no public endpoint. To pause, set COURSE_AUDIO_AUTO = "false" in
+wrangler.toml and deploy; stored audio stays available. Keep the Cloudflare
+account on the Free plan to avoid usage charges; Cloudflare quotas are shared
+across the account. Verify the existing TUTOR_ACCESS_TOKEN is still configured
+after deployment without exposing its value. Stop running the older manual
+builder once scheduled generation starts to avoid duplicate generation.
+
+Local mock tests: node tests/course-audio.test.mjs and
+node tests/course-playback.test.mjs (from the repository root).

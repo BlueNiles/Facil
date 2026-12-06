@@ -1,9 +1,10 @@
+import { courseStorage, publicCourseAudio, scheduleCourseAudio } from "./course-audio.mjs";
 // Private-beta tutor gateway. Deploy separately from GitHub Pages.
 // Cloudflare Workers AI binding; never publish the private access token.
 const LEVELS=new Set(["A1","A2","B1","B2","C1","C2"]);
 const TASKS=new Set(["grammar","correction","conversation","exercise"]);
 const SPEAKERS=new Set(["javier"]);
-const RELEASE="0.9.2";
+const RELEASE="1.1";
 const VOICE_MODEL="@cf/deepgram/aura-2-es";
 // Never log the input text, token or full upstream error (which may contain input).
 const knownVoiceCodes=new Set([3003,3006,3007,3008,3023,3036,3040,3041,3042,5004,5007,5016,5018,5028,5035]);
@@ -37,6 +38,7 @@ function validate(data){
 export class DailyQuota {
  constructor(state,env){this.state=state;this.env=env;}
  async fetch(request){
+  if(new URL(request.url).pathname.startsWith("/course/"))return courseStorage(request,this.state,this.env);
   if(request.method!=="POST")return new Response(null,{status:405});
   const quotaURL=new URL(request.url),voice=quotaURL.pathname==="/reserve-voice";
   const chars=voice?Number(quotaURL.searchParams.get("chars")):0;
@@ -61,7 +63,9 @@ const instructions=(d)=>[
  d.compact?'Return ONLY a valid JSON object with three string keys: "spanish", "english", "tip". Put the direct Spanish answer or example FIRST in spanish; english is its accurate English translation; tip is one short helpful English sentence, max 25 words. Do not include Markdown, lists, headings, a practice exercise or answer key unless user specifically asks for practice. For exercise mode return just an exercise prompt, not its answer. Max 70 words total.':d.voice?"After your written answer, append exactly one final line beginning [[VOICE_ES]] followed by the exact Spanish example or conversational sentence from your answer, 1–2 sentences (maximum 220 characters), Spanish only, plain text. Never read English translations or create an additional explanation. Always include a Spanish example when appropriate.":""
 ].join("\n");
 export default {
+ async scheduled(controller,env,ctx){ctx.waitUntil(scheduleCourseAudio(controller,env));},
  async fetch(request,env){
+  if(new URL(request.url).pathname.startsWith("/course-audio/"))return publicCourseAudio(request,env);
   const origin=request.headers.get("Origin"),allowed=env.ALLOWED_ORIGIN;
   if(new URL(request.url).pathname==="/health"&&request.method==="GET")return json({service:"facil-tutor",version:RELEASE,voice:true,speaker:"javier",format:"compact-v1"},200,origin===allowed?origin:undefined);
   if(!allowed||origin!==allowed)return json({error:"Origin not allowed"},403);
