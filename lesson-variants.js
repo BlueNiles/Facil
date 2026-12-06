@@ -120,7 +120,9 @@ function buildDecks(lessons){
     const source=lookup.get(a.sourceLesson),bank=out.get(a.sourceLesson);
     const idx=source?.activities.findIndex(q=>q.prompt===a.prompt&&JSON.stringify(q.answer??q.answers??q.pairs)===JSON.stringify(a.answer??a.answers??a.pairs));
     const q=bank?.[v%bank.length]?.[idx];
-    return {...(q||a),id:id(l,v,i),sourceLesson:a.sourceLesson,hint:undefined};
+    // Reuse the original until an alternate measures the same format and prompt.
+    const comparable=q&&q.type===a.type&&q.prompt===a.prompt;
+    return {...(comparable?q:a),id:id(l,v,i),sourceLesson:a.sourceLesson,hint:undefined};
    }));
   }
  }
