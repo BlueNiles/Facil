@@ -6,10 +6,10 @@ const curated={
  [["Buenas tardes, Hannia.","Good afternoon, Hannia."],["Hasta mañana, Abel.","See you tomorrow, Abel."],["¡Qué gusto verte, Lupe!","Great to see you, Lupe."],["Buenas noches, Hoka.","Good evening, Hoka."]],
  [["¡Hola, Pillo! ¿Qué tal?","Hi, Pillo! How's it going?"],["Nos vemos luego, Isaiah.","See you later, Isaiah."],["Mucho gusto, María.","Nice to meet you, Maria."],["Que tengas un buen día, Hannia.","Have a good day, Hannia."]]],
 "a1-1-introduce-yourself":[
- [["Me llamo Hannia.","My name is Hannia."],["Soy de Guadalajara.","I am from Guadalajara."],["Me llamo Abel y soy estudiante.","My name is Abel and I am a student."],["Vivo en Puebla.","I live in Puebla."]],
+ [["Me llamo Hannia.","My name is Hannia."],["Soy de Guadalajara.","I am from Guadalajara."],["Me llamo Abel y soy enfermero.","My name is Abel and I am a nurse."],["Vivo en Puebla.","I live in Puebla."]],
  [["Me llamo Lupe.","My name is Lupe."],["Soy de Mérida.","I am from Mérida."],["Me llamo Hoka y vivo en México.","My name is Hoka and I live in Mexico."],["Pillo es mi amigo.","Pillo is my friend."]]],
 "a1-1-subject-pronouns":[
- [["Hannia y Lupe estudian.","Hannia and Lupe study."],["Yo hablo español.","I speak Spanish."],["Usted trabaja aquí.","You work here (formal)."],["Abel e Isaiah viven cerca.","Abel and Isaiah live nearby."]],
+ [["Hannia y Lupe estudian.","Hannia and Lupe study."],["Yo hablo español.","I speak Spanish."],["Usted trabaja aquí.","You work here (formal)."],["Abel y Isaiah viven cerca.","Abel and Isaiah live nearby."]],
  [["Nosotros aprendemos español.","We learn Spanish."],["Tú comes fruta.","You eat fruit (informal)."],["Ellas están en casa.","They are at home (female group)."],["Ustedes hablan español.","You all speak Spanish."]]],
 "a1-1-ask-simple-questions":[
  [["¿Cómo te llamas, Hoka?","What is your name, Hoka?"],["¿Dónde trabaja Abel?","Where does Abel work?"],["¿De dónde eres, Hannia?","Where are you from, Hannia?"],["¿Cuántos años tienes?","How old are you?"]],
@@ -21,14 +21,14 @@ const curated={
  [["Abel come arroz.","Abel eats rice."],["Lupe bebe agua.","Lupe drinks water."],["Hannia escribe una carta.","Hannia writes a letter."],["Vivimos en una casa pequeña.","We live in a small house."]],
  [["María lee un libro.","Maria reads a book."],["Isaiah abre la puerta.","Isaiah opens the door."],["Pillo y Hoka aprenden español.","Pillo and Hoka learn Spanish."],["Compartimos la comida.","We share the food."]]],
 "a1-2-ser-or-estar-in-context":[
- [["Hannia está en la escuela.","Hannia is at school."],["Abel es maestro.","Abel is a teacher."],["La sopa está caliente.","The soup is hot."],["María es de México.","Maria is from Mexico."]],
- [["Pillo está contento.","Pillo is happy."],["Hoka está en casa.","Hoka is at home."],["Lupe es estudiante.","Lupe is a student."],["Los libros son de Isaiah.","The books belong to Isaiah."]]],
+ [["Hannia está en la escuela.","Hannia is at school."],["Abel es enfermero.","Abel is a nurse."],["La sopa está caliente.","The soup is hot."],["María es de México.","Maria is from Mexico."]],
+ [["Pillo está contento.","Pillo is happy."],["Hoka está en casa.","Hoka is at home."],["Lupe es trabajador.","Lupe is hardworking."],["Los libros son de Isaiah.","The books belong to Isaiah."]]],
 "a1-2-food-and-ordering":[
  [["Quisiera una limonada, por favor.","I would like a lemonade, please."],["¿Me da dos tacos?","Could you give me two tacos?"],["Lupe pide una sopa.","Lupe orders a soup."],["La comida está deliciosa.","The food is delicious."]],
  [["Quisiera un vaso de agua.","I would like a glass of water."],["¿Me trae la cuenta, por favor?","Could you bring me the bill, please?"],["Pillo pide tres quesadillas.","Pillo orders three quesadillas."],["Sin cebolla, por favor.","Without onion, please."]]],
 "a1-3-family-and-possessives":[
  [["Mi hermana se llama Hannia.","My sister is named Hannia."],["Tus primos viven cerca.","Your cousins live nearby."],["Nuestra casa es grande.","Our house is big."],["Abel visita a su familia.","Abel visits his family."]],
- [["Mis hermanos estudian.","My siblings study."],["Lupe habla con su mamá.","Lupe talks to her mom."],["Nuestro perro juega.","Our dog plays."],["Sus libros están en la mesa.","Their books are on the table."]]],
+ [["Mis hermanos estudian.","My siblings study."],["Lupe habla con su mamá.","Lupe talks to his mom."],["Nuestro perro juega.","Our dog plays."],["Sus libros están en la mesa.","Their books are on the table."]]],
 "a1-3-describe-people":[
  [["Una niña alta.","A tall girl."],["Dos amigos simpáticos.","Two friendly male friends."],["Un niño pequeño.","A small boy."],["Una mujer amable.","A kind woman."]],
  [["Hannia tiene el pelo largo.","Hannia has long hair."],["Abel es alto.","Abel is tall."],["María y Lupe son amables.","Maria and Lupe are kind."],["Isaiah tiene ojos cafés.","Isaiah has brown eyes."]]],
@@ -88,7 +88,7 @@ const text=(prompt,answers,explain,type="translation")=>({type,prompt,answers:[a
 const build=(p)=>({type:"build",prompt:"Build: "+p[1],words:p[0].split(" "),answer:p[0],explain:p[0]+" = "+p[1]});
 const listen=p=>({type:"listening",prompt:"Listen and write what you hear.",audio:p[0],answers:[p[0]],meaning:p[1],explain:p[0]+" = "+p[1]});
 const translate=p=>text("Translate into Spanish: "+p[1],p[0],p[0]+" = "+p[1]);
-const meaning=(p,others)=>({type:"mcq",prompt:"What does this mean?",passage:p[0],answer:p[1],options:[p[1],...others.map(x=>x[1])],explain:p[0]+" = "+p[1]});
+const meaning=(p,others)=>{const a={type:"mcq",prompt:"What does this mean?",passage:p[0],answer:p[1],options:[p[1],...others.map(x=>x[1])],explain:p[0]+" = "+p[1]};a.options=window.FacilQuality?.options(a)||a.options;if(p[0]==="Abel y Isaiah viven cerca.")a.explain+=" We use y when Isaiah begins with the English eye sound. Use e before a Spanish i sound, as in Abel e Isabel.";return a;};
 const match=ps=>({type:"matching",prompt:"Match the expressions.",pairs:ps,explain:ps.map(p=>p.join(" = ")).join("; ")});
 const uniquePairs=ps=>ps.filter((p,i)=>ps.findIndex(x=>x[0]===p[0]||x[1]===p[1])===i);
 function variants(l){

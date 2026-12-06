@@ -212,7 +212,7 @@ function create(api){
   const el=document.querySelector("#facil-lesson-audio");if(el){el.hidden=false;el.innerHTML=lessonAudioPanel();if(st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady)el.scrollIntoView?.({block:"nearest"});}
  }};
  function lessonAudioPanel(){return `<p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-device">Retry device voice</button>${st.token&&st.aiEndpoint?'<button class="secondary-button" data-action="exp-lesson-neural">Try Javier</button>':'<button class="secondary-button" data-page="tutor">Connect Javier in Fácil Tutor</button>'}`:""}</div>`;}
- function speakLesson(text,rate=1){
+ function speakLesson(text,rate=1,allowLive=true){
   stopVoice();lessonVoicePage=getPage();lessonRate=rate;st.voiceRetry=String(text||"").trim().slice(0,600);
   if(!st.voiceRetry)return;
   const phrase=st.voiceRetry.normalize("NFC");
@@ -224,8 +224,8 @@ function create(api){
   if(st.voiceMode!=="browser"&&shared&&typeof window.Audio==="function"){
    playRecordedLesson(sharedCourseRoot+shared,phrase,rate);return;
   }
-  if(st.token&&st.aiEndpoint&&st.voiceMode!=="browser"){void speakText(st.voiceRetry,false,true);return;}
-  browserSpeak(st.voiceRetry,st.voiceMode==="browser"?"":"Shared Javier recording not available yet. Connect to the AI tutor for live Javier.",rate);
+  if(allowLive&&st.token&&st.aiEndpoint&&st.voiceMode!=="browser"){void speakText(st.voiceRetry,false,true);return;}
+  browserSpeak(st.voiceRetry,st.voiceMode==="browser"?"":!allowLive?"Using device voice for this story.":"Shared Javier recording not available yet. Connect to the AI tutor for live Javier.",rate);
  }
  function playRecordedLesson(url,text,rate){
   const id=voiceId;playingLabel="Playing Javier · shared course recording.";

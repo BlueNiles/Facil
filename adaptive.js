@@ -48,7 +48,7 @@
  }
  function sentenceBank(words,tier,shuffle){return [...words,...distractors(words,tier,shuffle)];}
  // Spanish speech approximation of the English name L (/ɛl/), not Spanish ele.
- const speechText=text=>String(text).replace(/\bL\b/g,"el");
+ const speechText=text=>String(text).replace(/\bL\b/g,"el").replace(/\bIsaiah\b/g,"Aisáia");
  const names=new Set(["Hannia","Lupe","Hoka","María","Abel","Pillo","Isaiah","Cruz","L"]);
  const tileLabel=(word,tier)=>{if(tier<2)return word;const w=String(word).replace(/[¿¡?!.,;:]/g,"");return names.has(w)?w:w.toLowerCase();};
  window.FacilAdaptive={speechText,tileLabel,levels,labels,skill,evidence,difficulty,sentenceBank};
