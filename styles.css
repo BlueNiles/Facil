@@ -133,3 +133,19 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .tutor-structured .tutor-spanish{display:block;color:#174f39;font-size:1.3rem;line-height:1.45;letter-spacing:-.01em;margin:4px 0 2px}
 .tutor-structured .tutor-translation{font-size:1rem;color:#526356;margin:3px 0 8px}
 .tutor-structured .tutor-tip{margin:8px 0 0;padding:9px 0 0;border-top:1px solid #d7e3d5;font-size:.92rem;line-height:1.5}
+
+/* 1.7 — Javier stays inside a reserved, responsive cell. */
+.lesson-voice-stage{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:14px}
+.lesson-voice-stage>.facil-teacher{width:76px;max-width:100%;margin:auto}
+.lesson-voice-copy{min-width:0;overflow-wrap:anywhere}
+.lesson-voice-name{display:block;color:var(--green-dark);font-size:.85rem;margin-bottom:3px}
+.lesson-voice-copy .voice-toolbar{flex-wrap:wrap}
+.tutor-page .tutor-intro>.facil-teacher{width:112px;flex-basis:112px}
+.facil-teacher.teacher-speaking.teacher-canvas-ready>.teacher-motion-canvas{animation:none}
+.facil-teacher.teacher-mood-thinking:not(.teacher-speaking)>img{animation:teacher-nod 2s ease-in-out 2}
+@media(max-width:420px){.lesson-voice-stage{grid-template-columns:58px minmax(0,1fr);gap:8px}.lesson-voice-stage>.facil-teacher{width:58px}.tutor-page .tutor-intro>.facil-teacher{width:76px;flex-basis:76px}}
+@media(prefers-reduced-motion:reduce){.facil-teacher,.facil-teacher *{animation:none!important;transform:none!important}}
+/* Close-up only in compact speaking cards; the dashboard retains the full figure. */
+.lesson-voice-stage>.facil-teacher,.tutor-page .tutor-intro>.facil-teacher{aspect-ratio:1.08;align-self:center}
+.lesson-voice-stage>.facil-teacher>img,.lesson-voice-stage>.facil-teacher>.teacher-motion-canvas,
+.tutor-page .tutor-intro>.facil-teacher>img,.tutor-page .tutor-intro>.facil-teacher>.teacher-motion-canvas{position:absolute;inset:0 auto auto -25%;width:150%;max-width:none;height:auto;aspect-ratio:1199/1312;animation:none}
