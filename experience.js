@@ -153,7 +153,10 @@ try{window.speechSynthesis?.getVoices();}catch{}
 // Keep the original portrait intact on every GPU; CSS provides gentle motion.
 function mountTeachers(){setSpeaking(teacherSpeaking);}
 const sharedCourseRoot="https://facil-tutor.tygaman.workers.dev/course-audio/";
-let remoteCourse=Object.create(null),remoteRequest=null,lastFetch=0,remoteLoaded=false;
+let remoteCourse=Object.create(null),remoteRequest=null,lastFetch=0,remoteLoaded=false,remoteStatus=null;
+const libraryStorage="facil-public-javier-manifest-v1";
+const sharedCache="facil-public-javier-clips-v1";
+const maxSharedBytes=2*1024*1024,maxSharedClips=60;
 const audioKey=phrase=>String(phrase).normalize("NFC").trim().toLocaleLowerCase("es-MX").replace(/\s+/g," ").replace(/\.$/,"");
 const validFile=file=>typeof file==="string"&&/^[a-f0-9]{64}\.mp3$/.test(file);
 function findRecording(library,phrase){
@@ -163,6 +166,20 @@ function findRecording(library,phrase){
  for(const [name,file] of Object.entries(library))if(audioKey(name)===key&&validFile(file))return file;
  return null;
 }
+function acceptManifest(m,live=false){
+ if(m?.version!==1||!m.recordings||typeof m.recordings!=="object"||Array.isArray(m.recordings))return false;
+ const entries=Object.entries(m.recordings);
+ if(entries.length>15000)return false;
+ const next=Object.create(null);
+ for(const [phrase,file] of entries)if(phrase.length<=600&&validFile(file))next[phrase]=file;
+ remoteCourse=next;remoteLoaded=live;
+ const keys=new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(next)].map(audioKey));
+ const total=Number.isSafeInteger(m.total)&&m.total>=keys.size&&m.total<=15008?m.total:null;
+ remoteStatus={recorded:keys.size,total,lastResult:typeof m.lastResult==="string"?m.lastResult:"unknown",enabled:m.enabled!==false};
+ if(live)try{window.localStorage?.setItem(libraryStorage,JSON.stringify({version:1,recordings:next,total,lastResult:remoteStatus.lastResult,enabled:remoteStatus.enabled}));}catch{}
+ return true;
+}
+try{const raw=window.localStorage?.getItem(libraryStorage);if(raw&&raw.length<2000000)acceptManifest(JSON.parse(raw));}catch{}
 function loadShared(){
  if(remoteRequest)return remoteRequest;
  if(window.navigator?.onLine===false||Date.now()-lastFetch<15000)return Promise.resolve(remoteLoaded);
@@ -170,14 +187,26 @@ function loadShared(){
  const controller=typeof AbortController==="function"?new AbortController():null;
  const timeout=window.setTimeout?.(()=>controller?.abort(),8000);
  remoteRequest=Promise.resolve().then(()=>fetch(sharedCourseRoot+"manifest",{credentials:"omit",signal:controller?.signal})).then(r=>r.ok?r.json():null).then(m=>{
-  if(m?.version!==1||!m.recordings||typeof m.recordings!=="object")return false;
-  const entries=Object.entries(m.recordings);
-  if(entries.length>15000)return false;
-  const next=Object.create(null);
-  for(const [phrase,file] of entries)if(phrase.length<=600&&validFile(file))next[phrase]=file;
-  remoteCourse=next;remoteLoaded=true;return true;
- }).catch(()=>false).finally(()=>{remoteRequest=null;if(timeout!==undefined)window.clearTimeout?.(timeout);});
+  if(!acceptManifest(m,true)){remoteLoaded=false;return false;}return true;
+ }).catch(()=>{remoteLoaded=false;return false;}).finally(()=>{remoteRequest=null;if(timeout!==undefined)window.clearTimeout?.(timeout);});
  return remoteRequest;
+}
+async function publicClip(file,allowNetwork){
+ if(!validFile(file)||!window.caches||!window.URL?.createObjectURL)return null;
+ const url=sharedCourseRoot+file;
+ let cache;
+ try{cache=await window.caches.open(sharedCache);const hit=await cache.match(url);if(hit){const blob=await hit.blob();if(blob.size>0&&blob.size<=maxSharedBytes&&blob.type.startsWith("audio/"))return blob;await cache.delete(url);}}catch{}
+ if(!allowNetwork)return null;
+ const ctrl=new AbortController(),timer=window.setTimeout?.(()=>ctrl.abort(),10000);
+ try{
+  const res=await fetch(url,{credentials:"omit",signal:ctrl.signal});
+  if(!res.ok||res.status!==200||res.redirected||!String(res.headers.get("Content-Type")).startsWith("audio/")||Number(res.headers.get("Content-Length")||0)>maxSharedBytes)return null;
+  const blob=await res.blob();if(!blob.size||blob.size>maxSharedBytes||!blob.type.startsWith("audio/"))return null;
+  const signature=new Uint8Array(await blob.slice(0,3).arrayBuffer());
+  if(!(signature[0]===255&&(signature[1]&224)===224||signature[0]===73&&signature[1]===68&&signature[2]===51))return null;
+  if(cache)try{await cache.put(url,new Response(blob,{headers:{"Content-Type":blob.type}}));const keys=await cache.keys();for(const key of keys.slice(0,Math.max(0,keys.length-maxSharedClips)))await cache.delete(key);}catch{}
+  return blob;
+ }catch{return null;}finally{if(timer!==undefined)window.clearTimeout?.(timer);}
 }
 void loadShared();
 function create(api){
@@ -243,23 +272,31 @@ function create(api){
   if(typeof window.Audio!=="function"){st.voiceStatus="Recorded audio is unsupported in this browser. You can choose device voice.";refresh();return;}
   const file=findRecording(window.FacilJavierLibrary||{},phrase);
   if(file){playRecordedLesson("audio/"+file,phrase,rate);return;}
-  let shared=window.navigator?.onLine===false?null:findRecording(remoteCourse,phrase);
+  let shared=findRecording(remoteCourse,phrase);
   if(!shared&&window.navigator?.onLine!==false){
    st.voiceLoading=true;st.voiceStatus="Looking for a shared Javier recording…";refresh();
    await loadShared();
    if(id!==voiceId||!voiceVisible())return;
    shared=findRecording(remoteCourse,phrase);
   }
-  if(shared&&window.navigator?.onLine!==false){playRecordedLesson(sharedCourseRoot+shared,phrase,rate);return;}
+  if(shared){
+   if(window.caches&&window.URL?.createObjectURL){
+    st.voiceLoading=true;st.voiceStatus="Preparing shared Javier audio…";refresh();
+    const blob=await publicClip(shared,window.navigator?.onLine!==false);
+    if(id!==voiceId||!voiceVisible())return;
+    if(blob){objectUrl=window.URL.createObjectURL(blob);playRecordedLesson(objectUrl,phrase,rate,blob);return;}
+   }
+   if(window.navigator?.onLine!==false){playRecordedLesson(sharedCourseRoot+shared,phrase,rate);return;}
+  }
   if(allowLive&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
   st.voiceLoading=false;
   st.voiceStatus=window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier has not recorded this phrase yet. Choose device voice or retry later.":"The shared Javier library is currently unavailable. Retry Javier or choose device voice.";
   refresh();
  }
- function playRecordedLesson(url,text,rate){
+ function playRecordedLesson(url,text,rate,blob=null){
   const id=voiceId;playingLabel="Playing Javier · shared course recording.";
   try{
-   audio=new window.Audio(url);audio.playbackRate=rate;audio.volume=1;audio.muted=false;prepareTeacherAudio(audio,text,null,url);
+   audio=new window.Audio(url);audio.playbackRate=rate;audio.volume=1;audio.muted=false;prepareTeacherAudio(audio,text,blob,url);
    if("preservesPitch" in audio)audio.preservesPitch=true;
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
@@ -384,8 +421,14 @@ function create(api){
   }catch(err){if(id===voiceId&&voiceVisible()){stopVoice((err.message||"AI voice unavailable.")+" Try device voice.");st.voiceRetry=text;refresh();}}
   finally{if(id===voiceId){st.voiceLoading=false;voiceAbort=null;refresh();}}
  }
+ function libraryPanel(){
+  const d=remoteStatus,local=new Set(Object.keys(window.FacilJavierLibrary||{}).map(audioKey)).size;
+  const label=d?.lastResult==="quota-reached"?"Daily allowance reached — resumes on a later scheduled run.":d?.enabled===false?"Automatic recording paused.":d?.lastResult==="generation-error"?"Recording service encountered an error.":d?"Shared library available.":"Check the shared library for recording progress.";
+  const count=d?.recorded??local;
+  return `<div class="voice-library"><div><strong>Javier voice library</strong><p>${count}${d?.total?" / "+d.total:""} distinct phrases recorded ${remoteLoaded?"":"· last available data"}</p>${d?.total?`<progress aria-label="Recorded phrases" value="${count}" max="${d.total}"></progress>`:""}<small>${e(label)} Shared recordings use no AI allowance. Recently played public clips can be saved offline (up to 60).</small></div><button class="secondary-button" data-action="exp-library-status">Check library</button></div>`;
+ }
  function voicePanel(){
-  return `<div class="voice-studio"><div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-device-retry">▶ Use device voice</button> <button class="secondary-button" data-action="exp-voice-retry">Retry Javier</button>`:""}${st.voiceSettings?`<div class="voice-settings"><label>Playback<select id="facil-voice-mode"><option value="neural" ${st.voiceMode==="neural"?"selected":""}>Javier · Mexican Spanish</option><option value="browser" ${st.voiceMode==="browser"?"selected":""}>Device voice</option></select></label><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Shared Javier recordings play without a token or AI allowance. New live recordings require a private tutor connection and share its daily allowance. If a recording is missing, choose device voice explicitly. Shared course recordings and previously saved lesson audio can replay without new requests. Device voice uses no AI quota. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
+  return `<div class="voice-studio">${libraryPanel()}<div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-device-retry">▶ Use device voice</button> <button class="secondary-button" data-action="exp-voice-retry">Retry Javier</button>`:""}${st.voiceSettings?`<div class="voice-settings"><label>Playback<select id="facil-voice-mode"><option value="neural" ${st.voiceMode==="neural"?"selected":""}>Javier · Mexican Spanish</option><option value="browser" ${st.voiceMode==="browser"?"selected":""}>Device voice</option></select></label><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Shared Javier recordings play without a token or AI allowance. New live recordings require a private tutor connection and share its daily allowance. If a recording is missing, choose device voice explicitly. Shared course recordings and previously saved lesson audio can replay without new requests. Device voice uses no AI quota. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
  }
  function plainReply(value){return String(value||"").replace(/\\([*#>!._-])/g,"$1").replace(/(^|\n)\s*#{1,6}\s*/g,"$1").replace(/^\s*[*_-]{3,}\s*$/gm,"").replace(/^\s*[*-]\s+/gm,"• ").replace(/>!([\s\S]*?)!</g,"$1").replace(/\*{1,3}|__|\`/g,"").replace(/\n{3,}/g,"\n\n").trim();}
  function replyMarkup(m){
@@ -422,7 +465,7 @@ function create(api){
  case "exp-visual-filter":st.visualCategory=categories.includes(d.value)?d.value:"All";break;
  case "exp-visual-catalog":st.visualQuiz=null;break;
  case "exp-visual-start":{const deck=shuffle(chosenCards()).slice(0,8);st.visualQuiz={deck,index:0,score:0,answered:false,options:shuffle([deck[0],...shuffle(cards.filter(c=>c!==deck[0])).slice(0,3)])};break;}
- case "exp-visual-answer":{const q=st.visualQuiz;if(!q||q.answered||q.index>=q.deck.length||!q.options.some(c=>c[0]===d.value))return true;const c=q.deck[q.index];q.answered=true;q.correct=c[0]===d.value;q.score+=Number(q.correct);const p=progress();p.visualPractice||={};const r=p.visualPractice[c[0]]||={attempts:0,correct:0};r.attempts++;r.correct+=Number(q.correct);markStudyDay();save();break;}
+ case "exp-visual-answer":{const q=st.visualQuiz;if(!q||q.answered||q.index>=q.deck.length||!q.options.some(c=>c[0]===d.value))return true;const c=q.deck[q.index];q.answered=true;q.correct=c[0]===d.value;window.FacilFeedback?.play(q.correct);q.score+=Number(q.correct);const p=progress();p.visualPractice||={};const r=p.visualPractice[c[0]]||={attempts:0,correct:0};r.attempts++;r.correct+=Number(q.correct);markStudyDay();save();break;}
  case "exp-visual-next":{const q=st.visualQuiz;if(!q||!q.answered||q.index>=q.deck.length)return true;q.index++;q.answered=false;if(q.index<q.deck.length){const c=q.deck[q.index];q.options=shuffle([c,...shuffle(cards.filter(x=>x!==c)).slice(0,3)]);}break;}
  case "exp-visual-save":{const c=cards.find(x=>x[0]===d.value);if(c)api.saveWord({word:c[1],meaning:c[2],example:c[3],translation:c[4],category:c[5],level:"A1"});return true;}
  case "exp-tutor-mode":if(st.busy)return true;captureTutorControls();leaveTutor();st.mode=d.value==="ai"?"ai":"reference";st.error="";break;
@@ -436,6 +479,7 @@ function create(api){
  case "exp-voice-settings":st.voiceSettings=!st.voiceSettings;break;
  case "exp-lesson-device":if(st.voiceRetry)browserSpeak(st.voiceRetry,"",lessonRate);return true;
  case "exp-lesson-neural":if(st.voiceRetry){st.voiceMode="neural";void speakLesson(st.voiceRetry,lessonRate);}return true;
+ case "exp-library-status":captureTutorControls();void loadShared().then(()=>{if(getPage()==="tutor"){captureTutorControls();render();}});return true;
  case "exp-voice-retry":if(st.voiceRetry){st.voiceMode="neural";void speakText(st.voiceRetry);}return true;
  case "exp-voice-device-retry":if(st.voiceRetry)browserSpeak(st.voiceRetry);return true;
  case "exp-voice-preview":st.voiceMode="neural";void speakText(sample);return true;

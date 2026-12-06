@@ -40,7 +40,7 @@
    history:x=>list(x,h=>record(h,{date,correct:bool},{lesson:text,skill:text,activityId:id,practiceSkill:skill,level,difficulty:v=>num(v,3)}),1000),
    dailyGoal:x=>{const n=num(x,1000);return n>0?n:fail();},xp:num,
    lessonBest:x=>map(x,v=>num(v,100)),mistakes:x=>map(x,(v,k)=>{const r=record(v,{id,lessonId:id,wrong:num,streak:num,interval:num,due:date});if(r.id!==k)fail();return r;}),
-   placementStart:nullable(id),workshops:x=>map(x,v=>record(v,{}, {draft:text,checks:a=>list(a,num,100)})),
+   placementStart:nullable(id),workshops:x=>map(x,v=>record(v,{}, {draft:text,checks:a=>list(a,num,100),reviewed:bool})),
    roleplays:x=>map(x,v=>num(v,4)),visualPractice:x=>map(x,tally),achievements:x=>map(x,date),bestStreak:num,
    lessonAttempts:x=>map(x,v=>num(v)),lessonSessions:x=>map(x,v=>{const r=record(v,{variant:num,next:num,correct:num});if(r.correct>r.next)fail();return r;}),
    adaptiveMode:x=>allowed(x,["auto","supported","challenge"]),checkups:x=>list(x,checkup,24),
@@ -52,7 +52,7 @@
  }
  function advancedData(p){
   const y=record(p,{grammar:x=>map(x,v=>record(v,{best:v=>num(v,2)})),speaking:x=>map(x,v=>num(v)),placement:nullable(x=>{
-   const r=record(x,{correct:v=>num(v,36),scores:v=>list(v,n=>num(n,4),9),unit:nullable(v=>num(v,9)),date});
+   const r=record(x,{correct:v=>num(v,36),scores:v=>list(v,n=>num(n,4),9),unit:nullable(v=>num(v,10)),date});
    if(r.scores.length!==9||r.scores.reduce((s,n)=>s+n,0)!==r.correct||r.unit===0)fail();return r;
   })});
   return y;

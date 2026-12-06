@@ -236,3 +236,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 @media(max-width:760px){.mobile-footer{grid-template-columns:repeat(5,minmax(0,1fr))}.mobile-footer button{font-size:11px;min-height:48px}.teacher-welcome{grid-template-columns:90px minmax(0,1fr);text-align:left}.teacher-welcome .facil-teacher{width:90px}.topbar-right{gap:8px}.streak-indicator span:last-child{display:none}.tutor-page .tutor-intro>.facil-teacher{width:100px;flex-basis:100px}.pwa-quick{min-height:44px}}
 @media(max-width:350px){.teacher-welcome{grid-template-columns:minmax(0,1fr)}.teacher-welcome .facil-teacher{width:100px}}
 @media(prefers-reduced-motion:reduce){.facil-teacher>img{animation:none!important;transform:none!important}}
+
+/* 2.3 — compact shared audio status, preserving the 2.2 interface. */
+.voice-library{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--cream)}
+.voice-library>div{flex:1 1 200px;min-width:0}.voice-library p{margin:4px 0;font-size:.9rem}.voice-library small{display:block}.voice-library progress{display:block;width:100%;height:10px;accent-color:#25774e;margin:6px 0}
+
+/* 2.3.1 — transcript feedback remains readable without color or sound. */
+.speech-word{display:inline-block;margin:3px 2px;padding:2px 6px;border-radius:6px;font-weight:700}.speech-ok{background:#e1f1e3;color:#205d36}.speech-miss{background:#f9e2dc;color:#8c3021}
