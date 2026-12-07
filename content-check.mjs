@@ -49,7 +49,7 @@ for(const l of lessons.filter(l=>l.assessment)){
  }
 }
 const grade=(v,t,a={type:"translation",prompt:"Translate into Spanish"})=>Q.grade(v,[t],a);
-for(const [answer,canonical] of [["Trabajo.","Yo trabajo."],["Soy enfermera.","Soy enfermero."],["Hola, ¿qué tal?","Hola, ¿cómo estás?"],["Si tuviese más tiempo, estudiaría otro idioma.","Si tuviera más tiempo, estudiaría otro idioma."],["Volvieron a presentar la solicitud.","Volvió a presentar la solicitud."]]){
+for(const [answer,canonical] of [["Trabajo.","Yo trabajo."],["Soy enfermera.","Soy enfermero."],["Hola, ¿qué tal?","Hola, ¿cómo estás?"],["Si tuviese más tiempo, estudiaría otro idioma.","Si tuviera más tiempo, estudiaría otro idioma."],["Presentó la solicitud de nuevo.","Volvió a presentar la solicitud."]]){
  assert.equal(grade(answer,canonical).correct,true,answer);
  assert.equal(grade(answer,canonical,{type:"listening",prompt:"Listen and write what you hear."}).correct,false,answer);
 }
@@ -104,3 +104,25 @@ for(const item of [...immersion.passages,...immersion.scenes]){
  }
 }
 console.log("PASS:",immersionIds.size,"immersion activities; extended reading structure checked");
+
+const question="Hola, ¿cómo estás?";
+assert.equal(grade("Hola,como estas",question).correct,true);
+assert.equal(grade("Hola,como estas",question,{type:"translation",strict:true}).correct,false);
+assert.equal(grade("Hola,¿cómo estás?",question).correct,true);
+assert.equal(grade("Holacómo estás",question).correct,false);
+assert.equal(grade("Volvieron a presentar la solicitud.","Volvió a presentar la solicitud.").correct,false);
+assert.equal(grade("Creo que tienen razón.","Creo que tiene razón.").correct,false);
+assert.equal(grade("Se suponía que llegarían temprano.","Se suponía que llegaría temprano.").correct,false);
+assert.equal(grade("¿Compraste la fruta? Sí, la compré.","¿Compraste las frutas? Sí, las compré.").correct,false);
+const arrangements=lessons.find(l=>l.id==="a2-5-making-arrangements-and-changes").activities.find(a=>a.id.endsWith("-q2"));
+for(const v of ["queda","viene","va","parece"])assert.ok(Q.grade(v,arrangements.answers,arrangements).correct,v);
+assert.ok(!Q.grade("quedan",arrangements.answers,arrangements).correct);
+const clarification=lessons.find(l=>l.id==="b2-6-clarify-misunderstandings-in-conversation").activities.find(a=>a.id.endsWith("-q2"));
+assert.ok(Q.grade("correctamente",clarification.answers,clarification).correct);
+let pronounPairs=0;
+for(const a of [...decks.values()].flat(2))if(a.type==="matching")for(const [es,en] of a.pairs){
+ if(es==="tú"){assert.equal(en,"you (informal)");pronounPairs++;}
+ if(es==="usted"){assert.equal(en,"you (formal)");pronounPairs++;}
+}
+assert.ok(pronounPairs>0);
+console.log("PASS: explicit pronoun mappings, question accents, punctuation boundaries, person/number contrasts and contextual answer sets");
