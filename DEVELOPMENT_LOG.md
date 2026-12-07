@@ -22,3 +22,5 @@
 - Cloudflare account access was available, but subscription reads returned a repeated authentication prompt. Explorer has no live provider calls. Remaining work includes reviewing audio coverage and offline playback, broader Phase 2 learning and accessibility refinements, and validating free-plan availability before enabling AI lookup, provider quotas, and the owner dashboard.
 
 - Added `?explorer=1` and a visible lookup link in Practice. The Explorer page now explains which searches are covered. Desktop and mobile CI exercise the direct link.
+
+- Explorer can break unfamiliar Spanish sentences into reviewed words and expressions without inference. Audio controls are visible, report Javier playback status, allow safe vocabulary aliases, and offer device voice for missing Javier clips. The production Worker serves a valid standalone `antojo` recording; `Buenos` and `días` remain uncovered as standalone clips.
