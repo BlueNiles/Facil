@@ -313,6 +313,28 @@ const server=http.createServer((req,res)=>{
    assert.deepEqual(errors,[]);
    console.log('PASS: real kitchen exercise, separate word playback, word and phrase glosses, ordered sentence, open model, personalized repair and adaptive conversation');
    console.log('PASS: live app fixture, reported A1 answer correction, daily XP, history, streak and transcript attribution');
+   await page.locator('[data-page="practice"]:visible').first().click();
+   await page.locator('[data-action="practice-group"][data-value="Core language"]').click();
+   await page.locator('[data-page="explorer"]:visible').click();
+   await page.getByRole('searchbox').fill('The apple is red.');
+   await page.getByRole('button',{name:'Search',exact:true}).click();
+   await page.getByRole('heading',{name:'La manzana es roja.',exact:true}).waitFor();
+   await page.getByRole('button',{name:'Add favorite',exact:true}).click();
+   await page.getByRole('heading',{name:'Favorites',exact:true}).waitFor();
+   await page.getByRole('button',{name:'Save for spaced review',exact:true}).click();
+   await page.getByRole('button',{name:'Open spaced review',exact:true}).waitFor();
+   await page.reload();
+   await page.locator('[data-page="practice"]:visible').first().click();
+   await page.locator('[data-action="practice-group"][data-value="Core language"]').click();
+   await page.locator('[data-page="explorer"]:visible').click();
+   await page.getByRole('heading',{name:'Favorites',exact:true}).waitFor();
+   await page.getByRole('searchbox').fill('hacer');
+   await page.getByRole('button',{name:'Search',exact:true}).click();
+   await page.getByText('Conjugations',{exact:true}).last().click();
+   await page.getByText('hago',{exact:true}).waitFor();
+   assert.deepEqual(errors,[]);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Explorer horizontal overflow');
+   console.log('PASS: Explorer reverse lookup, favorites across reload, spaced review, and Mexican Spanish verb forms');
    console.log('PASS:',mobile?'mobile: supported path, correction & retry':'desktop: challenge, typed recall, resume and recorded-audio request');
    await ctx.close();
   }
