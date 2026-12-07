@@ -72,7 +72,7 @@ const server=http.createServer((req,res)=>{
     if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+'d'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+wordClip)return route.fulfill({status:200,body:Buffer.from('ID3'),contentType:'audio/mpeg',headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+wordClip)return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     return url.startsWith(base)?route.continue():route.abort();
    });
    const page=await ctx.newPage(),errors=[],audio=[];
@@ -338,6 +338,12 @@ const server=http.createServer((req,res)=>{
    await page.locator('.word-study-model').getByRole('button',{name:'Hear antojo',exact:true}).first().click();
    await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
    await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
+   const beforeOffline=audio.filter(u=>u===remoteBase+'d'.repeat(64)+'.mp3').length;
+   await ctx.setOffline(true);
+   const cached=await page.evaluate(async()=>{const result=await window.FacilExperience.resolveRecording('antojo',{wordStudy:true});return !!result?.blob;});
+   assert.equal(cached,true,'Previously downloaded Javier recording works offline');
+   await ctx.setOffline(false);
+   assert.equal(audio.filter(u=>u===remoteBase+'d'.repeat(64)+'.mp3').length,beforeOffline,'Offline playback did not download again');
    await page.getByRole('searchbox').fill('La taza está cerca de la ventana.');
    await page.getByRole('button',{name:'Break down Spanish',exact:true}).click();
    const breakdown=page.locator('article').filter({has:page.getByRole('heading',{name:'Spanish sentence breakdown'})});

@@ -381,7 +381,7 @@ function matchRecording(local,remote,phrase,{wordStudy=false,allowArticle=wordSt
 function acceptManifest(m,live=false){
  if(m?.version!==1||!m.recordings||typeof m.recordings!=="object"||Array.isArray(m.recordings))return false;
  const entries=Object.entries(m.recordings);
- if(entries.length>15000)return false;
+ if(entries.length>15000||entries.some(([phrase,file])=>!phrase.trim()||phrase.length>600||!validFile(file))||(!entries.length&&Object.keys(remoteCourse).length))return false;
  const next=Object.create(null);
  for(const [phrase,file] of entries)if(phrase.length<=600&&validFile(file))next[phrase]=file;
  remoteCourse=next;remoteLoaded=live;
@@ -404,6 +404,13 @@ function loadShared(force=false){
  return remoteRequest;
 }
 const clipRequests=new Map();
+async function validAudioBlob(blob){
+ if(!blob||blob.size<16||blob.size>maxSharedBytes||!/^audio\/(mpeg|mp3|x-mpeg|wav|x-wav)$/.test(blob.type))return false;
+ const b=new Uint8Array(await blob.arrayBuffer());
+ if(b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===65&&b[10]===86&&b[11]===69)return b.length>=44;
+ let offset=0;if(b[0]===73&&b[1]===68&&b[2]===51)offset=10+((b[6]&127)<<21)+((b[7]&127)<<14)+((b[8]&127)<<7)+(b[9]&127);
+ return offset+4<b.length&&b[offset]===255&&(b[offset+1]&224)===224&&(b[offset+1]&6)!==0&&(b[offset+2]&240)!==240&&(b[offset+2]&240)!==0;
+}
 function publicClip(file,allowNetwork){
  if(!allowNetwork)return readPublicClip(file,false);
  if(!clipRequests.has(file)){
@@ -415,15 +422,14 @@ async function readPublicClip(file,allowNetwork){
  if(!validFile(file)||!window.URL?.createObjectURL)return null;
  const url=sharedCourseRoot+file;
  let cache;
- try{cache=await window.caches?.open(sharedCache);const hit=await cache?.match(url);if(hit){const blob=await hit.blob();if(blob.size>0&&blob.size<=maxSharedBytes&&blob.type.startsWith("audio/"))return blob;await cache.delete(url);}}catch{}
+ try{cache=await window.caches?.open(sharedCache);const hit=await cache?.match(url);if(hit){const blob=await hit.blob();if(await validAudioBlob(blob))return blob;await cache.delete(url);}}catch{}
  if(!allowNetwork)return null;
  const ctrl=new AbortController(),timer=window.setTimeout?.(()=>ctrl.abort(),10000);
  try{
   const res=await fetch(url,{credentials:"omit",signal:ctrl.signal});
   if(!res.ok||res.status!==200||res.redirected||!String(res.headers.get("Content-Type")).startsWith("audio/")||Number(res.headers.get("Content-Length")||0)>maxSharedBytes)return null;
   const blob=await res.blob();if(!blob.size||blob.size>maxSharedBytes||!blob.type.startsWith("audio/"))return null;
-  const signature=new Uint8Array(await blob.slice(0,3).arrayBuffer());
-  if(!(signature[0]===255&&(signature[1]&224)===224||signature[0]===73&&signature[1]===68&&signature[2]===51))return null;
+  if(!await validAudioBlob(blob))return null;
   if(cache)try{await cache.put(url,new Response(blob,{headers:{"Content-Type":blob.type}}));const keys=await cache.keys();for(const key of keys.slice(0,Math.max(0,keys.length-maxSharedClips)))await cache.delete(key);}catch{}
   return blob;
  }catch{return null;}finally{if(timer!==undefined)window.clearTimeout?.(timer);}
@@ -442,9 +448,12 @@ async function resolveRecording(phrase,{wordStudy=false,forceRefresh=false}={}){
  if(hit.local)return {...meta,url:"audio/"+hit.file};
  const blob=await publicClip(hit.file,window.navigator?.onLine!==false);
  if(blob)return {...meta,blob};
- return window.navigator?.onLine!==false?{...meta,url:sharedCourseRoot+hit.file}:null;
+ return null;
 }
 void loadShared();
+let playbackOwner=null;
+function claimPlayback(owner,stop){if(playbackOwner?.owner!==owner){const old=playbackOwner;playbackOwner=null;old?.stop();}playbackOwner={owner,stop};}
+function releasePlayback(owner){if(playbackOwner?.owner===owner){playbackOwner=null;return true;}return !playbackOwner;}
 function create(api){
  const {escapeHTML:e,bar,lessons,course,getProgress,save,render,navigate,audioButtons,shuffle,todayKey,addDays,markStudyDay,getPage}=api;
  const st={visualCategory:"All",visualQuiz:null,query:"",matches:null,aiEndpoint:"",token:"",mode:"reference",messages:[],busy:false,error:"",aiLevel:"A1",aiTask:"grammar",requestId:0,aiVerified:false,backendVersion:"",draft:"",voiceSpeed:1,voiceMode:"neural",autoRead:false,voiceStatus:"",voicePlaying:false,voiceLoading:false,voiceReady:false,voiceSettings:false,connectionOpen:false,voiceRetry:"",micActive:false,micStatus:""};
@@ -507,7 +516,7 @@ function create(api){
   return speakShared(text,rate,allowLive,true,forceRecorded,autoDevice,forceRefresh);
  }
  async function speakShared(text,rate,allowLive,lesson,forceRecorded=false,autoDevice=false,forceRefresh=false){
-  stopVoice();st.voiceRetry=String(text||"").trim().slice(0,600);
+  stopVoice();claimPlayback(st,()=>{stopVoice("Stopped.");refresh();});st.voiceRetry=String(text||"").trim().slice(0,600);
   if(!st.voiceRetry)return;
   const phrase=st.voiceRetry.normalize("NFC"),id=voiceId;
   if(st.voiceMode==="browser"&&!forceRecorded){browserSpeak(phrase,"Device voice selected.",rate);return;}
@@ -530,7 +539,7 @@ function create(api){
     objectUrl=window.URL.createObjectURL(saved);playRecordedLesson(objectUrl,phrase,rate,saved,"Playing Javier · saved course recording.");return;
    }
   }
-  if(autoDevice&&!forceRecorded){browserSpeak(phrase,"No matching Javier clip yet · device voice.",rate);return;}
+  
   if(allowLive&&!lesson&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
   st.voiceLoading=false;
   st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier audio isn’t ready yet.":"Javier audio is unavailable.");
@@ -590,12 +599,12 @@ function create(api){
   voiceId++;voiceAbort?.abort();voiceAbort=null;
   if(audio){audio.onplaying=audio.onpause=audio.onwaiting=audio.onseeking=audio.onended=audio.onerror=null;try{audio.pause();audio.src="";}catch{}audio=null;}
   if(objectUrl){try{window.URL.revokeObjectURL(objectUrl);}catch{}objectUrl=null;}
-  stopDeviceSpeech();st.voiceLoading=false;st.voicePlaying=false;st.voiceReady=false;
+  if(releasePlayback(st))stopDeviceSpeech();st.voiceLoading=false;st.voicePlaying=false;st.voiceReady=false;
   if(message)st.voiceStatus=message;
  }
  function leaveTutor(){captureTutorControls();stopRecognition();stopVoice();st.micStatus="";st.voiceStatus="";st.voiceRetry="";}
  function browserSpeak(text,reason="",rate=st.voiceSpeed){
-  stopVoice();const id=voiceId;st.voiceRetry=text;
+  stopVoice();claimPlayback(st,()=>{stopVoice("Stopped.");refresh();});const id=voiceId;st.voiceRetry=text;
   deviceSpeak(lessonVoicePage!==null?(window.FacilAdaptive?.speechText(text)||text):text,rate,(phase,message)=>{
    if(id!==voiceId)return;
    st.voiceLoading=phase==="loading";st.voicePlaying=phase==="playing";
@@ -633,7 +642,7 @@ function create(api){
   if(forceBrowser||st.voiceMode==="browser"){browserSpeak(text,"",lesson?lessonRate:st.voiceSpeed);return;}
   if(!sharedChecked)return speakShared(text,lesson?lessonRate:st.voiceSpeed,true,lesson);
   if(!st.token||!st.aiEndpoint||typeof window.Audio!=="function"||!window.URL?.createObjectURL){st.voiceLoading=false;st.voiceStatus="Live Javier is unavailable. Choose device voice if needed.";refresh();return;}
-  stopVoice();playingLabel="Playing Javier · Mexican Spanish.";st.voiceRetry=text;const id=voiceId,speaker="javier",endpoint=new URL("/voice",st.aiEndpoint).href,key=endpoint+"|"+speaker+"|"+text;
+  stopVoice();claimPlayback(st,()=>{stopVoice("Stopped.");refresh();});playingLabel="Playing Javier · Mexican Spanish.";st.voiceRetry=text;const id=voiceId,speaker="javier",endpoint=new URL("/voice",st.aiEndpoint).href,key=endpoint+"|"+speaker+"|"+text;
   st.voiceLoading=true;st.voiceStatus="Preparing Javier’s voice…";refresh();
   try{
    let blob=voiceCache.get(key);
@@ -736,5 +745,5 @@ function create(api){
  }
  return {prepareExercise,visualPage,achievementsPage,tutorPage,speakLesson,leavePage,lessonAudioPanel,handle,tutorChange,leaveTutor,unlockBadges,teacher,reference,cards,badges,state:st,reset(){leaveTutor();voiceCache.clear();st.draft="";st.requestId++;st.busy=false;st.token="";st.aiEndpoint="";st.aiVerified=false;st.backendVersion="";st.messages=[];st.error="";st.visualQuiz=null;st.matches=null;st.query="";st.mode="reference";}};
 }
-window.FacilExperience={motionModel:{speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,teacher,setSpeaking,mountTeachers,prepareTeacherAudio,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
+window.FacilExperience={motionModel:{speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,validAudioBlob,claimPlayback,releasePlayback,teacher,setSpeaking,mountTeachers,prepareTeacherAudio,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
 })();
