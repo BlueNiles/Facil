@@ -107,7 +107,7 @@ def run_browser(browser, origin, viewport):
         removeAttribute() {}
       };
     }""")
-    page.locator('[data-action="imm-catalog"]').click()
+    page.get_by_role("button",name="← Immersion library",exact=True).click()
     page.locator('[data-action="imm-level"][data-value="A1"]').click()
     page.locator('[data-action="imm-start"][data-id="listen-mensaje"][data-value="listen"]').click()
     expect(page.locator('#imm-ready')).to_be_disabled()
@@ -127,7 +127,7 @@ def run_browser(browser, origin, viewport):
         expect(page.locator('[data-action="imm-dict-play"]')).to_have_count(0)
     answer_listening("listen-mensaje")
     assert page.evaluate("Facil.progress.immersion['listen-mensaje:listen'].best")==3
-    page.locator('[data-action="imm-catalog"]').click()
+    page.get_by_role("button",name="← Immersion library",exact=True).click()
     page.locator('[data-action="imm-level"][data-value="Pre-A1"]').click()
     page.locator('[data-action="imm-start"][data-id="listen-presentacion"][data-value="listen"]').click()
     page.locator('[data-action="imm-help"]').click()
