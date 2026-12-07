@@ -60,7 +60,17 @@ const server=http.createServer((req,res)=>{
    await click('path-pilot-home');
    await page.getByText('Me llamo Ana.',{exact:true}).waitFor();
    await click('path-pilot-practice');
-   await page.getByRole('button',{name:mobile?'Hasta luego, María.':'Me llamo María.',exact:true}).click();
+   assert.equal(await page.locator('body.lesson-focus').count(),1,'Focused lesson shell');
+   assert.equal(await page.locator('.sidebar').isVisible(),false);
+   if(mobile)await page.getByRole('button',{name:'Hasta luego, María.',exact:true}).click();
+   else{
+     assert.equal(await page.locator('.pilot-bank .pilot-tile').count(),5);
+     await page.locator('.pilot-bank').getByRole('button',{name:'gusto',exact:true}).click();
+     await page.locator('.pilot-built').getByRole('button',{name:'gusto',exact:true}).click();
+     for(const word of ['Me','llamo','María'])await page.locator('.pilot-bank').getByRole('button',{name:word,exact:true}).click();
+     await click('path-pilot-submit-build');
+     await page.getByRole('status').filter({hasText:'Muy bien'}).waitFor();
+   }
    await click('path-pilot-next');await click('path-pilot-practice');
    assert.equal(await page.locator('.pilot-choice:not([disabled])').count(),0,'Listening must start or be assisted');
    await click('path-pilot-transcript');await page.getByRole('button',{name:'My name is Ana.',exact:true}).click();await click('path-pilot-next');
@@ -82,8 +92,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway.pilot),undefined);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow');
    assert.deepEqual(errors,[]);
-   await click('path-foundation-list');
-   await page.getByRole('heading',{name:'Your first Spanish conversation',exact:true}).waitFor();
+   await click('path-pilot-continue');
+   await page.getByRole('heading',{name:'Letters and accents',exact:true}).waitFor();
+   assert.equal(await page.locator('body.lesson-focus').count(),0,'Other lessons unchanged');
    console.log('PASS:',mobile?'mobile: supported path, correction & retry':'desktop: challenge, typed recall, resume and recorded-audio request');
    await ctx.close();
   }
