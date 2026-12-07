@@ -80,15 +80,26 @@ function breakdown(text){
 function audio(word,e,action="study-word"){
  return `<button type="button" class="word-audio" data-action="${action}" data-text="${e(word)}" aria-label="Hear ${e(word)}" title="Hear ${e(word)}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button>`;
 }
+// The sentence is a reading surface, never an answer-selection control.
+function newWords(text,previous=[]){
+ const seen=new Set(previous.flatMap(words).map(norm));
+ return [...new Set(words(text).map(norm))].filter(w=>!seen.has(w)&&/\p{L}/u.test(w));
+}
+function phrase(text,e,{action="study-word",fresh=[],fullAudio=true,fullAction=null,strong=false}={}){
+ const novel=new Set(fresh.map(norm)),isNew=words(text).some(w=>novel.has(norm(w)));
+ const parts=String(text).split(/([\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*)/gu);
+ const body=parts.map((p,i)=>i%2?'<button type="button" class="phrase-word'+(novel.has(norm(p))?' phrase-new':'')+'" data-action="'+action+'" data-text="'+e(p)+'" aria-label="Hear '+e(p)+'" title="Hear '+e(p)+'">'+e(p)+'</button>':e(p)).join("");
+ return '<div class="tap-phrase">'+(isNew?'<span class="phrase-new-label">✦ New vocabulary</span>':'')+'<div class="tap-phrase-line">'+(fullAudio?(fullAction?audio(text,e,fullAction).replace('data-text="'+e(text)+'"','data-value="phrase" data-text="'+e(text)+'"'):audio(text,e,action)):'')+'<'+(strong?'strong':'span')+' class="tap-phrase-text" lang="es-MX">'+body+'</'+(strong?'strong':'span')+'></div></div>';
+}
 function panel(text,e,{action="study-word",label="Understand the Spanish",open=false,fullAudio=true,assisted=false,showWords=false}={}){
  const b=breakdown(text);if(!b.tokens.length)return "";
  const hasUnknown=b.tokens.some(t=>t.meaning.includes("no reviewed gloss"));
  const notes=b.notes, key=b.chunks[0], example=notes.length>1&&notes.at(-1).includes(" — ")?notes.at(-1):null;
  const reasons=example?notes.slice(0,-1):notes;
- return `<details class="word-study" ${assisted?'data-study-assisted="true"':""} ${open?"open":""}><summary>${e(label)}</summary><div class="word-study-body"><div class="word-study-model"><div><p class="word-study-sentence" lang="es-MX">${e(text)}</p>${b.translation?`<p class="word-study-translation">${e(b.translation)}</p>`:""}</div>${fullAudio?audio(text,e,action):""}</div>
+ return `<details class="word-study" ${assisted?'data-study-assisted="true"':""} ${open?"open":""}><summary>${e(label)}</summary><div class="word-study-body"><div class="word-study-model"><div>${phrase(text,e,{action,fullAudio})}${b.translation?`<p class="word-study-translation">${e(b.translation)}</p>`:""}</div></div>
  ${reasons.length?`<div class="word-study-why"><h4>Why it works</h4><ul>${reasons.map(t=>`<li>${e(t)}</li>`).join("")}</ul>${example?`<details class="word-study-example"><summary>See a similar example</summary><p>${e(example)}</p></details>`:""}</div>`:key?`<p class="word-study-quick"><strong>${e(key.phrase)}</strong> · ${e(key.meaning)}. ${e(key.note)}</p>`:""}
  ${b.chunks.length?`<details class="word-study-more"><summary>Useful expressions (${b.chunks.length})</summary><div class="word-study-chunks">${b.chunks.map(c=>`<div><div><strong lang="es-MX">${e(c.phrase)}</strong><span>${e(c.meaning)}</span><small>${e(c.note)}</small></div>${audio(c.phrase,e,action)}</div>`).join("")}</div></details>`:""}
- <details class="word-study-more word-study-words" ${showWords?"open":""}><summary>Word by word <span class="word-study-count">${b.tokens.length}</span></summary><div class="word-study-grid">${b.tokens.map(({word,meaning})=>`<div class="word-study-item"><div><strong lang="es-MX">${e(word)}</strong><span>${e(meaning.includes("no reviewed gloss")?"Not yet reviewed":meaning)}</span></div>${audio(word,e,action)}</div>`).join("")}</div>${hasUnknown?"<small>Unreviewed words are marked rather than guessed.</small>":""}<small class="word-study-foot">Tap a speaker to hear a word without selecting an answer. Javier when available; otherwise device voice.</small></details></div></details>`;
+ <details class="word-study-more word-study-words" ${showWords?"open":""}><summary>Word by word <span class="word-study-count">${b.tokens.length}</span></summary><div class="word-study-grid">${b.tokens.map(({word,meaning})=>`<div class="word-study-item"><div><strong lang="es-MX">${e(word)}</strong><span>${e(meaning.includes("no reviewed gloss")?"Not yet reviewed":meaning)}</span></div>${audio(word,e,action)}</div>`).join("")}</div>${hasUnknown?"<small>Unreviewed words are marked rather than guessed.</small>":""}<small class="word-study-foot">Tap any word or its speaker to hear it without selecting an answer. Javier when available; otherwise device voice.</small></details></div></details>`;
 }
 function audioWords(text,e,action="study-word"){
  const unique=[...new Map(words(text).map(w=>[norm(w),w])).values()];
@@ -120,6 +131,81 @@ const contextPrompts={
  "Build: ‘I would like water, please.’":"Build: You're at a café. Ask ‘I would like water, please.’",
  "Write ‘please’ in Spanish.":"You want to make a polite request. Write ‘please’ in Spanish."
 };
+Object.assign(contextPrompts,{
+ "Complete: María ama a ___ familia.": "María is talking about her own family. Complete: María ama a ___ familia.",
+ "Choose the correct phrase for ‘our house.’": "You and your partner describe the home you share. Choose ‘our house.’",
+ "Build: ‘My children live here.’": "Build: Tell a neighbor ‘My children live here.’",
+ "Complete: una casa ___. (big)": "A real-estate listing describes a big house. Complete: una casa ___. (big)",
+ "Write the feminine form of ‘alto.’": "Describe a tall woman: una mujer ___. (alto)",
+ "Build: ‘The children are happy.’": "Build: Tell a friend how the children feel: ‘The children are happy.’",
+ "Complete: Veo ___ casa.": "You spot the house from the car. Complete: Veo ___ casa.",
+ "Add the missing word: Amo ___ mi familia.": "Tell someone how you feel about your family. Complete: Amo ___ mi familia.",
+ "What does ‘a la izquierda’ mean?": "You ask for directions and hear ‘a la izquierda’. Which way should you go?",
+ "Build: ‘Where is the bathroom?’": "Build: Ask a restaurant employee ‘Where is the bathroom?’",
+ "Write the Spanish word for ‘right’ (direction).": "Someone tells you to turn right. Complete the direction: a la ___.",
+ "Which letter is normally silent in hola?": "You hear a greeting pronounced like ‘ola’. Which letter in hola is silent?",
+ "In most of Mexico, how does the c in cena sound?": "You're invited to dinner (cena). How does its first letter sound in most of Mexico?",
+ "Complete the word for year: a_o.": "You're writing someone's age. Complete the Spanish word for year: a_o.",
+ "Write the number 42 in Spanish.": "A shopkeeper asks how many pesos you have. Write 42 in Spanish.",
+ "Which is 16?": "A price is sixteen pesos. Which Spanish number is sixteen?",
+ "Which weekday comes after miércoles?": "Your friend is free the day after Wednesday (miércoles). Which day is that?",
+ "Write at/on Monday in Spanish.": "Arrange an appointment for Monday. Write ‘on Monday’ in Spanish.",
+ "Complete: ___ la una.": "It's 1:00. Complete the time: ___ la una.",
+ "Which article goes with mano?": "You're describing the hand. Which definite article goes with mano?",
+ "Complete: ___ libro (a book).": "You're asking for a book, not a specific one. Complete: ___ libro.",
+ "Correct la problema.": "A friend texts la problema. Correct the article and noun.",
+ "Plural of el reloj (include article).": "A display has several clocks. Write the plural of el reloj, including the article.",
+ "Plural of una flor roja:": "A bouquet contains several red flowers. Write the plural of una flor roja.",
+ "Correct: las casa blanca.": "A listing describes several white houses. Correct las casa blanca.",
+ "Complete: ___ tres ventanas.": "Describe what exists in your apartment. Complete: ___ tres ventanas.",
+ "Those feminine plural chairs:": "Point to chairs near the person you're talking to. Complete ‘those chairs’.",
+ "Complete: ___ libro (this book).": "You are holding a book. Complete ‘this book’: ___ libro.",
+ "Which sentence asks what an unidentified object is?": "A friend points to something you can't identify. Which question asks what it is?",
+ "Complete: Yo ___ sed.": "You've been walking and want a drink. Complete: Yo ___ sed.",
+ "Correct: Soy diez años.": "A child is telling someone their age. Correct Soy diez años.",
+ "Complete: Nosotros ___ a comprar fruta.": "Your family is planning a trip to the market. Complete: Nosotros ___ a comprar fruta.",
+ "Complete: Ella ___ hablar español (can).": "A colleague speaks Spanish. Complete ‘She can speak Spanish’: Ella ___ hablar español.",
+ "Complete: Nosotros ___ viajar (want).": "You're planning a vacation. Complete ‘We want to travel’: Nosotros ___ viajar.",
+ "Complete: Me ___ las enchiladas.": "At a restaurant, say you like enchiladas. Complete: Me ___ las enchiladas.",
+ "Correct: Me gustan correr.": "Tell a friend you like running. Correct Me gustan correr.",
+ "Complete: Yo ___ levanto.": "Describe your morning routine. Complete: Yo ___ levanto.",
+ "They go to bed early:": "You describe your children's bedtime routine. Choose ‘They go to bed early’.",
+ "Which means sometimes?": "You don't go every day, only sometimes. Which expression means sometimes?",
+ "Complete: Ella ___ maestra.": "Someone asks about her profession. Complete: Ella ___ maestra.",
+ "Which connector means but?": "You like coffee but not tea. Which linking word means ‘but’?",
+ "Complete: ¿Cuánto ___ estos zapatos?": "You're shopping for shoes. Ask how much these shoes cost: ¿Cuánto ___ estos zapatos?",
+ "How do you say without cheese?": "You're ordering tacos and want no cheese. How do you say ‘without cheese’?",
+ "Complete: La ___, por favor (bill).": "You're finished eating. Ask for the bill: La ___, por favor.",
+ "In which context can camión mean bus?": "Someone in Mexico says they take el camión to school. In which context can camión mean bus?",
+ "Complete: No ___ (I don't understand).": "A person speaks too quickly. Tell them you don't understand: No ___.",
+ "Complete: Me ___ los ojos.": "At a clinic, explain that your eyes hurt. Complete: Me ___ los ojos.",
+ "What is una cita in this context?": "The receptionist offers una cita for tomorrow. What is una cita?",
+ "Which means it is raining?": "You look outside and see rain. Which sentence describes the weather?",
+ "Complete: ___ frío hoy.": "You step outside into cold weather. Complete: ___ frío hoy.",
+ "Choose a polite decline.": "A friend invites you out but you're busy. Choose a polite decline.",
+ "Complete: Nos vemos ___ las seis.": "Arrange to meet a friend at six. Complete: Nos vemos ___ las seis.",
+ "Write: Thank you for your help (informal).": "A friend helped you move. Write a short informal thank-you: ‘Thank you for your help.’",
+ "Replace la mochila: ___ necesito.": "Someone asks about your backpack (la mochila). Replace the noun with a pronoun: ___ necesito.",
+ "Choose: ___ agua.": "You're thirsty and need lots of water. Complete ‘a lot of water’: ___ agua.",
+ "Complete: Un litro ___ leche.": "Ask for a liter of milk at the store: Un litro ___ leche.",
+ "Which is a formal question?": "You approach someone you don't know. Which question uses the formal address?",
+ "Complete: ¿___ ayudarme? (formal, poder)": "Ask a stranger for help politely: ¿___ ayudarme? (poder, formal)",
+ "Which connector explains a reason?": "You explain why you like a museum. Which Spanish connector introduces a reason?",
+ "Enfrente de means:": "A neighbor tells you the museum is enfrente de the plaza. What does enfrente de mean?",
+ "Complete: al lado ___ banco. (of the)": "A shop is next to the bank. Complete: al lado ___ banco.",
+ "A round-trip ticket:": "You're buying a ticket to Puebla and back. Choose ‘round-trip ticket’.",
+ "Which proposes an alternative?": "Your friend can't meet Friday. Which reply suggests a different day?",
+ "Solo efectivo means:": "A sign at the market says Solo efectivo. How can you pay?",
+ "Write the word meaning exit.": "You need to find your way out of a station. Write the Spanish word for ‘exit’.",
+ "Which is a preference?": "You are telling someone what you enjoy. Which phrase expresses a preference?",
+ "Which means then/afterward?": "Describe what happens next in your routine. Which word means ‘then / afterward’?",
+ "What is a natural Mexican phone greeting?": "Your phone rings in Mexico. Which greeting sounds natural?",
+ "Complete: ¿Puede ___ la hora? (repeat)": "You didn't catch the appointment time. Complete: ¿Puede ___ la hora? (repeat)",
+ "Choose a clear request.": "You want a friend to call you. Which phrase clearly asks for that?",
+ "Which phrase asks for the name of an object?": "You're pointing at an unfamiliar object in a market. Which phrase asks what it's called?",
+ "Complete: Es una cosa ___ cortar. (for)": "You can't remember the word for scissors. Explain its purpose: Es una cosa ___ cortar.",
+ "Which response confirms a plan?": "A friend suggests meeting at seven. Which response confirms the arrangement?"
+});
 const contextualize=(a,level)=>level==="A1"&&Object.hasOwn(contextPrompts,a.prompt)? {...a,prompt:contextPrompts[a.prompt]}:a;
 function spanishModel(a){
  if(a.type==="matching")return "";
@@ -139,5 +225,5 @@ function repair(value,expected,a){
  const target=words(c.answer).map(w=>norm(w)===norm(x.to)?"___":w).join(" ");
  return {prompt:"Recall the missing word: "+target,choices:[x.from,x.to],answer:x.to,why:c.tips[0]};
 }
-window.FacilStudy={words,lookup,breakdown,panel,audio,audioWords,spanishModel,repair,contextualize,contextPrompts};
+window.FacilStudy={words,lookup,breakdown,panel,audio,audioWords,spanishModel,repair,contextualize,contextPrompts,phrase,newWords};
 })();

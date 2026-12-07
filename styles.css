@@ -401,3 +401,20 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .correction-changes{gap:4px}.correction-changes li{padding:3px 7px;font-size:.82rem}
 @media(min-width:650px){.word-study-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}.word-study-item>div{grid-template-columns:minmax(52px,auto) minmax(0,1fr);gap:7px}}
 @media(max-width:430px){.word-study{padding:0 10px}.word-study .word-study-item{padding:0 0 0 2px}.word-study-chunks>div{padding:4px 0}.word-study-grid{grid-template-columns:1fr}.word-study-item>div{grid-template-columns:minmax(64px,auto) minmax(0,1fr)}}
+
+/* 2.17 — reading surface: one sentence speaker and independent inline word taps. */
+.tap-phrase{min-width:0;width:100%;margin:2px 0 6px}
+.tap-phrase-line{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.tap-phrase-line>.word-audio{margin:0;align-self:flex-start}
+.tap-phrase-text{display:block;min-width:0;flex:1;font-size:inherit;line-height:1.65;overflow-wrap:anywhere;color:inherit;font-weight:inherit}
+.phrase-word{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dotted currentColor;padding:4px 0 2px;margin:0;cursor:pointer;min-height:36px;line-height:1.2;vertical-align:baseline;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.phrase-word:hover,.phrase-word:focus-visible{background:#e4f2e8;color:#174e36;border-radius:4px;outline:2px solid #367e56;outline-offset:1px}
+.phrase-word.phrase-new{color:#65428a;background:#f0e8fa;border-radius:5px;border-bottom:2px solid #8560ad;padding-inline:3px;font-weight:750}
+.phrase-new-label{display:block;font-size:.74rem;letter-spacing:.035em;font-weight:750;color:#65428a;margin:0 0 5px 3px}
+.pilot-phrase .tap-phrase-text{font-size:clamp(1.35rem,5vw,1.85rem);line-height:1.6}
+.pilot-phrase .tap-phrase{margin:0}.pilot-phrase .word-audio{margin-top:4px}
+.word-study-model>div{width:100%;min-width:0}.word-study-model .tap-phrase-text{font-weight:700;font-size:1.02rem}
+.imm-prompt{font-size:clamp(1.15rem,4vw,1.5rem);font-weight:700;margin-bottom:8px}
+.reading-passage .tap-phrase-text{font-size:1.12rem;font-weight:550}
+.chat-bubble .tap-phrase-text{font-size:1.08rem}
+@media(max-width:430px){.tap-phrase-line{gap:2px}.phrase-word{min-height:40px}.tap-phrase-line>.word-audio{width:44px}}
