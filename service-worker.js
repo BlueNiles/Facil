@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="304-explorer";
+const VERSION="305-audio-integrity";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,7 +22,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=301-audio",
+ "experience.js?v=305-audio-integrity",
  "quality.js?v=2210-expressive-javier",
  "study-tools.js?v=2210-expressive-javier",
  "lesson-variants.js?v=2210-expressive-javier",
@@ -41,9 +41,9 @@ const FILES=[
  "audio-lab.js?v=250",
  "experience-210.js?v=2100",
  "immersion-data.js?v=2111",
- "immersion.js?v=301-audio",
- "explorer.js?v=304",
- "app.js?v=304",
+ "immersion.js?v=305-audio-integrity",
+ "explorer.js?v=305-audio-integrity",
+ "app.js?v=305-audio-integrity",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
@@ -90,7 +90,10 @@ async function cacheAudio(url,res){
  const length=Number(res.headers.get("Content-Length")||0);
  if(length>MAX_BYTES)return null;
  const bytes=await res.clone().arrayBuffer();
- if(!bytes.byteLength||bytes.byteLength>MAX_BYTES)return null;
+ if(bytes.byteLength<16||bytes.byteLength>MAX_BYTES)return null;
+ const b=new Uint8Array(bytes);let offset=0;
+ if(b[0]===73&&b[1]===68&&b[2]===51)offset=10+((b[6]&127)<<21)+((b[7]&127)<<14)+((b[8]&127)<<7)+(b[9]&127);
+ if(!(offset+4<b.length&&b[offset]===255&&(b[offset+1]&224)===224&&(b[offset+1]&6)!==0&&(b[offset+2]&240)!==240&&(b[offset+2]&240)!==0)&&!(b.length>=44&&b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===65&&b[10]===86&&b[11]===69))return null;
  // Keep the full body even if the original request was a byte range.
  const complete=new Response(bytes,{status:200,headers:{"Content-Type":res.headers.get("Content-Type")||"audio/mpeg","Content-Length":String(bytes.byteLength),"Accept-Ranges":"bytes"}});
  try{
@@ -143,8 +146,9 @@ async function publicAudio(req,url){
   const res=await fetch(url,{credentials:"same-origin"});
   const full=await cacheAudio(url,res);
   if(full)return rangeResponse(req,full);
+  return new Response(null,{status:res.ok?502:res.status});
  }catch{}
- return fetch(req);
+ return new Response(null,{status:503});
 }
 async function publicManifest(req){
  // The owner can add recordings without a full app release. Refresh the

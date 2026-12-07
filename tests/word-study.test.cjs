@@ -96,3 +96,15 @@ assert.equal(rig.voicedTimeline([0,.8,0,.9])[2],rig.voicedTimeline([0,.8,0,.9])[
 assert.equal(rig.blinkAmount(0),0);assert.ok(rig.blinkAmount(1.295)>.95);
 assert.ok(rig.gestureAmount(.42,"celebrate")>rig.gestureAmount(.42,"encourage"));
 console.log("PASS: Spanish viseme estimates, voiced timeline, blink and distinct expressive gestures");
+
+(async()=>{
+ const E=audioCtx.window.FacilExperience;
+ assert.equal(M({'¡Sí!':clip('1')},{'SÍ':clip('2')},'sí',{wordStudy:true}).file,clip('2'));
+ assert.equal(M({}, {'café':clip('3')},'cafe\u0301',{wordStudy:true}).file,clip('3'));
+ assert.equal(M({}, {'café':clip('3')},'cafe',{wordStudy:true}),null);
+ assert.equal(await E.validAudioBlob(new Blob(['ID3'],{type:'audio/mpeg'})),false);
+ assert.equal(await E.validAudioBlob(new Blob(['<html>unavailable</html>'],{type:'audio/mpeg'})),false);
+ const frame=new Uint8Array(417);frame.set([255,251,144,0]);assert.equal(await E.validAudioBlob(new Blob([frame],{type:'audio/mpeg'})),true);
+ const a={},b={};let stopped=0;E.claimPlayback(a,()=>stopped++);E.claimPlayback(b,()=>stopped++);assert.equal(stopped,1);assert.equal(E.releasePlayback(a),false);assert.equal(E.releasePlayback(b),true);
+ console.log('PASS: recording integrity, NFC accents, exact priority, corrupt MP3 rejection and exclusive playback ownership');
+})().catch(e=>{console.error(e);process.exitCode=1});
