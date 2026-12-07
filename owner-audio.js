@@ -8,6 +8,17 @@ async function api(action,method="GET"){
  const r=await fetch(ROOT+"owner/"+action,{method,headers:{Authorization:"Bearer "+token},cache:"no-store",credentials:"omit",redirect:"error"});
  const d=await r.json();if(!r.ok)throw Error(d.error||d.result||`HTTP ${r.status}`);return d;
 }
+// Server remains the authority; this only explains why the queue may pause.
+function queueState(d){
+ if(d.missing===0)return "Complete — all planned clips are indexed.";
+ if(!d.bucketBound)return "Paused — audio storage is not connected.";
+ if(!d.enabled)return "Paused — bulk generation is disabled on the server.";
+ if(d.locked)return "Paused — another audio job holds the lock.";
+ const available=Math.max(0,d.cap-d.attemptedChars);
+ if(available===0||(typeof d.next==="string"&&available<d.next.length))return "Character cap reached — raise the server cap before generating more new clips. Existing recordings are safe.";
+ if(available<d.remainingChars)return "Ready — the remaining character allowance may not cover the whole queue.";
+ return "Ready — the remaining allowance covers the current queue estimate.";
+}
 function controls(){
  const busy=running||inFlight,ready=!!token&&!!status?.enabled&&!status.locked&&status.missing>0;
  $("one").disabled=!ready||busy;$("start").disabled=!ready||busy;$("pause").disabled=!running||pauseRequested;$("refresh").disabled=busy;
@@ -23,7 +34,7 @@ function fillClips(){
 function show(d){
  status=d;for(const id of ["studio","controls","library"])$(id).hidden=false;
  $("count").textContent=`${fmt(d.recorded)} / ${fmt(d.total)}`;$("remaining").textContent=fmt(d.remainingChars);
- $("budget").textContent=`${fmt(d.attemptedChars)} / ${fmt(d.cap)}`;$("size").textContent=(d.storedBytes/1e6).toFixed(2)+" MB";
+ $("budget").textContent=`${fmt(d.attemptedChars)} / ${fmt(d.cap)}`;$("headroom").textContent=fmt(Math.max(0,d.cap-d.attemptedChars));$("queue-state").textContent=queueState(d);$("size").textContent=(d.storedBytes/1e6).toFixed(2)+" MB";
  $("progress").max=d.total||1;$("progress").value=d.recorded;$("next").textContent=d.next||"Complete";
  $("config").textContent=`R2: ${d.bucketBound?"connected":"not connected"} · Bulk generation: ${d.enabled?"enabled":"disabled"} · Scheduled generation: ${d.scheduledEnabled?"enabled":"paused"}${d.locked?" · A job is locked":""}`;
  $("estimate").textContent=`Estimated remaining model usage: $${(d.remainingChars*.03/1000).toFixed(2)} · Estimated attempted usage: $${(d.attemptedChars*.03/1000).toFixed(2)} (before allowances, excludes other services).`;
@@ -34,7 +45,7 @@ function error(e){$("message").textContent="Error: "+e.message;}
 $("connect").onclick=async()=>{
  const entered=$("token").value.trim();if(!entered){$("message").textContent="Enter the owner token.";return;}
  token=entered;$("token").value="";epoch++;inFlight=true;controls();
- try{await refresh();$("message").textContent="Connected. No generation started.";}catch(e){token="";status=null;for(const id of ["studio","controls","library"])$(id).hidden=true;error(e);}finally{inFlight=false;controls();}
+ try{await refresh();$("message").textContent="Connected. Check the queue status above; no generation started.";}catch(e){token="";status=null;for(const id of ["studio","controls","library"])$(id).hidden=true;error(e);}finally{inFlight=false;controls();}
 };
 $("disconnect").onclick=()=>{epoch++;token="";status=null;$("audio").pause();$("audio").removeAttribute("src");for(const id of ["studio","controls","library"])$(id).hidden=true;$("message").textContent="Disconnected.";controls();};
 $("refresh").onclick=async()=>{inFlight=true;controls();try{await refresh();}catch(e){error(e);}finally{inFlight=false;controls();}};
@@ -53,7 +64,7 @@ async function run(all){
    // Server still enforces the character cap and lock on every request.
    if(!success||!all||pauseRequested||batch>=25||batch>=status.missing){await refresh();batch=0;}
    inFlight=false;controls();
-   if(!success||status.missing===0||!status.enabled)break;
+   if(!success||status.missing===0||!status.enabled){$("last").textContent+= " · "+queueState(status);break;}
    if(all&&!pauseRequested)await new Promise(r=>setTimeout(r,350));
   }while(all&&!pauseRequested);
   if(batch)await refresh();
