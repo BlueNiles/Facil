@@ -80,8 +80,26 @@ def run_browser(browser, origin, viewport):
     page.reload()
     page.wait_for_function("window.Facil")
     assert page.evaluate("Facil.progress.history.length") == history
+    # Verify the advanced reading-only route, including real comprehension answers.
+    page.evaluate("Facil.navigate('immersion')")
+    page.locator('[data-action="imm-level"][data-value="B2"]').click()
+    page.locator('[data-action="imm-start"][data-id="audit2-b2-mercado"][data-value="read"]').click()
+    expect(page.locator(".immersion-page h1")).to_have_text("Un mercado que busca cambiar")
+    expect(page.locator('.immersion-page [data-action="imm-play"]')).to_have_count(0)
+    passage = page.evaluate("FacilImmersionData.passages.find(p => p.id === 'audit2-b2-mercado')")
+    for q in passage["questions"]:
+        buttons = page.locator('[data-action="imm-answer"]')
+        index = next(j for j in range(buttons.count())
+                     if buttons.nth(j).get_attribute("data-value") == q["answer"])
+        buttons.nth(index).click()
+        page.locator('[data-action="imm-next"]').click()
+    expect(page.locator(".immersion-page")).to_contain_text("4/4")
+    expect(page.locator('.immersion-page [data-action="imm-dict-play"]')).to_have_count(0)
+    page.locator('[data-action="imm-model"]').click()
+    expect(page.locator(".immersion-page")).to_contain_text(passage["model"])
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Horizontal overflow in reading result"
     assert not errors, errors
-    print(f"PASS: {viewport['width']}px lesson, shuffled matching, punctuation, saved progress")
+    print(f"PASS: {viewport['width']}px lesson, shuffled matching, punctuation, saved progress, extended reading and model response")
     context.close()
 
 def main():
