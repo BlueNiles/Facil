@@ -339,3 +339,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .pilot-next-label{font-weight:750;margin:24px 0 0}
 .pilot-complete>.text-button{margin:12px 5px 0}
 @media(max-width:450px){.lesson-focus .pilot-page{padding-top:0}.pilot-progress-row{margin:14px 0 18px}.pilot-question{padding:16px}.pilot-result strong{font-size:2rem}.pilot-result span{font-size:.9rem}.pilot-tile{padding:8px 12px}}
+
+/* 2.14 — practical daily rhythm and immediate, actionable feedback */
+.daily-focus .daily-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.daily-metrics>div{border:1px solid var(--line,#d7ded7);border-radius:14px;padding:12px;min-width:0}
+.daily-metrics strong,.daily-metrics small{display:block}.daily-metrics strong{font-size:1.35rem}.daily-metrics small{font-size:.82rem}
+.daily-milestone{font-size:.9rem;margin:8px 0}.daily-review{display:block;width:100%;margin-top:10px}
+.answer-coaching{overflow-wrap:anywhere}.answer-coaching h4{margin:12px 0 4px;font-size:1rem}.answer-coaching p{margin:6px 0}
+.answer-coaching ul{padding-left:1.25rem;margin:6px 0 12px}.answer-coaching li{margin:5px 0}
+.correction-changes{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0!important}
+.correction-changes li{padding:5px 10px;border:1px solid currentColor;border-radius:8px;font-size:.9rem}
+.correction-changes s{text-decoration-thickness:2px}.correction-context{font-size:.92rem}

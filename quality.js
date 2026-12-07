@@ -122,9 +122,64 @@ function grade(value,expected,activity={},mode="balanced"){
  }
  return {correct:false,accent:false};
 }
+// Feedback is deterministic and conservative: compare against an accepted model,
+// explain reviewed patterns only, and never pretend to parse arbitrary grammar.
+function correction(value,expected,activity={}){
+ const targets=expected.filter(x=>typeof x==="string"&&x.trim());
+ if(!targets.length)return {answer:"",changes:[],tips:[]};
+ const tokens=s=>normalize(s).split(" ").filter(Boolean).slice(0,150);
+ const given=tokens(value);
+ function align(target){
+  const t=tokens(target),m=given.length,n=t.length,d=Array.from({length:m+1},()=>Array(n+1).fill(0));
+  for(let i=0;i<=m;i++)d[i][0]=i;
+  for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(given[i-1]===t[j-1]?0:acute(given[i-1])===acute(t[j-1])?.25:1.5));
+  const changes=[];let i=m,j=n;
+  while(i||j){
+   if(i&&j&&given[i-1]===t[j-1]){i--;j--;continue;}
+   if(i&&j&&Math.abs(d[i][j]-d[i-1][j-1]-(acute(given[i-1])===acute(t[j-1])?.25:1.5))<.001){changes.push({from:given[--i],to:t[--j]});}
+   else if(i&&d[i][j]===d[i-1][j]+1)changes.push({from:given[--i],to:""});
+   else changes.push({from:"",to:t[--j]});
+  }
+  return {answer:target,changes:changes.reverse(),distance:d[m][n],t};
+ }
+ const best=targets.map(align).sort((a,b)=>a.distance-b.distance)[0],tips=[],t=best.t,g=new Set(given);
+ const add=s=>{if(!tips.includes(s))tips.push(s);};
+ const spanish=/translate (?:into|to) spanish|write (?:in )?spanish|^build:|^listen and write/i.test(activity.prompt||"")||["build","conjugation","correction","listening"].includes(activity.type);
+ // The explicit female-group prompt requires the subject pronoun to show gender.
+ if(spanish&&t.join(" ")==="ellas están en casa"){
+  if(!g.has("ellas"))add("Ellas means ‘they’ for an all-female group. Spanish often drops subject pronouns, but the model uses ellas to show the group’s gender.");
+  if(!g.has("están")||g.has("es"))add("Use están (estar) for where people are. Están already means ‘they are’; don’t add es. Write the accent on á.");
+  if(!g.has("en")||g.has("in"))add("En casa is the natural Spanish expression for ‘at home’. Use en, not English in.");
+ }else if(spanish){
+  const ser=new Set(["soy","eres","es","somos","son"]),estar=new Set(["estoy","estás","está","estamos","están"]);
+  const subjects={yo:"I",tú:"informal singular you",él:"he",ella:"she",usted:"formal singular you",nosotros:"we (male or mixed group)",nosotras:"we (female group)",ellos:"they (male or mixed group)",ellas:"they (female group)",ustedes:"plural you"};
+  const articles={el:"masculine singular",la:"feminine singular",los:"masculine plural",las:"feminine plural",un:"masculine singular",una:"feminine singular",unos:"masculine plural",unas:"feminine plural"};
+  // Reviewed regular present-tense paradigms; give an agreement hint only when
+  // both forms belong to the same known verb, avoiding guessed conjugations.
+  const regular=[["ar",["habl","trabaj","estudi","compr","camin","prepar","practic","visit","escuch","llam","tom","necesit","busc","lleg","ayud","esper","viaj"]],["er",["com","beb","aprend","vend","comprend"]],["ir",["viv","escrib","abr","compart","recib"]]];
+  const endings={ar:["o","as","a","amos","an"],er:["o","es","e","emos","en"],ir:["o","es","e","imos","en"]};
+  const regularVerb=(from,to)=>regular.some(([kind,stems])=>stems.some(stem=>endings[kind].some(end=>stem+end===from)&&endings[kind].some(end=>stem+end===to)));
+  for(const {from,to} of best.changes){
+   if(from&&to&&acute(from)===acute(to)&&from!==to){add("Write "+to+" with the exact accent shown; accents can distinguish pronunciation, meaning or verb tense.");continue;}
+   if(to==="en"&&from==="in")add("Use Spanish en for ‘in’ or ‘at’ in this phrase.");
+   else if(to&&subjects[to]&&!from&&/female group|male group|formal|informal/i.test(activity.prompt||""))add("Include "+to+" to show the requested subject: "+subjects[to]+".");
+   else if(to&&subjects[to]&&from&&subjects[from])add(to+" refers to "+subjects[to]+"; "+from+" refers to "+subjects[from]+". Match the subject requested.");
+   else if(to&&articles[to]&&from&&articles[from])add("Here "+to+" is "+articles[to]+". Match the article to the noun’s gender and number.");
+   else if(to&&estar.has(to)&&ser.has(from))add("Use "+to+" (estar) in this model, not "+from+" (ser). Estar commonly describes location or a state; ser commonly describes identity, origin or classification.");
+   else if(to&&ser.has(to)&&estar.has(from))add("Use "+to+" (ser) in this model, not "+from+" (estar). Ser commonly describes identity, origin or classification.");
+   else if(to&&from&&((estar.has(to)&&estar.has(from))||(ser.has(to)&&ser.has(from))))add("Match the verb to the subject: use "+to+" here, rather than "+from+".");
+   else if(from&&to&&regularVerb(from,to))add("Both forms are from the same verb. Match its ending to the subject in this sentence: "+to+", not "+from+".");
+   else if(to==="no"&&!from)add("Include no to preserve the negative meaning of this sentence.");
+  }
+ }
+ // A word comparison remains useful when no safe grammatical rule applies.
+ // These are differences from the closest model, not a claim of a complete diagnosis.
+ return {answer:best.answer,changes:best.changes.slice(0,12),tips:tips.slice(0,4)};
+}
 function options(a){const distractors=a.prompt==="What does this mean?"?alternatives[a.answer]:null;return distractors?[a.answer,...distractors]:a.options;}
 const characters=["Hannia","Lupe","Hoka","Maria","María","Abel","Pillo","Isaiah","Cruz","L","Martinez","Martínez","Chico","Perro"];
 const namePattern=new RegExp("\\b(?:"+characters.join("|")+")\\b","g");
 function names(s){return [...new Set((String(s).match(namePattern)||[]).map(x=>acute(x.toLowerCase())))].sort().join("|");}
-window.FacilQuality={grade,options,names,alternatives,normalize};
+window.FacilQuality={grade,options,names,alternatives,normalize,correction};
 })();
