@@ -57,7 +57,13 @@ const server=http.createServer((req,res)=>{
  try{
   for(const mobile of [false,true]){
    const ctx=await browser.newContext({viewport:mobile?{width:375,height:812}:{width:1280,height:900},serviceWorkers:'block'});
-   await ctx.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+   const wordClip='c'.repeat(64)+'.mp3',remoteBase='https://facil-tutor.tygaman.workers.dev/course-audio/';
+   await ctx.route('**/*',route=>{
+    const url=route.request().url();
+    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+wordClip)return route.fulfill({status:200,body:Buffer.from('ID3'),contentType:'audio/mpeg',headers:{'Access-Control-Allow-Origin':'*'}});
+    return url.startsWith(base)?route.continue():route.abort();
+   });
    const page=await ctx.newPage(),errors=[],audio=[];
    page.on('pageerror',err=>errors.push(err.message));page.on('request',req=>{if(req.url().endsWith('.mp3'))audio.push(req.url());});
    await page.goto(base);
@@ -124,6 +130,11 @@ const server=http.createServer((req,res)=>{
     assert.ok(await page.locator('body.lesson-focus').count());
     assert.equal((await saved()).foundationSessions[i].step,0);
     for(let j=0;j<n;j++){
+     if(unit.stages[j].phrase==='zapato'){
+      const before=(await saved()).foundationSessions[i].step;
+      await Promise.all([page.waitForRequest(r=>r.url()===remoteBase+wordClip),page.locator('.pilot-phrase .phrase-word').filter({hasText:'zapato'}).click()]);
+      assert.equal((await saved()).foundationSessions[i].step,before,'Word playback cannot advance the question');
+     }
      if(unit.stages[j].phrase)await click('path-pilot-practice');
      const q=P.current(state,'auto');
      assert.equal(await page.locator('.pilot-question h2').textContent(),q.prompt);
