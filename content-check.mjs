@@ -139,3 +139,18 @@ for(const scenario of window.FacilConversations)for(const node of Object.values(
 }
 assert.ok(replies>0&&wrongReplies>0);
 console.log("PASS:",replies,"conversation replies and",wrongReplies,"known incorrect replies");
+
+const {COURSE_QUEUE}=await import("./backend/course-audio-queue.mjs");
+const queued=new Set(COURSE_QUEUE.map(([phrase])=>phrase));
+const listening=immersion.passages.filter(p=>p.listeningOnly);
+assert.deepEqual(Array.from(listening,p=>p.level),["Pre-A1","A1","A2","B1","B2","C1","C2"]);
+let listeningClips=0,listeningQuestions=0;
+for(const p of listening){
+ assert.ok(!p.readingOnly&&!Object.hasOwn(p,"dictation")&&p.skill&&p.task&&p.model);
+ assert.ok(p.questions.length>=2);
+ for(const line of p.lines){assert.ok(queued.has(line),"Unapproved audio phrase: "+line);listeningClips++;}
+ listeningQuestions+=p.questions.length;
+}
+assert.equal(listeningClips,26);
+assert.equal(listeningQuestions,25);
+console.log("PASS:",listening.length,"listening challenges,",listeningClips,"existing queued clips,",listeningQuestions,"comprehension questions; no new recording phrases");
