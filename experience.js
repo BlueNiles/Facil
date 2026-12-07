@@ -328,12 +328,13 @@ const sharedCourseRoot="https://facil-tutor.tygaman.workers.dev/course-audio/";
 let remoteCourse=Object.create(null),remoteRequest=null,lastFetch=0,remoteLoaded=false,remoteStatus=null;
 const libraryStorage="facil-public-javier-manifest-v1";
 const sharedCache="facil-public-javier-clips-v1";
-const maxSharedBytes=2*1024*1024,maxSharedClips=60;
+const maxSharedBytes=2*1024*1024,maxSharedClips=200;
 // Keep accents and question/exclamation intonation distinct. Ignore only
 // display formatting: capitalization, Unicode composition, terminal periods,
 // paired quotation marks, spaces and equivalent comma/semicolon spacing.
 const audioKey=phrase=>String(phrase).normalize("NFC").trim().toLocaleLowerCase("es-MX")
  .replace(/[“”„«»]/g,'"').replace(/[‘’]/g,"'").replace(/^["']+|["']+$/g,"").trim()
+ .replace(/^¿(?=[\s\S]*\?$)|^¡(?=[\s\S]*!$)/u,"").trim()
  .replace(/\s+/g," ").replace(/\s+([,;:.?!])/g,"$1").replace(/([,;:])(?=\p{L})/gu,"$1 ").replace(/\.$/,"");
 const wordKey=phrase=>audioKey(phrase).replace(/^[¿¡]+|[¿¡?!,;:.]+$/g,"").trim();
 const validFile=file=>typeof file==="string"&&/^[a-f0-9]{64}\.mp3$/.test(file);
@@ -359,7 +360,12 @@ function matchRecording(local,remote,phrase,{wordStudy=false,allowArticle=wordSt
  }
  const key=audioKey(phrase),word=wordKey(phrase),single=/^\p{L}+(?:-\p{L}+)*$/u.test(word);
  for(const [library,isLocal] of libraries){
-  const index=recordingIndex(library),hit=index.normal.get(key)||(wordStudy&&single?index.words.get(word):null);
+  const hit=recordingIndex(library).normal.get(key);
+  if(hit)return {...hit,local:isLocal};
+ }
+ // Prefer normalized exact recordings in either library before word aliases.
+ if(wordStudy&&single)for(const [library,isLocal] of libraries){
+  const hit=recordingIndex(library).words.get(word);
   if(hit)return {...hit,local:isLocal};
  }
  // For vocabulary only, reuse a noun recorded with its article. Do not
@@ -397,11 +403,19 @@ function loadShared(force=false){
  }).catch(()=>{remoteLoaded=false;return false;}).finally(()=>{remoteRequest=null;if(timeout!==undefined)window.clearTimeout?.(timeout);});
  return remoteRequest;
 }
-async function publicClip(file,allowNetwork){
- if(!validFile(file)||!window.caches||!window.URL?.createObjectURL)return null;
+const clipRequests=new Map();
+function publicClip(file,allowNetwork){
+ if(!allowNetwork)return readPublicClip(file,false);
+ if(!clipRequests.has(file)){
+  clipRequests.set(file,readPublicClip(file,true).finally(()=>clipRequests.delete(file)));
+ }
+ return clipRequests.get(file);
+}
+async function readPublicClip(file,allowNetwork){
+ if(!validFile(file)||!window.URL?.createObjectURL)return null;
  const url=sharedCourseRoot+file;
  let cache;
- try{cache=await window.caches.open(sharedCache);const hit=await cache.match(url);if(hit){const blob=await hit.blob();if(blob.size>0&&blob.size<=maxSharedBytes&&blob.type.startsWith("audio/"))return blob;await cache.delete(url);}}catch{}
+ try{cache=await window.caches?.open(sharedCache);const hit=await cache?.match(url);if(hit){const blob=await hit.blob();if(blob.size>0&&blob.size<=maxSharedBytes&&blob.type.startsWith("audio/"))return blob;await cache.delete(url);}}catch{}
  if(!allowNetwork)return null;
  const ctrl=new AbortController(),timer=window.setTimeout?.(()=>ctrl.abort(),10000);
  try{
@@ -482,11 +496,14 @@ function create(api){
    el.hidden=false;
    if(!el.querySelector(".lesson-voice-copy"))el.innerHTML=`<div class="lesson-voice-copy"></div>`;
    el.querySelector(".lesson-voice-copy").innerHTML=lessonAudioPanel();mountTeachers();
-   if(st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady)el.scrollIntoView?.({block:"nearest"});}
+   if(st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady&&!lessonAutoDevice)el.scrollIntoView?.({block:"nearest"});}
  }};
  function lessonAudioPanel(){return `<p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`${lessonForceRecorded?"":'<button class="secondary-button" data-action="exp-lesson-device">Use device voice</button>'}<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
  function speakLesson(text,rate=1,allowLive=true,forceRecorded=false,autoDevice=false,forceRefresh=false){
-  lessonVoicePage=getPage();lessonRate=rate;lessonAllowLive=allowLive;lessonForceRecorded=forceRecorded;lessonAutoDevice=autoDevice;
+  const page=getPage(),phrase=String(text||"").trim().slice(0,600);
+  if(!forceRefresh&&st.voiceLoading&&page===lessonVoicePage&&phrase===st.voiceRetry
+   &&rate===lessonRate&&allowLive===lessonAllowLive&&forceRecorded===lessonForceRecorded&&autoDevice===lessonAutoDevice)return;
+  lessonVoicePage=page;lessonRate=rate;lessonAllowLive=allowLive;lessonForceRecorded=forceRecorded;lessonAutoDevice=autoDevice;
   return speakShared(text,rate,allowLive,true,forceRecorded,autoDevice,forceRefresh);
  }
  async function speakShared(text,rate,allowLive,lesson,forceRecorded=false,autoDevice=false,forceRefresh=false){
@@ -496,7 +513,7 @@ function create(api){
   if(st.voiceMode==="browser"&&!forceRecorded){browserSpeak(phrase,"Device voice selected.",rate);return;}
   if(typeof window.Audio!=="function"){st.voiceStatus=forceRecorded?"Recorded audio is unsupported in this browser.":"Recorded audio is unsupported in this browser. You can choose device voice.";refresh();return;}
   st.voiceLoading=true;st.voiceStatus="Loading audio…";refresh();
-  const clip=await resolveRecording(phrase,{wordStudy:autoDevice&&!forceRecorded,forceRefresh});
+  const clip=await resolveRecording(phrase,{wordStudy:!forceRecorded&&/^\p{L}+(?:-\p{L}+)*$/u.test(wordKey(phrase)),forceRefresh}).catch(()=>null);
   if(id!==voiceId||!voiceVisible())return;
   if(clip){
    const label=clip.kind==="article"?"Playing Javier · "+clip.recordedText+" (with article).":"Playing Javier · shared course recording.";
@@ -514,7 +531,7 @@ function create(api){
    }
   }
   if(autoDevice&&!forceRecorded){browserSpeak(phrase,"No matching Javier clip yet · device voice.",rate);return;}
-  if(allowLive&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
+  if(allowLive&&!lesson&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
   st.voiceLoading=false;
   st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier audio isn’t ready yet.":"Javier audio is unavailable.");
   refresh();
@@ -719,5 +736,5 @@ function create(api){
  }
  return {prepareExercise,visualPage,achievementsPage,tutorPage,speakLesson,leavePage,lessonAudioPanel,handle,tutorChange,leaveTutor,unlockBadges,teacher,reference,cards,badges,state:st,reset(){leaveTutor();voiceCache.clear();st.draft="";st.requestId++;st.busy=false;st.token="";st.aiEndpoint="";st.aiVerified=false;st.backendVersion="";st.messages=[];st.error="";st.visualQuiz=null;st.matches=null;st.query="";st.mode="reference";}};
 }
-window.FacilExperience={motionModel:{speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,teacher,setSpeaking,mountTeachers,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
+window.FacilExperience={motionModel:{speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,teacher,setSpeaking,mountTeachers,prepareTeacherAudio,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
 })();

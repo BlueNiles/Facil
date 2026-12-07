@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="2210-expressive-javier";
+const VERSION="301-audio";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,7 +22,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=2210-expressive-javier",
+ "experience.js?v=301-audio",
  "quality.js?v=2210-expressive-javier",
  "study-tools.js?v=2210-expressive-javier",
  "lesson-variants.js?v=2210-expressive-javier",
@@ -41,7 +41,7 @@ const FILES=[
  "audio-lab.js?v=250",
  "experience-210.js?v=2100",
  "immersion-data.js?v=2111",
- "immersion.js?v=2210-expressive-javier",
+ "immersion.js?v=301-audio",
  "app.js?v=2210-expressive-javier",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
@@ -62,6 +62,7 @@ const STARTER_AUDIO=[
 ];
 const staticURLs=new Set(FILES.map(p=>new URL(p,ROOT).href));
 const shellURL=new URL("index.html",ROOT).href;
+const starterAudioURLs=new Set(STARTER_AUDIO.map(path=>new URL(path,ROOT).href));
 const MAX_AUDIO=80;
 const MAX_BYTES=3*1024*1024;
 function scopePath(url){return url.origin===SCOPE.origin&&url.pathname.startsWith(SCOPE.pathname)?url.pathname.slice(SCOPE.pathname.length):null;}
@@ -93,7 +94,9 @@ async function cacheAudio(url,res){
  const complete=new Response(bytes,{status:200,headers:{"Content-Type":res.headers.get("Content-Type")||"audio/mpeg","Content-Length":String(bytes.byteLength),"Accept-Ranges":"bytes"}});
  try{
   const cache=await caches.open(AUDIO);await cache.put(url,complete.clone());
-  const keys=await cache.keys();for(const key of keys.slice(0,Math.max(0,keys.length-MAX_AUDIO)))await cache.delete(key);
+  const keys=await cache.keys();
+  const removable=keys.filter(key=>!starterAudioURLs.has(key.url));
+  for(const key of removable.slice(0,Math.max(0,keys.length-MAX_AUDIO)))await cache.delete(key);
  }catch{/* Quota errors must not break playback. */}
  return complete;
 }

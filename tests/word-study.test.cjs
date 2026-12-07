@@ -47,6 +47,7 @@ console.log('PASS: owner audio queue clearly reports a depleted allowance, too-s
 const audioCtx=vm.createContext({window:{navigator:{onLine:false}}});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../experience.js'),'utf8'),audioCtx);
 const M=audioCtx.window.FacilExperience.matchRecording;
+assert.equal(M({'¡Hola!': 'a'.repeat(64)+'.mp3'}, {'hola': 'b'.repeat(64)+'.mp3'}, 'HOLA',{wordStudy:true}).file,'b'.repeat(64)+'.mp3','normalized exact remote recording wins over local punctuation alias');
 const clip=n=>n.repeat(64)+'.mp3';
 const local={'Buenos días.':clip('a'),'la taza':clip('b')};
 const remote={'el zapato':clip('c'),'taza':clip('d'),'sí':clip('e'),'si':clip('f'),'¿Dónde está?':clip('1'),'el capital':clip('2'),'la capital':clip('3'),'las tazas':clip('4'),'Hasta luego, amigo.':clip('5')};
@@ -61,6 +62,9 @@ assert.equal(M(local,remote,'SÍ!',{wordStudy:true}).file,clip('e'));
 assert.equal(M(local,remote,'si',{wordStudy:true}).file,clip('f'));
 assert.equal(M(local,remote,'donde está?'),null,'accent distinctions preserved');
 assert.equal(M(local,remote,'Dónde está.'),null,'question intonation preserved');
+assert.equal(M(local,remote,'Dónde está?').file,clip('1'),'optional opening question mark');
+assert.equal(M({}, {'¡Qué bien!':clip('6')},'Qué bien!').file,clip('6'),'optional opening exclamation mark');
+assert.equal(M({}, {'¡Qué bien!':clip('6')},'Qué bien?'),null,'exclamations and questions remain distinct');
 assert.equal(M(local,remote,'“Buenos días”').file,clip('a'));
 assert.equal(M(local,remote,'Hasta luego,amigo').file,clip('5'));
 assert.equal(M(local,remote,'zapatos',{wordStudy:true}),null,'plural must not use singular');
