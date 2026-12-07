@@ -24,3 +24,26 @@
 - Added `?explorer=1` and a visible lookup link in Practice. The Explorer page now explains which searches are covered. Desktop and mobile CI exercise the direct link.
 
 - Explorer can break unfamiliar Spanish sentences into reviewed words and expressions without inference. Audio controls are visible, report Javier playback status, allow safe vocabulary aliases, and offer device voice for missing Javier clips. The production Worker serves a valid standalone `antojo` recording; `Buenos` and `días` remain uncovered as standalone clips.
+
+### Javier recording coverage audit
+
+Compared the public Worker manifest and bundled starter manifest with the application's recording matcher. The Worker returned 9,994 public entries and reported a total of 10,000. The count covers the recording catalog and does not measure coverage of learner-facing audio buttons.
+
+| Surface | Distinct text | Matching recording | With a noun article | Missing |
+| --- | ---: | ---: | ---: | ---: |
+| Six Foundation lessons, listening prompts | 5 | 3 | 0 | 2 |
+| Six Foundation lessons, teaching phrases | 29 | 14 | 2 | 13 |
+| Six Foundation lessons, individual teaching words | 46 | 8 | 5 | 33 |
+| Main Explorer vocabulary bank, headwords | 552 | 552 | 0 | 0 |
+| Main Explorer vocabulary bank, full example sentences | 546 | 15 | 0 | 531 |
+| Main Explorer vocabulary bank, distinct words in headwords and examples | 901 | 128 | 431 | 342 |
+
+#### First recording batch
+
+The following 39 texts are deduplicated across the three Foundation surfaces, retaining accents and question or exclamation intonation. The list identifies missing matches, so it should be checked against the latest manifest and R2 before generation. No audio was generated.
+
+1. **Strict listening prompts (2)** — cinco / Más despacio, por favor.
+2. **Individual teaching words (32 additional)** — Buenos, días, Me, llamo, Ana, Mucho, gusto, Hasta, luego, jamón, cómo, estás, Bien, Por, favor, uno, dos, tres, seis, siete, nueve, llamas, Soy, de, Quiero, No, entiendo, Puede, repetir, Estoy, aprendiendo, español.
+3. **Teaching phrases (5 additional)** — Bien, gracias. / dos tacos / Quiero agua, por favor. / No entiendo. / Estoy aprendiendo español.
+
+Separate isolated recordings for niño, zapato, tacos, estudiante, and agua are lower priority because those buttons already resolve to Javier clips that include the article. Audit checks manifest matches and does not certify every audio file or cover every Explorer data source. Confirm free allocation before starting new Javier synthesis. Keep the first batch separate from the automatic bulk queue until its cost and limits are verified.
