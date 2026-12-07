@@ -106,7 +106,7 @@ function variants(l){
   }
   const core=l.activities.slice(0,3);
   const deck=own?fresh:k===0?[fresh[0],core[1],fresh[1],core[2],fresh[2],core[0],fresh[3]]:[fresh[2],core[2],fresh[3],core[0],fresh[4],core[1],fresh[5]];
-  result.push(deck.slice(0,l.activities.length).map((a,i)=>({...a,id:id(l,k+1,i),explain:l.level==="A1"&&a.explain&&a.explain.includes(" = ")&&a.type!=="matching"?a.explain+"\n"+l.teaching:a.explain})));
+  result.push(deck.slice(0,l.activities.length).map((a,i)=>({...a,id:id(l,k+1,i),explain:["A1","A2","B1"].includes(l.level)&&a.explain&&a.explain.includes(" = ")&&a.type!=="matching"?a.explain+"\n"+l.teaching:a.explain})));
  }
  return result;
 }

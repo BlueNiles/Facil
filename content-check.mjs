@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 const window={};const ctx=vm.createContext({window});
-for(const f of ["knowledge.js","course-expansion.js","b1-curriculum.js","b2-curriculum.js","c1-c2-curriculum.js","curriculum.js","curriculum-29.js","quality.js","lesson-variants.js","adaptive.js","stories.js"])vm.runInContext(fs.readFileSync(new URL(f,import.meta.url),"utf8"),ctx,{filename:f});
+for(const f of ["knowledge.js","course-expansion.js","b1-curriculum.js","b2-curriculum.js","c1-c2-curriculum.js","curriculum.js","curriculum-29.js","quality.js","study-tools.js","lesson-variants.js","adaptive.js","stories.js"])vm.runInContext(fs.readFileSync(new URL(f,import.meta.url),"utf8"),ctx,{filename:f});
 const Q=window.FacilQuality,S=window.FacilStories,lessons=window.FacilCurriculum.course.flatMap(u=>u.lessons);
 const decks=window.FacilLessonVariants.buildDecks(lessons),ids=new Set();
 let checked=0,named=0;
@@ -45,3 +45,17 @@ for(const s of S.stories){
  visit(S.start(s.id,null));assert.equal(reached.size,Object.values(s.nodes).filter(n=>!n.choices.length).length);
 }
 console.log("PASS:",checked,"course exercises;",named,"named meaning questions balanced; all story branches reachable; conservative accent grading and Isaiah pronunciation rules verified.");
+
+// Every contextual prompt must correspond to a real lesson and preserve grading.
+for(const level of ["A2","B1"]){
+ const activities=lessons.filter(l=>l.level===level&&!l.assessment).flatMap(l=>l.activities);
+ const prompts=window.FacilStudy.intermediatePrompts[level];
+ for(const key of Object.keys(prompts)){
+  const a=activities.find(x=>x.prompt===key);
+  assert.ok(a,"Missing canonical prompt "+key);
+  const updated=window.FacilStudy.contextualize(a,level);
+  assert.notEqual(updated.prompt,a.prompt);
+  assert.deepEqual({...updated,prompt:a.prompt},{...a});
+ }
+ console.log("PASS: "+Object.keys(prompts).length+" "+level+" contextual prompts mapped to unchanged canonical grading.");
+}
