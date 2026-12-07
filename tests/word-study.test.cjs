@@ -14,3 +14,10 @@ assert.deepEqual(Q.acceptedAnswers({...a,type:'listening'}),a.answers);
 assert.deepEqual(Q.acceptedAnswers({...a,strict:true}),a.answers);
 assert.equal(Object.keys(S.contextPrompts).length,24);
 console.log('PASS: exact kitchen word/phrase meanings, separate audio, reviewed alternate translations, strict dictation and female group, targeted repair, 24 context prompts');
+
+assert.ok(b.notes.some(n=>n.includes('fixed expression')));
+assert.equal(b.chunks.some(c=>c.phrase==='a la derecha'),false);
+assert.ok(panel.includes('Why it works'));assert.ok(panel.includes('class="word-study-more word-study-words" >'));
+assert.equal((S.audioWords('a la izquierda a la derecha',e).match(/class="word-audio"/g)||[]).length,4);
+assert.ok(S.audio('taza',e).includes('<svg'));assert.ok(S.audio('taza',e).includes('aria-label="Hear taza"'));
+console.log('PASS: compact disclosure, contextual grammar, deduplicated pronunciation controls and accessible icon');

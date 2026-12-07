@@ -199,6 +199,8 @@ const server=http.createServer((req,res)=>{
      const q=page.locator('.imm-question');
      await q.locator('[data-action="imm-word"]').first().click();
      assert.equal(await q.locator('[data-action="imm-answer"]').isEnabled(),false);
+     if(ans==='Dos')assert.equal(await q.getByRole('button',{name:'Hear Dos',exact:true}).count(),1,'No redundant single-word audio');
+     if(ans==='a la izquierda'){assert.equal(await q.locator('.imm-option-words .word-audio-row').isVisible(),false);await q.locator('.imm-option-words summary').click();assert.equal(await q.locator('.imm-option-words .word-audio-row').isVisible(),true);await q.locator('.imm-option-words').getByRole('button',{name:'Hear derecha',exact:true}).click();assert.equal(await q.locator('[data-action="imm-answer"]').isEnabled(),false);}
      assert.equal(await q.locator('.feedback').count(),0);
      await q.locator('[data-action="imm-select"]').filter({hasText:new RegExp('^'+ans+'$','i')}).click();
      assert.equal(await q.locator('.feedback').count(),0);
@@ -206,6 +208,15 @@ const server=http.createServer((req,res)=>{
      if(ans==='a la izquierda'){
        assert.match(await q.locator('.feedback').innerText(),/The bottle is to the right of the cups/);
        assert.equal(await q.locator('.word-study-item').count(),9);
+       assert.equal(await q.locator('.word-study-grid').isVisible(),false,'Word rows should not crowd feedback by default');
+       assert.match(await q.locator('.word-study-why').innerText(),/fixed expression/);
+       assert.match(await q.locator('.word-study-why').innerText(),/feminine plural/);
+       assert.equal(await q.locator('.word-study-example p').isVisible(),false);
+       await q.locator('.word-study-example summary').click();
+       assert.match(await q.locator('.word-study-example p').innerText(),/left of the cups/);
+       await q.locator('.word-study-example summary').click();
+       await q.locator('.word-study-more').filter({hasText:'Useful expressions'}).locator('summary').click();
+       await q.locator('.word-study-words summary').click();
        assert.match(await q.locator('.word-study-chunks').innerText(),/a la derecha de/);
        await q.locator('.word-study-grid').getByRole('button',{name:'Hear botella',exact:true}).click();
        assert.equal(await q.locator('.feedback').count(),1);
@@ -219,7 +230,10 @@ const server=http.createServer((req,res)=>{
    for(const w of ['Hay','dos','tazas','en','la','mesa'])await bank.getByRole('button',{name:w,exact:true}).click();
    await page.getByRole('button',{name:'Check sentence',exact:true}).click();
    assert.match(await page.locator('.imm-build-target').innerText(),/Hay\s+dos\s+tazas\s+en\s+la\s+mesa/);
-   assert.match(await page.locator('.word-study').filter({hasText:'There are two cups on the table.'}).innerText(),/there is \/ there are/);
+   const sentenceStudy=page.locator('.word-study').filter({hasText:'There are two cups on the table.'});
+   assert.match(await sentenceStudy.innerText(),/does not change for plural nouns/);
+   await sentenceStudy.locator('.word-study-words summary').click();
+   assert.match(await sentenceStudy.innerText(),/there is \/ there are/);
    await page.getByRole('button',{name:'Show example',exact:true}).click();
    await page.getByText('There is bread and there are two cups on the table.',{exact:true}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Visual word-study horizontal overflow');
