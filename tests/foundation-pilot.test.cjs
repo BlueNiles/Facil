@@ -352,9 +352,53 @@ const server=http.createServer((req,res)=>{
    await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
    await page.locator('#facil-lesson-audio').getByRole('button',{name:'Use device voice',exact:true}).waitFor();
 
+   await page.getByRole('searchbox').fill('mexico');
+   await page.getByRole('button',{name:'Search',exact:true}).click();
+   assert.match(await page.locator('#explorer-status').innerText(),/course matches/);
+   await page.getByRole('searchbox').fill('unfindable English phrase zzzz');
+   await page.getByRole('button',{name:'Search',exact:true}).click();
+   await page.getByText('No match in the course library.',{exact:false}).waitFor();
+   assert.equal(await page.getByRole('heading',{name:'Spanish sentence breakdown'}).count(),0);
+   await page.getByRole('searchbox').fill('traer');
+   await page.getByRole('button',{name:'Search',exact:true}).click();
+   await page.getByText('Conjugations',{exact:true}).last().click();
+   await page.getByText('he traído',{exact:true}).waitFor();
+   const pages=['dashboard','course','practice','display','explorer','progress','tutor','immersion','simulator','audio-lab','patterns','stories','coach','notebook','visual','achievements','workshops','sentences','vocabulary','review','library','conversation','roleplays','listening','writing','grammar','analysis','speaking','placement','pathway','foundations','conjugations'];
+   await page.evaluate(()=>window.Facil.navigate('display'));
+   await page.locator('[data-key="theme"][data-value="dark"]').click();
+   assert.equal(await page.locator('html').getAttribute('data-facil-theme'),'dark');
+   for(const target of pages){
+     await page.evaluate(p=>window.Facil.navigate(p),target);
+     assert.ok(await page.locator('#app h1').count(),target+' has no heading');
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),target+' horizontal overflow');
+   }
+   await page.evaluate(()=>window.Facil.navigate('display'));
+   await page.locator('[data-key="theme"][data-value="light"]').click();
+   assert.equal(await page.locator('html').getAttribute('data-facil-theme'),'light');
+   // Tablet viewport navigation, including keyboard focus.
+   if(mobile){await page.setViewportSize({width:768,height:1024});await page.evaluate(()=>window.Facil.navigate('practice'));await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+   assert.deepEqual(errors,[]);
+   console.log('PASS: Explorer search, complete conjugation tenses, dark/light preferences and '+pages.length+' major page render checks');
    console.log('PASS: Explorer reverse lookup, favorites across reload, spaced review, and Mexican Spanish verb forms');
    console.log('PASS:',mobile?'mobile: supported path, correction & retry':'desktop: challenge, typed recall, resume and recorded-audio request');
    await ctx.close();
   }
+  const offline=await browser.newContext({serviceWorkers:'allow'});
+  const offlinePage=await offline.newPage();
+  await offlinePage.goto(base);
+  await offlinePage.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:30000});
+  const build=await offlinePage.locator('meta[name="facil-build"]').getAttribute('content');
+  assert.ok(build);
+  const bundled=await offlinePage.evaluate(()=>Object.values(window.FacilJavierLibrary)[0]);
+  const url=base+'audio/'+bundled;
+  const online=await offlinePage.evaluate(async url=>{const r=await fetch(url);return [r.status,(await r.arrayBuffer()).byteLength]},url);
+  assert.equal(online[0],200);assert.ok(online[1]>128);
+  await offline.setOffline(true);
+  const cached=await offlinePage.evaluate(async url=>{const r=await fetch(url,{headers:{Range:'bytes=0-127'}});return [r.status,(await r.arrayBuffer()).byteLength]},url);
+  assert.deepEqual(cached,[206,128]);
+  await offlinePage.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await offlinePage.locator('meta[name="facil-build"]').getAttribute('content'),build);
+  await offline.close();
+  console.log('PASS: actual service worker installs, serves byte-range audio offline and reloads the app without network');
  }finally{await browser.close();server.close();}
 })().catch(err=>{console.error(err);server.close();process.exitCode=1;});

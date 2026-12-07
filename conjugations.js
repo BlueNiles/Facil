@@ -19,7 +19,7 @@ const rows=[
 ["dar","to give","doy das da damos dan","di diste dio dimos dieron",null,"dé des dé demos den"],
 ["ver","to see","veo ves ve vemos ven","vi viste vio vimos vieron",null,"vea veas vea veamos vean","visto","veía veías veía veíamos veían"],
 ["poner","to put","pongo pones pone ponemos ponen","puse pusiste puso pusimos pusieron","pondr","ponga pongas ponga pongamos pongan","puesto"],
-["traer","to bring","traigo traes trae traemos traen","traje trajiste trajo trajimos trajeron",null,"traiga traigas traiga traigamos traigan"],
+["traer","to bring","traigo traes trae traemos traen","traje trajiste trajo trajimos trajeron",null,"traiga traigas traiga traigamos traigan","traído"],
 ["dormir","to sleep","duermo duermes duerme dormimos duermen","dormí dormiste durmió dormimos durmieron",null,"duerma duermas duerma durmamos duerman"],
 ["pedir","to ask for","pido pides pide pedimos piden","pedí pediste pidió pedimos pidieron",null,"pida pidas pida pidamos pidan"],
 ["sentir","to feel","siento sientes siente sentimos sienten","sentí sentiste sintió sentimos sintieron",null,"sienta sientas sienta sintamos sientan"],

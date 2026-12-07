@@ -1,7 +1,7 @@
 import { courseStorage, publicCourseAudio, scheduleCourseAudio } from "./course-audio.mjs";
 // Private-beta tutor gateway. Deploy separately from GitHub Pages.
 // Cloudflare Workers AI binding; never publish the private access token.
-const LEVELS=new Set(["A1","A2","B1","B2","C1","C2"]);
+const LEVELS=new Set(["Pre-A1","A1","A2","B1","B2","C1","C2"]);
 const TASKS=new Set(["grammar","correction","conversation","exercise"]);
 const SPEAKERS=new Set(["javier"]);
 const RELEASE="1.1";
@@ -41,6 +41,7 @@ export class DailyQuota {
   if(new URL(request.url).pathname.startsWith("/course/"))return courseStorage(request,this.state,this.env);
   if(request.method!=="POST")return new Response(null,{status:405});
   const quotaURL=new URL(request.url),voice=quotaURL.pathname==="/reserve-voice";
+  if(!voice&&quotaURL.pathname!=="/reserve")return new Response(null,{status:404});
   const chars=voice?Number(quotaURL.searchParams.get("chars")):0;
   if(voice&&(!Number.isInteger(chars)||chars<1||chars>600))return new Response(null,{status:400});
   const charLimit=Math.min(1500,Math.max(600,Number.parseInt(this.env.VOICE_CHARACTER_LIMIT,10)||1200));
