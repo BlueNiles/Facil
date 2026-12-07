@@ -334,6 +334,7 @@ const maxSharedBytes=2*1024*1024,maxSharedClips=200;
 // paired quotation marks, spaces and equivalent comma/semicolon spacing.
 const audioKey=phrase=>String(phrase).normalize("NFC").trim().toLocaleLowerCase("es-MX")
  .replace(/[“”„«»]/g,'"').replace(/[‘’]/g,"'").replace(/^["']+|["']+$/g,"").trim()
+ .replace(/^¿(?=[\s\S]*\?$)|^¡(?=[\s\S]*!$)/u,"").trim()
  .replace(/\s+/g," ").replace(/\s+([,;:.?!])/g,"$1").replace(/([,;:])(?=\p{L})/gu,"$1 ").replace(/\.$/,"");
 const wordKey=phrase=>audioKey(phrase).replace(/^[¿¡]+|[¿¡?!,;:.]+$/g,"").trim();
 const validFile=file=>typeof file==="string"&&/^[a-f0-9]{64}\.mp3$/.test(file);
@@ -402,11 +403,19 @@ function loadShared(force=false){
  }).catch(()=>{remoteLoaded=false;return false;}).finally(()=>{remoteRequest=null;if(timeout!==undefined)window.clearTimeout?.(timeout);});
  return remoteRequest;
 }
-async function publicClip(file,allowNetwork){
- if(!validFile(file)||!window.caches||!window.URL?.createObjectURL)return null;
+const clipRequests=new Map();
+function publicClip(file,allowNetwork){
+ if(!allowNetwork)return readPublicClip(file,false);
+ if(!clipRequests.has(file)){
+  clipRequests.set(file,readPublicClip(file,true).finally(()=>clipRequests.delete(file)));
+ }
+ return clipRequests.get(file);
+}
+async function readPublicClip(file,allowNetwork){
+ if(!validFile(file)||!window.URL?.createObjectURL)return null;
  const url=sharedCourseRoot+file;
  let cache;
- try{cache=await window.caches.open(sharedCache);const hit=await cache.match(url);if(hit){const blob=await hit.blob();if(blob.size>0&&blob.size<=maxSharedBytes&&blob.type.startsWith("audio/"))return blob;await cache.delete(url);}}catch{}
+ try{cache=await window.caches?.open(sharedCache);const hit=await cache?.match(url);if(hit){const blob=await hit.blob();if(blob.size>0&&blob.size<=maxSharedBytes&&blob.type.startsWith("audio/"))return blob;await cache.delete(url);}}catch{}
  if(!allowNetwork)return null;
  const ctrl=new AbortController(),timer=window.setTimeout?.(()=>ctrl.abort(),10000);
  try{

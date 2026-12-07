@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="2210-expressive-javier";
+const VERSION="300-audio";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,7 +22,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=2210-expressive-javier",
+ "experience.js?v=300-audio",
  "quality.js?v=2210-expressive-javier",
  "study-tools.js?v=2210-expressive-javier",
  "lesson-variants.js?v=2210-expressive-javier",

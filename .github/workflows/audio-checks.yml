@@ -10,22 +10,32 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Select checkout ref
-        id: source
+      - name: Check out the event commit
+        env:
+          CHECKOUT_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if [[ "$GITHUB_SHA" =~ ^[[:xdigit:]]{40}$ ]]; then
-            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=$GITHUB_REF" >> "$GITHUB_OUTPUT"
-            echo "::notice::Event commit identifier is not a 40-character Git object ID. Fetching $GITHUB_REF."
-          fi
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.source.outputs.ref }}
-          persist-credentials: false
-      - name: Record tested Git commit
-        run: git log -1 --format='%H %s'
+          set -euo pipefail
+          case "$GITHUB_SHA" in
+            (*[!0-9a-f]*|'') echo "Invalid event object ID" >&2; exit 1 ;;
+          esac
+          case "${#GITHUB_SHA}" in
+            40) object_format=sha1 ;;
+            64) object_format=sha256 ;;
+            *) echo "Unsupported event object ID length" >&2; exit 1 ;;
+          esac
+
+          git init --object-format="$object_format" .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          authorization="$(printf 'x-access-token:%s' "$CHECKOUT_TOKEN" | base64 -w0)"
+          echo "::add-mask::$authorization"
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $authorization" \
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git log -1 --format='%H %s'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
