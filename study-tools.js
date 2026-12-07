@@ -47,19 +47,52 @@ function lookup(w){
  const bank=window.FacilVocabulary||[];const row=bank.find(x=>norm(x[0]).replace(/^(el|la|los|las) /,"")===k);
  return row?row[1]+" (dictionary meaning)":"Meaning depends on context; no reviewed gloss yet.";
 }
+// Curated sentence-level explanations: explain the pattern, not merely the translation.
+const sentenceNotes={
+ "la botella está a la derecha de las tazas":["Use estar for the bottle's location. Está is singular because la botella is one object.","A la derecha de is a fixed expression. Keep de before the reference object; las tazas is feminine plural.","La botella está a la izquierda de las tazas. — The bottle is to the left of the cups."],
+ "hay dos tazas en la mesa":["Hay introduces something that exists; it means both ‘there is’ and ‘there are’. It does not change for plural nouns.","Dos tazas is the quantity + noun. En la mesa gives the location, and en means ‘on’ here.","Hay una taza en la mesa. — There is one cup on the table."],
+ "hay dos tazas":["Hay introduces a quantity or thing that exists. Use the same verb for one cup or several cups.","Dos is ‘two’; tazas is the plural of taza.","Hay una taza. — There is one cup."],
+ "el pan está a la izquierda":["Use está to describe where the singular noun el pan is located.","A la izquierda means ‘on the left’. Add de when naming another object as a reference.","El pan está a la izquierda de la botella. — The bread is to the left of the bottle."],
+ "describe la mesa con una frase nueva":["Describe is the informal command addressed to tú (you). It asks you to describe, not translate.","Con una frase nueva means ‘with a new sentence’. Nueva agrees with the feminine singular noun frase."],
+ "hay pan y dos tazas en la mesa":["Hay introduces both the bread and the cups. The verb is unchanged even when several things are present.","Y joins the two things; en la mesa tells us where they are.","Hay agua y tres vasos en la mesa. — There is water and there are three glasses on the table."],
+ "ellas están en casa":["Ellas identifies an all-female group. Están is the plural form of estar, used for their location.","En casa is the natural way to say ‘at home’. Do not add es after están; one conjugated verb is enough.","Ella está en casa. — She is at home. / Ellas están en casa. — They are at home."],
+ "me llamo ana":["Me llamo is how you introduce your name. Literally it means ‘I call myself’; me and llamo belong together.","Me llamo María. — My name is María."],
+ "la manzana es roja":["Es is from ser and describes the apple's color. Roja agrees with the feminine noun manzana.","El plátano es amarillo. — The banana is yellow."],
+ "el perro está junto a la pelota":["Está locates the dog. Junto a means ‘next to’ and introduces the reference object.","El perro está junto al árbol. — The dog is next to the tree. Al combines a + el."],
+ "cuántas tazas hay":["Cuántas agrees with the feminine plural noun tazas. Hay asks how many exist, without changing for singular or plural."]
+};
+const moreTranslations={
+ "cuántas tazas hay":"How many cups are there?",
+ "dónde está el pan":"Where is the bread?",
+ "completa la botella está de las tazas":"Complete: The bottle is ___ of the cups.",
+ "me llamo ana":"My name is Ana.",
+ "me llamo maría":"My name is María.",
+ "buenos días":"Good morning.", "mucho gusto":"Nice to meet you.", "hasta luego":"See you later.",
+ "me da dos tacos por favor":"Two tacos, please.", "sí con todo por favor":"Yes, with everything, please.", "nada más gracias":"Nothing else, thank you."
+};
 function breakdown(text){
  const tokens=words(text).slice(0,100),lower=tokens.map(norm).join(" ");
- return {translation:translations[lower]||"",tokens:tokens.map(word=>({word,meaning:lookup(word)})),chunks:chunks.filter(([p])=>(" "+lower+" ").includes(" "+p+" ")).map(([phrase,meaning,note])=>({phrase,meaning,note}))};
+ const found=chunks.filter(([p])=>(" "+lower+" ").includes(" "+p+" "));
+ // Do not explain a shorter expression again when its full expression already appears.
+ const selected=found.filter(([p])=>!found.some(([q])=>q!==p&&(" "+q+" ").includes(" "+p+" ")));
+ return {translation:translations[lower]||moreTranslations[lower]||"",tokens:tokens.map(word=>({word,meaning:lookup(word)})),chunks:selected.map(([phrase,meaning,note])=>({phrase,meaning,note})),notes:sentenceNotes[lower]||[]};
 }
 function audio(word,e,action="study-word"){
- return `<button type="button" class="word-audio" data-action="${action}" data-text="${e(word)}" aria-label="Hear ${e(word)}" title="Hear ${e(word)}">🔊</button>`;
+ return `<button type="button" class="word-audio" data-action="${action}" data-text="${e(word)}" aria-label="Hear ${e(word)}" title="Hear ${e(word)}"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></button>`;
 }
-function panel(text,e,{action="study-word",label="Word-by-word breakdown",open=false,fullAudio=true,assisted=false}={}){
+function panel(text,e,{action="study-word",label="Understand the Spanish",open=false,fullAudio=true,assisted=false,showWords=false}={}){
  const b=breakdown(text);if(!b.tokens.length)return "";
- return `<details class="word-study" ${assisted?'data-study-assisted="true"':""} ${open?"open":""}><summary>${e(label)}</summary><p class="word-study-sentence" lang="es-MX">${e(text)}</p>${b.translation?`<p class="word-study-translation">${e(b.translation)}</p>`:""}${fullAudio?audio(text,e,action)+" <small>Hear whole sentence</small>":""}${b.chunks.length?`<div class="word-study-chunks">${b.chunks.map(c=>`<div><strong lang="es-MX">${e(c.phrase)}</strong> ${audio(c.phrase,e,action)}<span>${e(c.meaning)}</span><small>${e(c.note)}</small></div>`).join("")}</div>`:""}<div class="word-study-grid">${b.tokens.map(({word,meaning})=>`<div class="word-study-item"><strong lang="es-MX">${e(word)}</strong>${audio(word,e,action)}<span>${e(meaning)}</span></div>`).join("")}</div><small>Word meanings can change with the sentence. Speaker buttons play audio separately from answer selection. Javier recordings are preferred; device voice may be used when a recording is unavailable.</small></details>`;
+ const hasUnknown=b.tokens.some(t=>t.meaning.includes("no reviewed gloss"));
+ const notes=b.notes, key=b.chunks[0], example=notes.length>1&&notes.at(-1).includes(" — ")?notes.at(-1):null;
+ const reasons=example?notes.slice(0,-1):notes;
+ return `<details class="word-study" ${assisted?'data-study-assisted="true"':""} ${open?"open":""}><summary>${e(label)}</summary><div class="word-study-body"><div class="word-study-model"><div><p class="word-study-sentence" lang="es-MX">${e(text)}</p>${b.translation?`<p class="word-study-translation">${e(b.translation)}</p>`:""}</div>${fullAudio?audio(text,e,action):""}</div>
+ ${reasons.length?`<div class="word-study-why"><h4>Why it works</h4><ul>${reasons.map(t=>`<li>${e(t)}</li>`).join("")}</ul>${example?`<details class="word-study-example"><summary>See a similar example</summary><p>${e(example)}</p></details>`:""}</div>`:key?`<p class="word-study-quick"><strong>${e(key.phrase)}</strong> · ${e(key.meaning)}. ${e(key.note)}</p>`:""}
+ ${b.chunks.length?`<details class="word-study-more"><summary>Useful expressions (${b.chunks.length})</summary><div class="word-study-chunks">${b.chunks.map(c=>`<div><div><strong lang="es-MX">${e(c.phrase)}</strong><span>${e(c.meaning)}</span><small>${e(c.note)}</small></div>${audio(c.phrase,e,action)}</div>`).join("")}</div></details>`:""}
+ <details class="word-study-more word-study-words" ${showWords?"open":""}><summary>Word by word <span class="word-study-count">${b.tokens.length}</span></summary><div class="word-study-grid">${b.tokens.map(({word,meaning})=>`<div class="word-study-item"><div><strong lang="es-MX">${e(word)}</strong><span>${e(meaning.includes("no reviewed gloss")?"Not yet reviewed":meaning)}</span></div>${audio(word,e,action)}</div>`).join("")}</div>${hasUnknown?"<small>Unreviewed words are marked rather than guessed.</small>":""}<small class="word-study-foot">Tap a speaker to hear a word without selecting an answer. Javier when available; otherwise device voice.</small></details></div></details>`;
 }
 function audioWords(text,e,action="study-word"){
- return `<div class="word-audio-row" aria-label="Listen to individual words">${words(text).map(w=>`<span class="word-audio-chip"><span lang="es-MX">${e(w)}</span>${audio(w,e,action)}</span>`).join("")}</div>`;
+ const unique=[...new Map(words(text).map(w=>[norm(w),w])).values()];
+ return `<div class="word-audio-row" aria-label="Listen to individual words">${unique.map(w=>`<span class="word-audio-chip"><span lang="es-MX">${e(w)}</span>${audio(w,e,action)}</span>`).join("")}</div>`;
 }
 const contextPrompts={
  "Someone says ‘Buenos días.’ What does it mean?":"It's 8 a.m. A shopkeeper greets you with ‘Buenos días.’ What did they say?",
