@@ -87,7 +87,7 @@ const server=http.createServer((req,res)=>{
     await page.getByRole('button',{name:'Me llamo Abel.',exact:true}).click();await click('path-pilot-next');
    }
    await page.getByRole('heading',{name:'¡Excelente!'}).waitFor();
-   assert.equal(await page.locator('.pilot-result strong').textContent(),mobile?'4/6':'6/6');
+   assert.equal(await page.locator('.pilot-result strong').first().textContent(),mobile?'4/6':'6/6');
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway.foundationDone),1);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway.pilot),undefined);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow');
