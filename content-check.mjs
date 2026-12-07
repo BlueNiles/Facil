@@ -85,3 +85,22 @@ for(const s of S.stories){
  visit(S.start(s.id,null));assert.equal(reached.size,Object.values(s.nodes).filter(n=>!n.choices.length).length);
 }
 console.log("PASS:",checked,"course exercises;",named,"named meaning questions balanced; all story branches reachable; conservative accent grading and Isaiah pronunciation rules verified.");
+
+vm.runInContext(fs.readFileSync(new URL("immersion-data.js",import.meta.url),"utf8"),ctx,{filename:"immersion-data.js"});
+const immersion=window.FacilImmersionData;
+const immersionIds=new Set();
+for(const item of [...immersion.passages,...immersion.scenes]){
+ assert.ok(!immersionIds.has(item.id),"Duplicate immersion ID "+item.id);immersionIds.add(item.id);
+ assert.ok(item.questions.length>0);
+ for(const q of item.questions){
+  assert.ok(q.options.includes(q.answer),"Missing immersion answer "+item.id);
+  assert.equal(new Set(q.options).size,q.options.length,"Duplicate immersion option "+item.id);
+ }
+ if(item.lines)assert.equal(item.lines.length,item.translations.length,"Translation alignment "+item.id);
+ if(item.readingOnly){
+  assert.ok(item.lines.join(" ").split(/\s+/).length>=150);
+  assert.ok(item.questions.length>=4&&item.task&&item.model);
+  assert.ok(!Object.hasOwn(item,"dictation"),"Unrecorded reading must not offer dictation");
+ }
+}
+console.log("PASS:",immersionIds.size,"immersion activities; extended reading structure checked");
