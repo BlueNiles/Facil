@@ -418,3 +418,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .reading-passage .tap-phrase-text{font-size:1.12rem;font-weight:550}
 .chat-bubble .tap-phrase-text{font-size:1.08rem}
 @media(max-width:430px){.tap-phrase-line{gap:2px}.phrase-word{min-height:40px}.tap-phrase-line>.word-audio{width:44px}}
+
+/* Speaking Javier: use full original figure in selected teaching/listening prompts. */
+.teacher-phrase-row{display:flex;align-items:center;gap:12px}
+.teacher-phrase-row>.facil-teacher,.teacher-question-avatar>.facil-teacher{flex:0 0 auto;width:clamp(84px,16vw,140px);margin:0;aspect-ratio:1199/1312;overflow:visible}
+.teacher-phrase-row>.pilot-phrase{min-width:0;flex:1}
+.teacher-question-avatar{display:flex;justify-content:center;flex:0 0 auto}
+.teacher-question .facil-teacher>img{animation:none}
+.teacher-question .facil-teacher.teacher-speaking.teacher-canvas-ready>img,.facil-teacher.teacher-speaking.teacher-canvas-ready>img{visibility:hidden;animation:none!important}
+.teacher-question .facil-teacher>.teacher-motion-canvas{aspect-ratio:1199/1312;transform-origin:50% 93%;height:auto;animation:none!important}
+@media(max-width:420px){.teacher-phrase-row{gap:8px}.teacher-phrase-row>.facil-teacher,.teacher-question-avatar>.facil-teacher{width:90px}}
+@media(prefers-reduced-motion:reduce){.facil-teacher.teacher-canvas-ready>img{visibility:visible!important}}

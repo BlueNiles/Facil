@@ -40,6 +40,15 @@ for(let i=0;i<P.units.length;i++){
 }
 console.log('PASS: all six foundation lesson datasets, adaptive branches, distinct contextual reviews, checkpoint validity');
 
+// A deterministic audio clip with alternating speech-energy and silence.
+function speechFixture(){
+ const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);
+ b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);
+ b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);
+ b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(count*2,40);
+ for(let i=0;i<count;i++)b.writeInt16LE(Math.floor(i/(rate*.4))%2?Math.round(Math.sin(i*2*Math.PI*220/rate)*8000):0,44+i*2);
+ return b;
+}
 const server=http.createServer((req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\/Facil\//,'')||'index.html';
  const file=path.join(root,name);
@@ -60,6 +69,7 @@ const server=http.createServer((req,res)=>{
    const wordClip='c'.repeat(64)+'.mp3',remoteBase='https://facil-tutor.tygaman.workers.dev/course-audio/';
    await ctx.route('**/*',route=>{
     const url=route.request().url();
+    if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip}},headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+wordClip)return route.fulfill({status:200,body:Buffer.from('ID3'),contentType:'audio/mpeg',headers:{'Access-Control-Allow-Origin':'*'}});
     return url.startsWith(base)?route.continue():route.abort();
@@ -79,7 +89,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.pilot-phrase .phrase-word').count(),2);
 
    await click('path-pilot-audio');
-   await page.waitForTimeout(250);
+   await page.locator('.teacher-question .teacher-canvas-ready canvas').waitFor({timeout:8000});
+   const firstFrame=await page.locator('.teacher-question canvas').evaluate(c=>c.toDataURL());
+   await page.waitForFunction(before=>document.querySelector('.teacher-question canvas')?.toDataURL()!==before,firstFrame,{timeout:4000});
+   await page.locator('[data-action="exp-voice-stop"]').click();
+   await page.waitForFunction(()=>!document.querySelector('.teacher-question canvas'));
+   assert.equal(await page.locator('.pilot-choice').count(),0,'Animation must not advance instruction');
    assert.ok(audio.some(u=>u.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3')),'Javier recording not requested');
    await click('path-pilot-practice');
    await page.getByRole('button',{name:mobile?'Hasta luego.':'Buenos días.',exact:true}).click();
@@ -202,6 +217,9 @@ const server=http.createServer((req,res)=>{
    assert.deepEqual(errors,[]);
    const repair=page.locator('details').filter({has:page.getByText('Practice this mistake',{exact:true})});
    await repair.locator('summary').click();
+   assert.match(await repair.innerText(),/biblioteca/);
+   const concept=await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).concepts['estar-plural']);
+   assert.equal(concept.round,1);assert.equal(concept.streak,0);
    await repair.getByRole('button',{name:'es',exact:true}).click();
    await repair.getByText('Try again.',{exact:false}).waitFor();
    await repair.getByRole('button',{name:'están',exact:true}).click();

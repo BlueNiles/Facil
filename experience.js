@@ -42,7 +42,7 @@ const cards=[
 // Embedded for one-file deployment; the canvas uses modest, local image-space deformation.
 const teacherMedia="javier-mascot.png?v=220";
 // Animation observes playback; it never routes or changes the audible signal.
-let teacherSpeaking=false, teacherVoice=null;
+let teacherSpeaking=false, teacherVoice=null, teacherFrame=0, teacherTarget=null, teacherMotion=null, lastTeacherFrame=0;
 const reducedMotion=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
 const clock=()=>window.performance?.now?.()??Date.now();
 function teacher(mood="welcome",small=false){
@@ -50,14 +50,68 @@ function teacher(mood="welcome",small=false){
  return `<div class="facil-teacher ${small?"teacher-small":""} teacher-mood-${m}" data-teacher-mood="${m}" aria-hidden="true"><img width="1199" height="1312" alt="" decoding="async" src="${teacherMedia}"></div>`;
 }
 function activeTeacher(){
- return document.querySelector("#facil-lesson-audio:not([hidden]) .facil-teacher")||
+ return document.querySelector(".teacher-question .facil-teacher")||
+  document.querySelector("#facil-lesson-audio:not([hidden]) .facil-teacher")||
   document.querySelector(".tutor-intro .facil-teacher")||
   document.querySelector(".facil-teacher");
+}
+// Warp only the mouth and lower jaw of the original artwork. The rest of the
+// face is unchanged. A feathered patch prevents seams around the cheeks.
+function mouthPosition(y,energy){
+ const top=390, lip=404, lower=439, bottom=463;
+ const open=lip+(lower-lip)*(.12+.98*Math.max(0,Math.min(1,energy)));
+ return y<=lip?y:y<=lower?lip+(y-lip)*(open-lip)/(lower-lip):open+(y-lower)*(bottom-open)/(bottom-lower);
+}
+function resetTeacherMotion(){
+ if(teacherFrame)window.cancelAnimationFrame?.(teacherFrame);
+ teacherFrame=0;
+ if(teacherTarget){teacherTarget.classList.remove("teacher-canvas-ready");teacherMotion?.canvas.remove();}
+ teacherTarget=null;teacherMotion=null;lastTeacherFrame=0;
+}
+function animateTeacher(now){
+ teacherFrame=0;
+ if(!teacherSpeaking||reducedMotion()){resetTeacherMotion();return;}
+ const target=activeTeacher();
+ if(target!==teacherTarget){resetTeacherMotion();teacherTarget=target;}
+ const img=target?.querySelector("img");
+ if(img?.complete&&img.naturalWidth===1199&&img.naturalHeight===1312){
+  try{
+   if(!teacherMotion){
+    const canvas=document.createElement("canvas"),patch=document.createElement("canvas");
+    canvas.className="teacher-motion-canvas";canvas.setAttribute("aria-hidden","true");
+    canvas.width=420;canvas.height=Math.round(420*1312/1199);patch.width=146;patch.height=73;
+    const ctx=canvas.getContext("2d"),pc=patch.getContext("2d");
+    if(!ctx||!pc)throw Error("Canvas unavailable");
+    teacherMotion={canvas,ctx,patch,pc,energy:0};
+    target.append(canvas);
+   }
+   if(now-lastTeacherFrame>=32||!lastTeacherFrame){
+    const m=teacherMotion,{canvas,ctx,patch,pc}=m;
+    const energy=speechEnergy(now);
+    m.energy+=(energy-m.energy)*.68;
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    pc.clearRect(0,0,146,73);
+    for(let y=390;y<463;y+=2){
+     const end=Math.min(463,y+2),dy=mouthPosition(y,m.energy)-390,dh=mouthPosition(end,m.energy)-390-dy;
+     pc.drawImage(img,540,y,146,end-y,0,dy,146,dh+.3);
+    }
+    pc.globalCompositeOperation="destination-in";
+    let g=pc.createLinearGradient(0,0,146,0);g.addColorStop(0,"transparent");g.addColorStop(.13,"black");g.addColorStop(.87,"black");g.addColorStop(1,"transparent");pc.fillStyle=g;pc.fillRect(0,0,146,73);
+    g=pc.createLinearGradient(0,0,0,73);g.addColorStop(0,"transparent");g.addColorStop(.12,"black");g.addColorStop(.86,"black");g.addColorStop(1,"transparent");pc.fillStyle=g;pc.fillRect(0,0,146,73);pc.globalCompositeOperation="source-over";
+    const scale=canvas.width/1199;ctx.drawImage(patch,540*scale,390*scale,146*scale,73*scale);
+    canvas.style.transform=target.closest(".teacher-question")?`translateY(${-m.energy*1.4}%) rotate(${Math.sin(now/410)*.8*m.energy}deg)`:"";
+    target.classList.add("teacher-canvas-ready");lastTeacherFrame=now;
+   }
+  }catch{resetTeacherMotion();return;} // Static artwork and audio remain usable.
+ }
+ teacherFrame=window.requestAnimationFrame(animateTeacher);
 }
 function setSpeaking(on){
  teacherSpeaking=!!on;
  const active=teacherSpeaking?activeTeacher():null;
  for(const el of document.querySelectorAll(".facil-teacher"))el.classList.toggle("teacher-speaking",el===active);
+ if(!teacherSpeaking||reducedMotion()){resetTeacherMotion();return;}
+ if(!teacherFrame&&window.requestAnimationFrame)teacherFrame=window.requestAnimationFrame(animateTeacher);
 }
 // 40 ms RMS frames, normalized against the recording's own loudness.
 // Only public recordings or already-returned audio bytes are decoded.

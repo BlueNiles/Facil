@@ -67,3 +67,15 @@ assert.equal(M(local,remote,'zapatos',{wordStudy:true}),null,'plural must not us
 assert.equal(M(local,remote,'El zapato está aquí',{wordStudy:true}),null,'no unrelated sentence substitute');
 assert.equal(M({}, {zapato:'malicious.mp3'},'zapato',{wordStudy:true}),null);
 console.log('PASS: shared Javier resolution prioritizes an exact clip, finds noun-with-article vocabulary, handles display punctuation, preserves accents and conjugation, and keeps listening assessments strict.');
+
+const transfer=S.repair('estan es in casa',f.answers,f);
+assert.equal(transfer.concept,'estar-plural');assert.match(transfer.prompt,/biblioteca/);
+assert.notEqual(S.conceptQuestion(transfer.concept,1).prompt,transfer.prompt);
+assert.match(S.conceptQuestion(transfer.concept,1).prompt,/llaves/);
+assert.equal(S.conceptQuestion('unknown'),null);
+const make=(answer,value)=>S.repair(value,[answer],{type:'translation',prompt:'Translate into Spanish:',answers:[answer]});
+assert.equal(make('El libro está en la mesa.','El libro es en la mesa.').concept,'estar-singular');
+assert.equal(make('Vivo en México.','Vivo in México.').concept,'location-en');
+assert.equal(make('La taza.','El taza.').concept,'article-feminine');
+assert.deepEqual(Object.keys(S.cleanConcepts({'estar-plural':{round:1,streak:0,due:'2026-12-08'},bad:{round:1,streak:0,due:'2026-12-08'}})),['estar-plural']);
+console.log('PASS: fresh transfer prompts, conservative concept selection and valid spaced review state');
