@@ -98,8 +98,47 @@ def run_browser(browser, origin, viewport):
     page.locator('[data-action="imm-model"]').click()
     expect(page.locator(".immersion-page")).to_contain_text(passage["model"])
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Horizontal overflow in reading result"
+    # Simulated audio tests exercise the actual UI without calling Javier or paid APIs.
+    page.evaluate("""() => {
+      FacilExperience.resolveRecording = async () => ({url: '/mock-audio.mp3'});
+      window.Audio = class {
+        play() { setTimeout(() => this.onended?.(), 10); return Promise.resolve(); }
+        pause() {}
+        removeAttribute() {}
+      };
+    }""")
+    page.locator('[data-action="imm-catalog"]').click()
+    page.locator('[data-action="imm-level"][data-value="A1"]').click()
+    page.locator('[data-action="imm-start"][data-id="listen-mensaje"][data-value="listen"]').click()
+    expect(page.locator('#imm-ready')).to_be_disabled()
+    expect(page.locator('[data-action="imm-answer"]')).to_have_count(0)
+    expect(page.locator('.imm-transcript')).to_have_count(0)
+    page.locator('[data-action="imm-play"]').click()
+    expect(page.locator('#imm-ready')).to_be_enabled()
+    page.locator('#imm-ready').click()
+    def answer_listening(item_id):
+        item=page.evaluate("(id) => FacilImmersionData.passages.find(p=>p.id===id)",item_id)
+        for q in item["questions"]:
+            buttons=page.locator('[data-action="imm-answer"]')
+            index=next(i for i in range(buttons.count()) if buttons.nth(i).get_attribute("data-value")==q["answer"])
+            buttons.nth(index).click()
+            page.locator('[data-action="imm-next"]').click()
+        expect(page.locator(".immersion-page")).to_contain_text(f'{len(item["questions"])}/{len(item["questions"])}')
+        expect(page.locator('[data-action="imm-dict-play"]')).to_have_count(0)
+    answer_listening("listen-mensaje")
+    assert page.evaluate("Facil.progress.immersion['listen-mensaje:listen'].best")==3
+    page.locator('[data-action="imm-catalog"]').click()
+    page.locator('[data-action="imm-level"][data-value="Pre-A1"]').click()
+    page.locator('[data-action="imm-start"][data-id="listen-presentacion"][data-value="listen"]').click()
+    page.locator('[data-action="imm-help"]').click()
+    page.locator('[data-action="imm-translation"]').click()
+    expect(page.locator('#imm-ready')).to_be_enabled()
+    page.locator('#imm-ready').click()
+    answer_listening("listen-presentacion")
+    assert page.evaluate("Facil.progress.immersion['listen-presentacion:listen-supported'].best")==2
+    assert page.evaluate("!Facil.progress.immersion['listen-presentacion:listen']")
     assert not errors, errors
-    print(f"PASS: {viewport['width']}px lesson, shuffled matching, punctuation, saved progress, extended reading and model response")
+    print(f"PASS: {viewport['width']}px lesson, matching, grading, progress, extended reading, listening and assisted listening")
     context.close()
 
 def main():
