@@ -14,9 +14,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
+      # The repository reports SHA-256 object IDs. A normal clone negotiates
+      # the remote object format instead of initializing a SHA-1 repository.
+      - name: Clone and verify the exact revision
+        env:
+          TEST_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          TEST_REF: ${{ github.head_ref || github.ref_name }}
+          TEST_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git --version
+          git clone --no-tags --single-branch --branch "$TEST_REF" "https://github.com/$TEST_REPO.git" .
+          git checkout --detach "$TEST_SHA"
+          test "$(git rev-parse HEAD)" = "$TEST_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
