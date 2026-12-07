@@ -65,6 +65,13 @@ const server=http.createServer((req,res)=>{
    await click('path-pilot-home');
    await page.getByRole('heading',{name:'Learn a new phrase'}).waitFor();
    assert.equal(await page.locator('.pilot-choice').count(),0,'No answer choices during instruction');
+   assert.equal(await page.locator('.pilot-phrase .phrase-new').count(),2,'Both first-introduction words should be highlighted');
+   assert.equal(await page.locator('.pilot-phrase .word-audio').count(),1,'One full-phrase speaker');
+   await page.locator('.pilot-phrase .phrase-word').filter({hasText:'Buenos'}).click();
+   await page.getByRole('heading',{name:'Learn a new phrase'}).waitFor();
+   assert.equal(await page.locator('.pilot-choice').count(),0,'Pronunciation must never submit or advance');
+   assert.equal(await page.locator('.pilot-phrase .phrase-word').count(),2);
+
    await click('path-pilot-audio');
    await page.waitForTimeout(250);
    assert.ok(audio.some(u=>u.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3')),'Javier recording not requested');

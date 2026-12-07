@@ -12,8 +12,8 @@ assert.deepEqual(Q.acceptedAnswers(f),f.answers);assert.equal(Q.grade('Están en
 assert.equal(S.repair('estan es in casa',f.answers,f).answer,'están');
 assert.deepEqual(Q.acceptedAnswers({...a,type:'listening'}),a.answers);
 assert.deepEqual(Q.acceptedAnswers({...a,strict:true}),a.answers);
-assert.equal(Object.keys(S.contextPrompts).length,24);
-console.log('PASS: exact kitchen word/phrase meanings, separate audio, reviewed alternate translations, strict dictation and female group, targeted repair, 24 context prompts');
+assert.ok(Object.keys(S.contextPrompts).length>=90);
+console.log('PASS: exact kitchen word/phrase meanings, separate audio, reviewed alternate translations, strict dictation and female group, targeted repair, contextualized beginner prompts');
 
 assert.ok(b.notes.some(n=>n.includes('fixed expression')));
 assert.equal(b.chunks.some(c=>c.phrase==='a la derecha'),false);
@@ -21,3 +21,14 @@ assert.ok(panel.includes('Why it works'));assert.ok(panel.includes('class="word-
 assert.equal((S.audioWords('a la izquierda a la derecha',e).match(/class="word-audio"/g)||[]).length,4);
 assert.ok(S.audio('taza',e).includes('<svg'));assert.ok(S.audio('taza',e).includes('aria-label="Hear taza"'));
 console.log('PASS: compact disclosure, contextual grammar, deduplicated pronunciation controls and accessible icon');
+
+const fresh=S.newWords('Hola, ¿dónde está mi suéter?', ['Hola.','¿Dónde está mi casa?']);
+assert.deepEqual(fresh,['suéter']);
+const phrase=S.phrase('Hola, ¿dónde está mi suéter?',e,{fresh});
+assert.equal((phrase.match(/class="phrase-word/g)||[]).length,5);
+assert.equal((phrase.match(/class="phrase-word phrase-new"/g)||[]).length,1);
+assert.ok(phrase.includes('data-text="suéter"'));
+assert.ok(phrase.includes('data-text="Hola, ¿dónde está mi suéter?"'));
+assert.ok(!S.phrase('Hola',e).includes('New vocabulary'));
+assert.ok(!S.phrase('<script>',e).includes('<script>'));
+console.log('PASS: new vocabulary highlights, punctuation preservation, independent word and phrase controls, safe HTML');

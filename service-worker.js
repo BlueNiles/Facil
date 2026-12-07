@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="2160-compact-study";
+const VERSION="2170-tap-vocabulary";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,33 +22,33 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=2111",
- "quality.js?v=2160-compact-study",
- "study-tools.js?v=2160-compact-study",
- "lesson-variants.js?v=160",
+ "experience.js?v=2170-tap-vocabulary",
+ "quality.js?v=2170-tap-vocabulary",
+ "study-tools.js?v=2170-tap-vocabulary",
+ "lesson-variants.js?v=2170-tap-vocabulary",
  "adaptive.js?v=160",
  "learning.js?v=260",
  "coach.js?v=260",
  "stories.js?v=160",
  "patterns.js?v=210",
  "conversation-data.js?v=270",
- "conversation-simulator.js?v=2160-compact-study",
- "pathway-data.js?v=2160-compact-study",
- "foundation-pilot.js?v=2160-compact-study",
- "pathway.js?v=2160-compact-study",
+ "conversation-simulator.js?v=2170-tap-vocabulary",
+ "pathway-data.js?v=2170-tap-vocabulary",
+ "foundation-pilot.js?v=2170-tap-vocabulary",
+ "pathway.js?v=2170-tap-vocabulary",
  "progress-tools.js?v=2111",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
  "experience-210.js?v=2100",
  "immersion-data.js?v=2111",
- "immersion.js?v=2160-compact-study",
- "app.js?v=2160-compact-study",
+ "immersion.js?v=2170-tap-vocabulary",
+ "app.js?v=2170-tap-vocabulary",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=2160-compact-study"
+ "styles.css?v=2170-tap-vocabulary"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
