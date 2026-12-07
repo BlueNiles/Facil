@@ -285,3 +285,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 @media(max-width:450px){.clean-classroom .question-card{padding:16px}.clean-classroom .match-choice{padding:9px;font-size:.88rem}.clean-classroom .accent-keys{gap:4px}.clean-classroom .accent-keys .word-tile{min-width:30px;padding:5px 7px}.clean-classroom .clean-feedback{padding:12px}.clean-imm-audio .hero-actions{gap:6px}}
 
 .clean-classroom .clean-feedback{animation:none!important}.lesson-focus .immersion-page{max-width:650px;margin:auto}.lesson-focus .immersion-page>h1{font-size:clamp(1.5rem,5vw,2rem);margin-bottom:12px}.lesson-focus .immersion-page>.card{box-shadow:none}.lesson-focus .immersion-page>.eyebrow{margin:8px 0 4px}
+
+/* Distinct, focused Fácil conversation pilot */
+.pilot-page{max-width:650px;margin-inline:auto;padding-bottom:24px}
+.pilot-top,.pilot-progress-row,.pilot-phrase{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.pilot-progress-row{margin-block:12px;font-weight:800;font-size:.9rem}
+.pilot-progress-row progress{flex:1;min-width:0}
+.pilot-page h1{font-size:clamp(1.5rem,4.5vw,2.25rem);margin:12px 0 16px}
+.pilot-question.card{padding:clamp(16px,4vw,28px)}
+.pilot-teach{border:1px solid #a9bbad;border-radius:14px;padding:14px;margin-bottom:22px;background:var(--surface,#fff)}
+.pilot-teach p{margin:8px 0 0}.pilot-phrase{flex-wrap:wrap}.pilot-phrase strong{font-size:1.35rem}
+.pilot-question h2{font-size:clamp(1.15rem,3vw,1.45rem);line-height:1.4}
+.pilot-options button{padding:14px;min-height:54px;line-height:1.4}
+.pilot-options .pilot-right{border:2px solid #26734f;opacity:1}.pilot-options .pilot-wrong{border:2px solid #a14232;opacity:1}
+.pilot-main{width:100%;min-height:52px;margin-top:12px}
+.pilot-feedback{border:1px solid;padding:15px;border-radius:14px;margin-top:14px}
+.pilot-good{border-color:#26734f}.pilot-corrective{border-color:#a14232}.pilot-feedback p{margin:8px 0}
+.pilot-listen{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pilot-complete{text-align:center}.pilot-result{display:grid;gap:4px;margin-block:18px}.pilot-result strong{font-size:2.5rem}
+.pilot-page button:focus-visible,.pilot-page input:focus-visible,.pilot-page summary:focus-visible{outline:3px solid #487ca9;outline-offset:3px}

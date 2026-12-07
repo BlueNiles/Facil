@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="2111";
+const VERSION="2120-pilot1";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -32,21 +32,22 @@ const FILES=[
  "patterns.js?v=210",
  "conversation-data.js?v=270",
  "conversation-simulator.js?v=270",
- "pathway-data.js?v=280",
- "pathway.js?v=290",
+ "pathway-data.js?v=2120-pilot1",
+ "foundation-pilot.js?v=2120-pilot1",
+ "pathway.js?v=2120-pilot1",
  "progress-tools.js?v=2111",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
  "experience-210.js?v=2100",
  "immersion-data.js?v=2111",
  "immersion.js?v=2111",
- "app.js?v=2111",
+ "app.js?v=2120-pilot1",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=2111"
+ "styles.css?v=2120-pilot1"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
