@@ -1,0 +1,19 @@
+name: Audio regression checks
+on:
+  push:
+    branches: [facil-3.0, redesign]
+  pull_request:
+    branches: [redesign]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check experience.js
+      - run: node tests/word-study.test.cjs
+      - run: node tests/foundation-pilot.test.cjs
