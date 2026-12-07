@@ -42,3 +42,12 @@ Totals: 192 teaching lessons including 6 foundations, 52 A1–C2 units, 64 cours
 
 ## Source files
 curriculum.js; curriculum-29.js; course-expansion.js; b1-curriculum.js; b2-curriculum.js; c1-c2-curriculum.js; lesson-variants.js; quality.js; pathway-data.js; pathway.js; immersion-data.js; immersion.js; conversation-data.js; conversation-simulator.js; app.js; content-check.mjs.
+
+## Follow-up editorial and UI pass
+- Clarified seven English singular-person prompts in B1 and extension lessons, and a plural direct-object example in A2, retaining Spanish recordings. Removed conflicting number-changing translation alternatives and added negative tests.
+- Added context-specific valid fill-in alternatives for A2 scheduling and B2 clarification. Explicitly constrained informal contigo and the encontrar form; added event-location ser explanation.
+- Shared normalization now preserves word boundaries at punctuation. Balanced grading permits omitted accents on explicit interrogative words and contextual estar forms inside questions; strict spelling and meaning contrasts remain protected. Added pronoun matching invariants.
+- Reduced completion-screen controls; retained secondary practice under a disclosure. Course-linked B1+ conversation opens independent response mode, and simulator normalization now uses shared quality logic.
+- Extended browser coverage to B2 reading-only comprehension, model response, no unavailable audio controls and horizontal overflow at desktop/mobile widths.
+- Verified GitHub Actions run 47721095253: all 5,410 generated course exercises, 395 matching exercises x 22 trials, 21 immersion activities, targeted grading and pronoun tests, desktop/mobile first lesson and extended reading passed. Later simulator changes have additional curated-response checks pending CI.
+- Remaining: full independent fluent editorial review, assessment objective redesign beyond format consistency, more advanced listening, broader accessibility/offline and saved-progress migration tests. No production curriculum release or new audio spending authorized in this pass.
