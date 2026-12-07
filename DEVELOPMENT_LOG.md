@@ -13,3 +13,10 @@
 - Ordinary lesson answers now save the answer, mastery and resume checkpoint in a single write. Preparing the next exercise stops the prior exercise's audio.
 - Explorer searches course vocabulary and immersion sentences in both languages, shows the existing word-study explanations and verb forms, uses Javier recordings, and saves favorites and search history locally. Entries can be saved into the existing spaced-review queue.
 - Explorer starts with zero inference requests. Cloudflare Workers AI has an account-wide free allowance of 10,000 Neurons per day. Workers Paid can bill overages. Groq Free limits vary by model. Before enabling live lookup, verify plan eligibility and implement server-side reservation, reviewed translation caching and an authenticated owner dashboard. Existing tutor and recording quotas share their Cloudflare account allowance.
+
+### Release verification
+
+- PR #2 merged as `2f224c3af0f84421ef229f3c13bf78bb5e793aae443b81ef476c12f6bf0ee14e`. Development run 47923385522, PR run 47923796876, and production run 47924167268 passed. Pages deployment 47924164763 succeeded.
+- A direct HTTPS request to the public pilot returned `experience.js?v=301-audio`, `explorer.js?v=302`, and `app.js?v=302`. The in-app browser still showed the old shell during the smoke check. Sentence playback completed in that browser.
+- The public Worker manifest reported 10,000 total with 9,994 entries. It has “Buenos días” and “el zapato”; “Buenos” and “días” are absent as standalone entries. This is a coverage observation, not a full recording audit.
+- Cloudflare account access was available, but subscription reads returned a repeated authentication prompt. Explorer has no live provider calls. Remaining work includes reviewing audio coverage and offline playback, broader Phase 2 learning and accessibility refinements, and validating free-plan availability before enabling AI lookup, provider quotas, and the owner dashboard.
