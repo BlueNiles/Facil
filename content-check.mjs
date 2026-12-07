@@ -126,3 +126,16 @@ for(const a of [...decks.values()].flat(2))if(a.type==="matching")for(const [es,
 }
 assert.ok(pronounPairs>0);
 console.log("PASS: explicit pronoun mappings, question accents, punctuation boundaries, person/number contrasts and contextual answer sets");
+
+for(const f of ["conversation-data.js","conversation-simulator.js"])vm.runInContext(fs.readFileSync(new URL(f,import.meta.url),"utf8"),ctx,{filename:f});
+let replies=0,wrongReplies=0;
+for(const scenario of window.FacilConversations)for(const node of Object.values(scenario.nodes)){
+ for(const c of node.choices||[])for(const v of [c.text,...c.variants]){
+  assert.equal(window.FacilSimulator.grade(node,v).kind,"correct",scenario.id+": "+v);replies++;
+ }
+ for(const w of node.wrong||[]){
+  assert.equal(window.FacilSimulator.grade(node,w.text).kind,"wrong",scenario.id+": "+w.text);wrongReplies++;
+ }
+}
+assert.ok(replies>0&&wrongReplies>0);
+console.log("PASS:",replies,"conversation replies and",wrongReplies,"known incorrect replies");
