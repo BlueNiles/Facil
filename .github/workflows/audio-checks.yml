@@ -10,10 +10,27 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      - name: Select checkout ref
+        id: source
+        shell: bash
+        run: |
+          if [[ "$GITHUB_SHA" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_REF" >> "$GITHUB_OUTPUT"
+            echo "::notice::Event commit identifier is not a 40-character Git object ID. Fetching $GITHUB_REF."
+          fi
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.ref }}
+          persist-credentials: false
+      - name: Record tested Git commit
+        run: git log -1 --format='%H %s'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --check experience.js
       - run: node tests/word-study.test.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
       - run: node tests/foundation-pilot.test.cjs
