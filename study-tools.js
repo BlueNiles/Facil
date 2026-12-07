@@ -356,15 +356,45 @@ function spanishModel(a){
  if(typeof answer!=="string")return "";
  return a.type==="build"||a.type==="correction"||/translate (?:into|to) spanish|write .{0,60}in spanish|^build:/i.test(a.prompt||"")||/spanish/i.test(a.prompt||"")&&words(answer).some(w=>Object.hasOwn(glossary,norm(w)))&&!a.options?answer:"";
 }
+// Small, reviewed transfer bank. Never guess a grammar diagnosis from an unrelated answer.
+const concepts={
+ "estar-plural":{label:"Estar · plural location",choices:["es","están","está"],answer:"están",why:"Están is the plural form of estar for location. Use just one conjugated verb.",examples:["Ana and María are at the library: Ellas ___ en la biblioteca.","The keys are on the table: Las llaves ___ en la mesa.","My friends are at school: Mis amigos ___ en la escuela."]},
+ "estar-singular":{label:"Estar · singular location",choices:["son","está","es"],answer:"está",why:"Use está for the location of one person or thing, not es.",examples:["The book is on the table: El libro ___ en la mesa.","María is at school: María ___ en la escuela.","The bag is in the car: La bolsa ___ en el carro."]},
+ "ser-plural":{label:"Ser · plural identity",choices:["están","es","son"],answer:"son",why:"Son describes identity or relationships for a plural subject.",examples:["They are my friends: Ellos ___ mis amigos.","They are teachers: Ellas ___ maestras.","We are talking about two siblings: Ellos ___ hermanos."]},
+ "location-en":{label:"En · location",choices:["de","en","a"],answer:"en",why:"En means in, at or on for a location; do not use English in.",examples:["I live in Mexico: Vivo ___ México.","The cup is on the table: La taza está ___ la mesa.","She works at the hospital: Trabaja ___ el hospital."]},
+ "article-feminine":{label:"Feminine singular article",choices:["el","los","la"],answer:"la",why:"La agrees with a feminine singular noun.",examples:["The cup: ___ taza.","The table: ___ mesa.","The backpack: ___ mochila."]},
+ "article-masculine":{label:"Masculine singular article",choices:["la","el","las"],answer:"el",why:"El agrees with a masculine singular noun.",examples:["The book: ___ libro.","The phone: ___ celular.","The car: ___ carro."]}
+};
+function conceptQuestion(id,round=0){
+ if(!Object.hasOwn(concepts,id))return null;
+ const c=concepts[id],n=Math.max(0,Number.isSafeInteger(round)?round:0);
+ const k=n%c.examples.length,offset=n%c.choices.length;
+ return {concept:id,label:c.label,prompt:c.examples[k],choices:c.choices.slice(offset).concat(c.choices.slice(0,offset)),answer:c.answer,why:c.why};
+}
+function cleanConcepts(value){
+ return Object.fromEntries(Object.entries(value&&typeof value==="object"?value:{}).filter(([id,r])=>Object.hasOwn(concepts,id)&&r&&Number.isSafeInteger(r.round)&&r.round>=1&&r.round<=1000000&&Number.isSafeInteger(r.streak)&&r.streak>=0&&r.streak<=60&&typeof r.due==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(r.due)&&Number.isFinite(Date.parse(r.due))));
+}
+function detectConcept(c,value){
+ const answer=window.FacilQuality.normalize(c.answer),given=window.FacilQuality.normalize(value);
+ const change=(to,from)=>c.changes.some(x=>norm(x.to||"")===to&&from.includes(norm(x.from||"")));
+ if(/\bestán en\b/.test(answer)&&(!/\bestán\b/.test(given)||/\b(?:es|son|está)\b/.test(given))&&/\b(?:es|son|está|estan|están)\b/.test(given))return "estar-plural";
+ if(/\bestá en\b/.test(answer)&&change("está",["es","son","están"]))return "estar-singular";
+ if(/\bson\b/.test(answer)&&change("son",["están","es"]))return "ser-plural";
+ if(/\ben\b/.test(answer)&&change("en",["in","a","de"]))return "location-en";
+ if(/\bla (?:casa|mesa|taza|mochila|bolsa|biblioteca|escuela|botella)\b/.test(answer)&&change("la",["el","los","las"]))return "article-feminine";
+ if(/\bel (?:libro|carro|celular|reloj|boleto|pan|autobús)\b/.test(answer)&&change("el",["la","los","las"]))return "article-masculine";
+ return null;
+}
 function repair(value,expected,a){
  if(!spanishModel(a)||a.audio||a.passage||a.options||a.type==="matching")return null;
  const c=window.FacilQuality.correction(value,expected,a);
+ const concept=detectConcept(c,value);
+ if(concept)return conceptQuestion(concept);
  if(!c.tips.length)return null;
- if(window.FacilQuality.normalize(c.answer)==="ellas están en casa"&&!window.FacilQuality.normalize(value).includes("están"))return {prompt:"Ana and María are at home: Ellas ___ en casa.",choices:["es","están","está"],answer:"están",why:"Use están for a group’s location. You only need one conjugated verb."};
  const x=c.changes.find(z=>z.from&&z.to&&words(z.from).length===1&&words(z.to).length===1&&z.from!==z.to&&words(c.answer).filter(w=>norm(w)===norm(z.to)).length===1);
  if(!x)return null;
  const target=words(c.answer).map(w=>norm(w)===norm(x.to)?"___":w).join(" ");
  return {prompt:"Recall the missing word: "+target,choices:[x.from,x.to],answer:x.to,why:c.tips[0]};
 }
-window.FacilStudy={words,lookup,breakdown,panel,audio,audioWords,spanishModel,repair,contextualize,contextPrompts,intermediatePrompts,phrase,newWords};
+window.FacilStudy={words,lookup,breakdown,panel,audio,audioWords,spanishModel,repair,conceptQuestion,cleanConcepts,contextualize,contextPrompts,intermediatePrompts,phrase,newWords};
 })();
