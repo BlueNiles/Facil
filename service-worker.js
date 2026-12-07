@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="301-audio";
+const VERSION="302-explorer";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -42,7 +42,8 @@ const FILES=[
  "experience-210.js?v=2100",
  "immersion-data.js?v=2111",
  "immersion.js?v=301-audio",
- "app.js?v=2210-expressive-javier",
+ "explorer.js?v=302",
+ "app.js?v=302",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
