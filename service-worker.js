@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="2200-speaking-review";
+const VERSION="2210-expressive-javier";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,33 +22,33 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=2200-speaking-review",
- "quality.js?v=2200-speaking-review",
- "study-tools.js?v=2200-speaking-review",
- "lesson-variants.js?v=2200-speaking-review",
+ "experience.js?v=2210-expressive-javier",
+ "quality.js?v=2210-expressive-javier",
+ "study-tools.js?v=2210-expressive-javier",
+ "lesson-variants.js?v=2210-expressive-javier",
  "adaptive.js?v=160",
  "learning.js?v=260",
  "coach.js?v=260",
  "stories.js?v=160",
  "patterns.js?v=210",
  "conversation-data.js?v=270",
- "conversation-simulator.js?v=2200-speaking-review",
- "pathway-data.js?v=2200-speaking-review",
- "foundation-pilot.js?v=2200-speaking-review",
- "pathway.js?v=2200-speaking-review",
- "progress-tools.js?v=2200-speaking-review",
+ "conversation-simulator.js?v=2210-expressive-javier",
+ "pathway-data.js?v=2210-expressive-javier",
+ "foundation-pilot.js?v=2210-expressive-javier",
+ "pathway.js?v=2210-expressive-javier",
+ "progress-tools.js?v=2210-expressive-javier",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
  "experience-210.js?v=2100",
  "immersion-data.js?v=2111",
- "immersion.js?v=2200-speaking-review",
- "app.js?v=2200-speaking-review",
+ "immersion.js?v=2210-expressive-javier",
+ "app.js?v=2210-expressive-javier",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=2200-speaking-review"
+ "styles.css?v=2210-expressive-javier"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
