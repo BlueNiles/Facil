@@ -99,12 +99,13 @@
 
     function page() {
       return `<section class="page"><h1>Fácil Explorer</h1>
+        <p>Look up Mexican Spanish words, phrases, and sentences from the course. Search in Spanish or English.</p>
         <form id="facil-explorer-search" class="card">
           <label for="explorer-query">Search course Spanish or English</label>
           <input type="search" id="explorer-query" name="query" value="${e(query)}" maxlength="${queryLimit}" required placeholder="Try antojo or The apple is red">
           <button class="primary-button">Search</button>
         </form>
-        <p role="status" id="explorer-status" tabindex="-1">${query ? results.length ? `${results.length} course matches` : "No course matches. Try a key word or a shorter phrase." : ""}</p>
+        <p role="status" id="explorer-status" tabindex="-1">${query ? results.length ? `${results.length} course matches` : "No match in the course library. Try a shorter phrase or a word such as antojo." : ""}</p>
         ${results.length ? `<div class="hero-actions" aria-label="Matches">${results.map(id => entryButton(id, "explorer-select")).join("")}</div>` : ""}
         ${detail()}
         ${favorites.length ? `<h2>Favorites</h2><div class="hero-actions">${favorites.map(id => entryButton(id, "explorer-select")).join("")}</div>` : ""}
