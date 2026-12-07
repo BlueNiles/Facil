@@ -359,7 +359,12 @@ function matchRecording(local,remote,phrase,{wordStudy=false,allowArticle=wordSt
  }
  const key=audioKey(phrase),word=wordKey(phrase),single=/^\p{L}+(?:-\p{L}+)*$/u.test(word);
  for(const [library,isLocal] of libraries){
-  const index=recordingIndex(library),hit=index.normal.get(key)||(wordStudy&&single?index.words.get(word):null);
+  const hit=recordingIndex(library).normal.get(key);
+  if(hit)return {...hit,local:isLocal};
+ }
+ // Prefer normalized exact recordings in either library before word aliases.
+ if(wordStudy&&single)for(const [library,isLocal] of libraries){
+  const hit=recordingIndex(library).words.get(word);
   if(hit)return {...hit,local:isLocal};
  }
  // For vocabulary only, reuse a noun recorded with its article. Do not
