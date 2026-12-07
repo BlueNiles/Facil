@@ -4,10 +4,11 @@
 "use strict";
 const choice=(prompt,answer,options,why,extra={})=>({kind:"choice",prompt,answers:[answer],options,why,...extra});
 const typed=(prompt,answers,why,hint,extra={})=>({kind:"text",prompt,answers,why,hint,...extra});
+const build=(prompt,answer,tiles,why)=>({kind:"build",prompt,answers:[answer],tiles,why});
 const listen=(audio,prompt,answer,options,why)=>choice(prompt,answer,options,why,{kind:"listen",audio});
 const stages=[
  {phrase:"Buenos días.",meaning:"Good morning.",tip:"Use this when you greet someone in the morning. The vowels have clear, steady sounds.",q:choice("It’s 8 a.m. You walk into a café. What do you say?","Buenos días.",["Buenos días.","Mucho gusto.","Hasta luego."],"Buenos días is a greeting for the morning. Hasta luego is for leaving.")},
- {phrase:"Me llamo Ana.",meaning:"My name is Ana.",tip:"Me llamo + your name introduces you. You can replace Ana with your own name.",q:choice("Introduce yourself as María.","Me llamo María.",["Me llamo María.","Mucho gusto, María.","Hasta luego, María."],"Me llamo introduces your own name. Mucho gusto means nice to meet you.")},
+ {phrase:"Me llamo Ana.",meaning:"My name is Ana.",tip:"Me llamo + your name introduces you. You can replace Ana with your own name.",q:build("Introduce yourself as María.","Me llamo María.",["Me","llamo","María","gusto","Hasta"],"Me llamo + your name means my name is. The order matters."),support:choice("Introduce yourself as María.","Me llamo María.",["Me llamo María.","Mucho gusto, María.","Hasta luego, María."],"Me llamo introduces your own name. Mucho gusto means nice to meet you.")},
  {phrase:"Mucho gusto.",meaning:"Nice to meet you.",tip:"Say this when someone introduces themselves.",q:listen("Me llamo Ana.","What does Javier say?","My name is Ana.",["Nice to meet you, Ana.","My name is Ana.","See you later, Ana."],"Me llamo means my name is. Ana is the speaker’s name.")},
  {phrase:null,q:typed("Write in Spanish: Good morning.",["Buenos días."],"Buenos días is plural and días has an accent on í.","Think: buenos + the word for days.",{accent:true}),support:choice("Choose the greeting you learned for the morning.","Buenos días.",["Hasta luego.","Buenos días.","Me llamo Ana."],"Buenos días means good morning.")},
  {phrase:"Hasta luego.",meaning:"See you later.",tip:"Use this when you leave. In Mexican Spanish, the h in hasta is silent.",q:choice("You’re leaving the café. What fits?","Hasta luego.",["Mucho gusto.","Me llamo Ana.","Hasta luego."],"Hasta luego is a farewell, not an introduction.")},
@@ -28,7 +29,7 @@ const fresh=()=>({v:1,step:0,points:0,missed:[]});
 function current(s,mode="auto"){
  if(s.step>=count)return repairs[s.missed[s.step-count]];
  const x=stages[s.step];
- return x.support&&(mode==="supported"||(mode!=="challenge"&&s.points<s.step-1))?x.support:x.q;
+ return x.support&&(mode==="supported"||(mode!=="challenge"&&s.points<(x.q.kind==="build"?s.step:s.step-1)))?x.support:x.q;
 }
 function advance(s,correct){
  const n={...s,step:s.step+1,missed:[...s.missed]};
