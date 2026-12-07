@@ -1,4 +1,4 @@
-/* Original Mexican Spanish immersion material, 2.11. */
+/* Original Mexican Spanish immersion material. Extended reading passages require no new audio. */
 window.FacilImmersionData = {
   "passages": [
     {
@@ -618,6 +618,189 @@ window.FacilImmersionData = {
       "dictation": 3,
       "task": "Reformula la promesa como un compromiso verificable sin inventar datos.",
       "model": "La propuesta se acompañará de un plan de ejecución y de informes de seguimiento; los plazos se definirán y comunicarán públicamente."
+    },
+    {
+      "id": "audit2-b2-mercado",
+      "level": "B2",
+      "title": "Un mercado que busca cambiar",
+      "english": "A market looking for change",
+      "readingOnly": true,
+      "lines": [
+        "En un mercado de Guadalajara, varios comerciantes propusieron reducir el uso de bolsas desechables. La idea surgió después de que una clienta señalara que, aunque llevaba su propia bolsa, algunos puestos seguían envolviendo cada producto por separado. Los vendedores reconocieron que esa costumbre generaba residuos, pero explicaron que no todos los alimentos podían empacarse de la misma manera.",
+        "Para poner a prueba una alternativa, acordaron ofrecer recipientes reutilizables mediante un depósito que se devolvería al entregar el recipiente. Durante el primer mes, algunos clientes participaron con entusiasmo, mientras que otros consideraron incómodo regresar al mercado solo para recuperar su dinero. Una comerciante sugirió que los recipientes pudieran devolverse en cualquier puesto participante.",
+        "Al revisar los resultados, el comité descubrió que el consumo de bolsas había disminuido, pero también que ciertos puestos habían asumido más trabajo que otros. En lugar de declarar que el proyecto había sido un éxito definitivo, decidió ajustar las reglas y evaluar los cambios durante otros dos meses. El objetivo no era eliminar de inmediato todos los empaques, sino encontrar una solución que pudiera mantenerse sin perjudicar a quienes dependían del mercado para vivir."
+      ],
+      "translations": [
+        "At a market in Guadalajara, several vendors proposed reducing the use of disposable bags. The idea arose after a customer pointed out that, although she brought her own bag, some stalls continued to wrap each product separately. The vendors acknowledged that the habit generated waste, but explained that not all foods could be packaged in the same way.",
+        "To test an alternative, they agreed to offer reusable containers for a deposit that would be returned when the container was handed back. During the first month, some customers participated enthusiastically, while others found it inconvenient to return to the market just to get their money back. One vendor suggested that containers could be returned at any participating stall.",
+        "On reviewing the results, the committee discovered that bag consumption had decreased, but also that some stalls had taken on more work than others. Rather than declaring the project a definitive success, it decided to adjust the rules and evaluate the changes for another two months. The goal was not to eliminate all packaging immediately, but to find a solution that could be maintained without harming those who depended on the market for their livelihood."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Por qué surgió la propuesta?",
+          "options": [
+            "Una clienta observó que se usaban empaques innecesarios.",
+            "Los comerciantes querían aumentar los depósitos.",
+            "El comité prohibió vender alimentos."
+          ],
+          "answer": "Una clienta observó que se usaban empaques innecesarios.",
+          "explain": "La clienta señaló que algunos productos se envolvían por separado aun cuando llevaba su bolsa."
+        },
+        {
+          "prompt": "¿Qué dificultad resolvería la devolución en cualquier puesto?",
+          "options": [
+            "La incomodidad de volver a un puesto específico.",
+            "La necesidad de conservar todos los alimentos fríos.",
+            "El costo de contratar más vendedores."
+          ],
+          "answer": "La incomodidad de volver a un puesto específico.",
+          "explain": "Ampliar los puntos de devolución facilitaría recuperar el depósito."
+        },
+        {
+          "prompt": "¿Por qué el comité decidió seguir evaluando el proyecto?",
+          "options": [
+            "Porque había beneficios, pero la carga de trabajo era desigual.",
+            "Porque no se había reducido el uso de bolsas.",
+            "Porque todos los clientes rechazaron los recipientes."
+          ],
+          "answer": "Porque había beneficios, pero la carga de trabajo era desigual.",
+          "explain": "La reducción de residuos no bastaba para determinar si el sistema era sostenible para todos."
+        },
+        {
+          "prompt": "¿Cuál resume mejor el objetivo?",
+          "options": [
+            "Reducir residuos con una solución viable para comerciantes y clientes.",
+            "Eliminar todos los empaques en un mes.",
+            "Cobrar un depósito sin devolverlo."
+          ],
+          "answer": "Reducir residuos con una solución viable para comerciantes y clientes.",
+          "explain": "El texto destaca tanto el impacto ambiental como la viabilidad económica y práctica."
+        }
+      ],
+      "task": "Resume el problema, la propuesta y una dificultad. Después explica qué cambio recomendarías y por qué.",
+      "model": "El mercado busca reducir los residuos mediante recipientes reutilizables. Aunque el consumo de bolsas bajó, devolver los recipientes resulta incómodo para algunos clientes y el trabajo no se distribuye por igual. Recomendaría ampliar los puntos de devolución y repartir las tareas entre los puestos."
+    },
+    {
+      "id": "audit2-c1-biblioteca",
+      "level": "C1",
+      "title": "Cuando una cifra no cuenta toda la historia",
+      "english": "When a number does not tell the whole story",
+      "readingOnly": true,
+      "lines": [
+        "Al presentar su informe anual, una biblioteca municipal destacó que el número de préstamos había disminuido un quince por ciento. El dato, leído de manera aislada, parecía respaldar la propuesta de reducir el horario de atención. Sin embargo, el mismo informe registraba un aumento considerable de las visitas y de la participación en talleres. ¿Estaba perdiendo relevancia la biblioteca o estaba cambiando la manera en que la comunidad la utilizaba?",
+        "Una bibliotecaria explicó que muchas personas acudían para estudiar, consultar materiales en línea o realizar trámites que no podían completar desde casa. Esas actividades rara vez se reflejaban en el registro de préstamos. Por su parte, un integrante del consejo municipal advirtió que tampoco convenía confundir una mayor afluencia con una mejora automática del servicio: si los espacios estaban saturados, el aumento de visitas podía revelar una necesidad insatisfecha.",
+        "Ambas observaciones obligaban a replantear la discusión. No se trataba de sustituir una cifra desfavorable por otra más conveniente, sino de identificar qué aspectos del servicio debían medirse. El consejo acordó combinar los registros de uso con encuestas breves y observaciones de los horarios de mayor demanda. La decisión sobre los recursos quedaría pendiente hasta contar con evidencia suficiente para distinguir entre un cambio de hábitos y un deterioro del acceso."
+      ],
+      "translations": [
+        "In presenting its annual report, a municipal library highlighted that the number of loans had fallen by fifteen percent. Read in isolation, the figure appeared to support the proposal to reduce opening hours. However, the same report recorded a considerable increase in visits and workshop participation. Was the library losing relevance, or was the way the community used it changing?",
+        "A librarian explained that many people came to study, consult online materials, or complete procedures they could not carry out at home. Those activities were rarely reflected in loan records. For his part, a member of the municipal council warned that greater attendance should not be confused with an automatic improvement in service: if spaces were overcrowded, more visits could reveal an unmet need.",
+        "Both observations required the discussion to be reframed. The point was not to replace an unfavorable figure with a more convenient one, but to identify which aspects of the service should be measured. The council agreed to combine usage records with brief surveys and observations of peak demand times. The resource decision would remain pending until there was enough evidence to distinguish a change in habits from a deterioration in access."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Qué inferencia cuestiona el primer párrafo?",
+          "options": [
+            "Que una reducción de préstamos demuestra una menor relevancia de la biblioteca.",
+            "Que los talleres pueden atraer visitantes.",
+            "Que los registros de préstamos son cuantitativos."
+          ],
+          "answer": "Que una reducción de préstamos demuestra una menor relevancia de la biblioteca.",
+          "explain": "El descenso de un indicador no permite concluir que todo el servicio haya perdido valor."
+        },
+        {
+          "prompt": "¿Qué aporta la advertencia del consejero?",
+          "options": [
+            "Una cautela equivalente respecto al aumento de visitas.",
+            "Una prueba de que los talleres son innecesarios.",
+            "Una propuesta para eliminar las encuestas."
+          ],
+          "answer": "Una cautela equivalente respecto al aumento de visitas.",
+          "explain": "También un dato aparentemente positivo puede admitir interpretaciones distintas."
+        },
+        {
+          "prompt": "¿Qué implica «replantear la discusión»?",
+          "options": [
+            "Revisar las preguntas y los criterios de evaluación.",
+            "Ocultar los datos desfavorables.",
+            "Aceptar sin reservas la reducción del horario."
+          ],
+          "answer": "Revisar las preguntas y los criterios de evaluación.",
+          "explain": "El debate pasa de elegir una cifra a definir qué evidencia permite evaluar el servicio."
+        },
+        {
+          "prompt": "¿Qué posición adopta el texto ante la asignación de recursos?",
+          "options": [
+            "Una postura provisional basada en la necesidad de más evidencia.",
+            "Una defensa incondicional de ampliar el presupuesto.",
+            "Una recomendación definitiva de cerrar antes."
+          ],
+          "answer": "Una postura provisional basada en la necesidad de más evidencia.",
+          "explain": "La decisión se aplaza hasta distinguir las posibles explicaciones."
+        }
+      ],
+      "task": "Redacta una recomendación breve al consejo municipal. Reconoce las dos interpretaciones y explica qué evidencia adicional solicitarías.",
+      "model": "La reducción de préstamos no demuestra por sí sola que la biblioteca haya perdido relevancia. Asimismo, el aumento de visitas podría reflejar una mayor demanda sin que el servicio haya mejorado. Antes de modificar el horario, convendría analizar la ocupación de los espacios y las necesidades de los usuarios."
+    },
+    {
+      "id": "audit2-c2-acuerdo",
+      "level": "C2",
+      "title": "El acuerdo que todos celebraron",
+      "english": "The agreement everyone celebrated",
+      "readingOnly": true,
+      "lines": [
+        "Tras varias semanas de negociación, los representantes de una cooperativa y de una empresa distribuidora anunciaron que habían alcanzado un acuerdo histórico. El comunicado insistía en que ambas partes habían cedido y que, por fin, se había encontrado un equilibrio entre la estabilidad de los productores y la necesidad de mantener precios competitivos. Nadie explicó, sin embargo, cómo se distribuirían los riesgos si el costo del transporte volvía a aumentar.",
+        "En una reunión posterior, una productora comentó que el acuerdo era tan flexible que hasta permitía que los mismos problemas regresaran por la puerta de atrás. La frase provocó algunas risas, pero su crítica no se dirigía a la flexibilidad en sí. Señalaba que el mecanismo de revisión dependía de la voluntad de las partes, sin establecer plazos ni criterios que permitieran exigir una respuesta. Un representante de la empresa replicó que fijar reglas demasiado rígidas podía impedir ajustes razonables ante circunstancias imprevistas.",
+        "El desacuerdo revelaba una diferencia más profunda: mientras la empresa entendía la flexibilidad como margen de maniobra, la cooperativa temía que se convirtiera en una forma de trasladarle la incertidumbre. La solución no exigía necesariamente eliminar la discrecionalidad, sino delimitarla. Un procedimiento de revisión con fechas, información compartida y obligaciones recíprocas podía conservar la capacidad de adaptación sin dejar la protección de los productores a merced de una promesa. En ese sentido, celebrar el acuerdo antes de precisar su funcionamiento quizá había sido una manera elegante de dar por resuelto lo que apenas comenzaba a discutirse."
+      ],
+      "translations": [
+        "After several weeks of negotiations, representatives of a cooperative and a distribution company announced that they had reached a historic agreement. The statement insisted that both sides had made concessions and that a balance had finally been found between producers' stability and the need to keep prices competitive. No one explained, however, how risks would be distributed if transport costs rose again.",
+        "At a later meeting, a producer commented that the agreement was so flexible it even allowed the same problems to return through the back door. The remark drew some laughter, but her criticism was not directed at flexibility itself. She pointed out that the review mechanism depended on the parties' willingness, without setting deadlines or criteria by which a response could be demanded. A company representative replied that setting overly rigid rules could prevent reasonable adjustments to unforeseen circumstances.",
+        "The disagreement revealed a deeper difference: while the company understood flexibility as room to maneuver, the cooperative feared it could become a way of shifting uncertainty onto it. The solution did not necessarily require eliminating discretion, but defining its limits. A review procedure with dates, shared information, and reciprocal obligations could preserve adaptability without leaving producers' protection at the mercy of a promise. In that sense, celebrating the agreement before specifying how it would work may have been an elegant way of treating as resolved what was only beginning to be discussed."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Qué función cumple la ironía de la productora?",
+          "options": [
+            "Cuestionar que la flexibilidad sin garantías resuelva los problemas anteriores.",
+            "Rechazar cualquier ajuste de precios.",
+            "Celebrar la capacidad de improvisación de la empresa."
+          ],
+          "answer": "Cuestionar que la flexibilidad sin garantías resuelva los problemas anteriores.",
+          "explain": "La imagen de los problemas que regresan por la puerta de atrás sugiere que las condiciones del acuerdo no impiden su repetición."
+        },
+        {
+          "prompt": "¿En qué consiste la diferencia entre las dos interpretaciones de flexibilidad?",
+          "options": [
+            "En quién asume la incertidumbre y qué límites existen para las decisiones.",
+            "En si debe mantenerse o no la cooperativa.",
+            "En el significado literal de la palabra transporte."
+          ],
+          "answer": "En quién asume la incertidumbre y qué límites existen para las decisiones.",
+          "explain": "La empresa busca capacidad de ajuste; la cooperativa teme una distribución desigual del riesgo."
+        },
+        {
+          "prompt": "¿Qué alternativa plantea el último párrafo?",
+          "options": [
+            "Conservar margen de decisión dentro de un procedimiento verificable.",
+            "Eliminar toda posibilidad de revisar el acuerdo.",
+            "Dejar las revisiones exclusivamente a la empresa."
+          ],
+          "answer": "Conservar margen de decisión dentro de un procedimiento verificable.",
+          "explain": "Delimitar la discrecionalidad permite adaptar las condiciones sin renunciar a garantías."
+        },
+        {
+          "prompt": "¿Qué sugiere la última oración sobre el comunicado inicial?",
+          "options": [
+            "Que su tono triunfal pudo encubrir cuestiones todavía abiertas.",
+            "Que el acuerdo era jurídicamente inexistente.",
+            "Que los representantes habían resuelto todos los riesgos."
+          ],
+          "answer": "Que su tono triunfal pudo encubrir cuestiones todavía abiertas.",
+          "explain": "La formulación es deliberadamente cauta: critica la celebración prematura sin afirmar que el acuerdo carezca de valor."
+        }
+      ],
+      "task": "Reformula la posición de ambas partes sin caricaturizarlas. Propón una cláusula de revisión y justifica cómo conserva la flexibilidad sin trasladar el riesgo de manera unilateral.",
+      "model": "La distribuidora necesita responder a cambios imprevistos en sus costos, mientras que la cooperativa requiere garantías frente a decisiones unilaterales. Propongo una revisión trimestral basada en costos documentados, con un plazo de respuesta y un mecanismo de negociación compartido. Así se conserva el margen de adaptación, pero se reduce la incertidumbre que recaería exclusivamente en los productores."
     }
   ],
   "scenes": [
