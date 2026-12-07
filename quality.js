@@ -148,13 +148,18 @@ function correction(value,expected,activity={}){
  const spanish=/translate (?:into|to) spanish|write (?:in )?spanish|^build:|^listen and write/i.test(activity.prompt||"")||["build","conjugation","correction","listening"].includes(activity.type);
  // The explicit female-group prompt requires the subject pronoun to show gender.
  if(spanish&&t.join(" ")==="ellas están en casa"){
-  if(!g.has("ellas"))add("Ellas means ‘they’ for an all-female group. Spanish often drops subject pronouns, but this prompt asks you to show the group’s gender.");
+  if(!g.has("ellas"))add("Ellas means ‘they’ for an all-female group. Spanish often drops subject pronouns, but the model uses ellas to show the group’s gender.");
   if(!g.has("están")||g.has("es"))add("Use están (estar) for where people are. Están already means ‘they are’; don’t add es. Write the accent on á.");
   if(!g.has("en")||g.has("in"))add("En casa is the natural Spanish expression for ‘at home’. Use en, not English in.");
  }else if(spanish){
   const ser=new Set(["soy","eres","es","somos","son"]),estar=new Set(["estoy","estás","está","estamos","están"]);
   const subjects={yo:"I",tú:"informal singular you",él:"he",ella:"she",usted:"formal singular you",nosotros:"we (male or mixed group)",nosotras:"we (female group)",ellos:"they (male or mixed group)",ellas:"they (female group)",ustedes:"plural you"};
   const articles={el:"masculine singular",la:"feminine singular",los:"masculine plural",las:"feminine plural",un:"masculine singular",una:"feminine singular",unos:"masculine plural",unas:"feminine plural"};
+  // Reviewed regular present-tense paradigms; give an agreement hint only when
+  // both forms belong to the same known verb, avoiding guessed conjugations.
+  const regular=[["ar",["habl","trabaj","estudi","compr","camin","prepar","practic","visit","escuch","llam","tom","necesit","busc","lleg","ayud","esper","viaj"]],["er",["com","beb","aprend","vend","comprend"]],["ir",["viv","escrib","abr","compart","recib"]]];
+  const endings={ar:["o","as","a","amos","an"],er:["o","es","e","emos","en"],ir:["o","es","e","imos","en"]};
+  const regularVerb=(from,to)=>regular.some(([kind,stems])=>stems.some(stem=>endings[kind].some(end=>stem+end===from)&&endings[kind].some(end=>stem+end===to)));
   for(const {from,to} of best.changes){
    if(from&&to&&acute(from)===acute(to)&&from!==to){add("Write "+to+" with the exact accent shown; accents can distinguish pronunciation, meaning or verb tense.");continue;}
    if(to==="en"&&from==="in")add("Use Spanish en for ‘in’ or ‘at’ in this phrase.");
@@ -164,6 +169,7 @@ function correction(value,expected,activity={}){
    else if(to&&estar.has(to)&&ser.has(from))add("Use "+to+" (estar) in this model, not "+from+" (ser). Estar commonly describes location or a state; ser commonly describes identity, origin or classification.");
    else if(to&&ser.has(to)&&estar.has(from))add("Use "+to+" (ser) in this model, not "+from+" (estar). Ser commonly describes identity, origin or classification.");
    else if(to&&from&&((estar.has(to)&&estar.has(from))||(ser.has(to)&&ser.has(from))))add("Match the verb to the subject: use "+to+" here, rather than "+from+".");
+   else if(from&&to&&regularVerb(from,to))add("Both forms are from the same verb. Match its ending to the subject in this sentence: "+to+", not "+from+".");
    else if(to==="no"&&!from)add("Include no to preserve the negative meaning of this sentence.");
   }
  }

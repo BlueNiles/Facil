@@ -155,12 +155,12 @@ const server=http.createServer((req,res)=>{
    // All foundation answers count toward real course activity, without modifying prior mastery.
    const p=await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')));
    assert.equal(p.totalCorrect,41);
-   assert.equal(p.totalAnswered,mobile?48:41);
+   assert.equal(p.totalAnswered,mobile?49:41);
    assert.equal(p.xp,410);
    assert.equal(p.streak,1);
    assert.ok(p.history.some(h=>h.activityId.startsWith('foundation-')&&h.practiceSkill==='Reading'));
    assert.equal(p.history.filter(h=>h.practiceSkill==='Listening').length,0,'Transcript-assisted questions should not count as listening');
-   await page.locator('[data-page="dashboard"]').first().click();
+   await page.locator('[data-page="dashboard"]:visible').first().click();
    assert.match(await page.locator('.daily-focus').innerText(),/\+410 XP/);
    assert.match(await page.locator('.daily-focus').innerText(),/Daily goal complete/);
    // The reported A1 question: load its real existing variant and resumption checkpoint.

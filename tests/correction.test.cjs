@@ -9,7 +9,7 @@ const cases=[
  ['Ella es en casa','Ella está en casa.','estar'],
  ['Soy en México','Estoy en México.','estar'],
  ['Ellos están en casa','Ellas están en casa.','female group'],
- ['Tú comes fruta','Tú come fruta.',''], // comparison still works where no safe grammar rule applies
+ ['Tú come fruta','Tú comes fruta.','ending'],
  ['Tu comes fruta','Tú comes fruta.','accent'],
  ['los casa','la casa','feminine singular'],
  ['in casa','en casa','Spanish en'],
