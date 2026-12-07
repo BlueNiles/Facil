@@ -1,0 +1,29 @@
+name: Facil word study checks
+on:
+  push:
+    branches: [word-study-215]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Clone tested revision
+        env:
+          TEST_REF: ${{ github.ref_name }}
+          TEST_SHA: ${{ github.sha }}
+        run: |
+          git clone --no-tags --single-branch --branch "$TEST_REF" "https://github.com/${{ github.repository }}.git" .
+          git checkout --detach "$TEST_SHA"
+          test "$(git rev-parse HEAD)" = "$TEST_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node content-check.mjs
+      - run: node tests/correction.test.cjs
+      - run: node tests/word-study.test.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/foundation-pilot.test.cjs

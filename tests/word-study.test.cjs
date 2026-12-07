@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');global.window={};require('../quality.js');require('../study-tools.js');
+const S=window.FacilStudy,Q=window.FacilQuality;
+const b=S.breakdown('La botella está a la derecha de las tazas.');
+assert.equal(b.tokens.length,9);assert.equal(b.tokens[1].meaning,'bottle');assert.equal(b.tokens[8].meaning,'cups');assert.ok(b.chunks.some(x=>x.phrase==='a la derecha de'));assert.equal(b.translation,'The bottle is to the right of the cups.');
+const c=S.breakdown('Hay dos tazas en la mesa.');assert.equal(c.tokens.length,6);assert.equal(c.tokens[0].meaning,'there is / there are');assert.ok(c.chunks.some(x=>x.phrase==='en la mesa'));
+const e=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const panel=S.panel('Hay dos tazas en la mesa.',e,{action:'imm-word'});assert.equal((panel.match(/class="word-study-item"/g)||[]).length,6);assert.ok(panel.includes('data-action="imm-word"'));assert.ok(!panel.includes('data-action="imm-answer"'));
+const a={type:'translation',prompt:'Translate into Spanish: I speak Spanish.',answers:['Yo hablo español.']};
+assert.ok(Q.grade('Hablo español.',Q.acceptedAnswers(a),a).correct);
+const f={type:'translation',prompt:'Translate into Spanish: They are at home (female group).',answers:['Ellas están en casa.']};
+assert.deepEqual(Q.acceptedAnswers(f),f.answers);assert.equal(Q.grade('Están en casa.',Q.acceptedAnswers(f),f).correct,false);
+assert.equal(S.repair('estan es in casa',f.answers,f).answer,'están');
+assert.deepEqual(Q.acceptedAnswers({...a,type:'listening'}),a.answers);
+assert.deepEqual(Q.acceptedAnswers({...a,strict:true}),a.answers);
+assert.equal(Object.keys(S.contextPrompts).length,24);
+console.log('PASS: exact kitchen word/phrase meanings, separate audio, reviewed alternate translations, strict dictation and female group, targeted repair, 24 context prompts');

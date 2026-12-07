@@ -177,9 +177,30 @@ function correction(value,expected,activity={}){
  // These are differences from the closest model, not a claim of a complete diagnosis.
  return {answer:best.answer,changes:best.changes.slice(0,12),tips:tips.slice(0,4)};
 }
+// Reviewed natural alternatives; never infer arbitrary paraphrases or change dictation/build rules.
+const reviewedAlternatives={
+ "me llamo hannia":["Mi nombre es Hannia."],"me llamo lupe":["Mi nombre es Lupe."],"me llamo isaiah":["Mi nombre es Isaiah."],"me llamo pillo":["Mi nombre es Pillo."],
+ "yo hablo español":["Hablo español."],"tú comes fruta":["Comes fruta."],"nosotros aprendemos español":["Aprendemos español."],
+ "usted trabaja aquí":["Trabaja usted aquí."],"yo trabajo":["Trabajo."],"nosotros practicamos español":["Practicamos español."],
+ "quisiera una limonada por favor":["Me gustaría una limonada, por favor."],"quisiera un vaso de agua":["Me gustaría un vaso de agua."],
+ "quisiera agua por favor":["Me gustaría agua, por favor."],"nos vemos mañana":["Hasta mañana."],"hasta mañana":["Nos vemos mañana."],
+ "me llamo maría":["Mi nombre es María."],"me llamo ana":["Mi nombre es Ana."],"me llamo abel":["Mi nombre es Abel."],
+ "me trae la cuenta por favor":["¿Me puede traer la cuenta, por favor?"],
+ "qué gusto verte":["Mucho gusto de verte."],"soy de méxico":["Yo soy de México."],
+ "vivo en puebla":["Yo vivo en Puebla."],"no entiendo":["No comprendo."],
+ "espero que estés bien":["Espero que te encuentres bien."],"en otras palabras":["Dicho de otro modo."],
+ "sin embargo":["No obstante."],"por lo tanto":["Por consiguiente."],"en resumen":["En síntesis."]
+};
+function acceptedAnswers(a){
+ const base=(a.answers||[a.answer]).filter(x=>typeof x==="string");
+ if(a.options||a.type!=="translation"||a.strict||!/^translate into spanish:/i.test(a.prompt||""))return base;
+ // Exact target and task context ensure alternative preserves the intended message.
+ if(/female group|male group|\bformal\b|subject pronoun|conjugat|using|with the|use the/i.test(a.prompt))return base;
+ return [...new Set([...base,...base.flatMap(x=>reviewedAlternatives[normalize(x)]||[])])];
+}
 function options(a){const distractors=a.prompt==="What does this mean?"?alternatives[a.answer]:null;return distractors?[a.answer,...distractors]:a.options;}
 const characters=["Hannia","Lupe","Hoka","Maria","María","Abel","Pillo","Isaiah","Cruz","L","Martinez","Martínez","Chico","Perro"];
 const namePattern=new RegExp("\\b(?:"+characters.join("|")+")\\b","g");
 function names(s){return [...new Set((String(s).match(namePattern)||[]).map(x=>acute(x.toLowerCase())))].sort().join("|");}
-window.FacilQuality={grade,options,names,alternatives,normalize,correction};
+window.FacilQuality={grade,options,names,alternatives,normalize,correction,acceptedAnswers};
 })();

@@ -22,7 +22,23 @@ for(let i=3;i<P.count;i++)s=P.advance(s,true);
 assert.equal(s.missed.length,2);assert.ok(P.valid(s));
 assert.ok(P.current(s).prompt.includes('Abel'));s=P.advance(s,true);assert.ok(P.current(s).prompt.includes('Ana'));
 assert.equal(P.valid(P.advance(s,true)),false);
-console.log('PASS: pilot adaptation, missed-skill follow-up, checkpoint validity');
+for(let i=0;i<P.units.length;i++){
+ const u=P.units[i];let state=P.fresh(i);
+ assert.equal(P.lessonIndex(state),i);assert.ok(P.valid(state));assert.equal(P.countFor(state),u.stages.length);
+ assert.equal(u.repairs.length,u.stages.length);
+ for(const stage of u.stages){
+  for(const q of [stage.q,stage.support].filter(Boolean)){
+   assert.ok(q.prompt&&q.why&&q.answers.length);
+   if(q.options){assert.equal(new Set(q.options).size,q.options.length);assert.ok(q.options.includes(q.answers[0]));}
+   if(q.kind==='build'){const wanted=q.answers[0].replace(/[.,!?]+$/,'').split(' ');const bank=[...q.tiles];for(const w of wanted){const index=bank.indexOf(w);assert.ok(index>=0,'Missing tile: '+w);bank.splice(index,1);}}
+   if(q.kind==='listen')assert.ok(q.audio);
+  }
+  assert.ok(P.valid(state));state=P.advance(state,false);
+ }
+ for(const repair of u.repairs){assert.ok(P.valid(state));assert.equal(P.current(state).prompt,repair.prompt);assert.ok(repair.options.includes(repair.answers[0]));state=P.advance(state,true);}
+ assert.ok(!P.valid(state));
+}
+console.log('PASS: all six foundation lesson datasets, adaptive branches, distinct contextual reviews, checkpoint validity');
 
 const server=http.createServer((req,res)=>{
  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\/Facil\//,'')||'index.html';
@@ -60,7 +76,17 @@ const server=http.createServer((req,res)=>{
    await click('path-pilot-home');
    await page.getByText('Me llamo Ana.',{exact:true}).waitFor();
    await click('path-pilot-practice');
-   await page.getByRole('button',{name:mobile?'Hasta luego, María.':'Me llamo María.',exact:true}).click();
+   assert.equal(await page.locator('body.lesson-focus').count(),1,'Focused lesson shell');
+   assert.equal(await page.locator('.sidebar').isVisible(),false);
+   if(mobile)await page.getByRole('button',{name:'Hasta luego, María.',exact:true}).click();
+   else{
+     assert.equal(await page.locator('.pilot-bank .pilot-tile').count(),5);
+     await page.locator('.pilot-bank').getByRole('button',{name:'gusto',exact:true}).click();
+     await page.locator('.pilot-built').getByRole('button',{name:'gusto',exact:true}).click();
+     for(const word of ['Me','llamo','María'])await page.locator('.pilot-bank').getByRole('button',{name:word,exact:true}).click();
+     await click('path-pilot-submit-build');
+     await page.getByRole('status').filter({hasText:'Muy bien'}).waitFor();
+   }
    await click('path-pilot-next');await click('path-pilot-practice');
    assert.equal(await page.locator('.pilot-choice:not([disabled])').count(),0,'Listening must start or be assisted');
    await click('path-pilot-transcript');await page.getByRole('button',{name:'My name is Ana.',exact:true}).click();await click('path-pilot-next');
@@ -77,13 +103,144 @@ const server=http.createServer((req,res)=>{
     await page.getByRole('button',{name:'Me llamo Abel.',exact:true}).click();await click('path-pilot-next');
    }
    await page.getByRole('heading',{name:'¡Excelente!'}).waitFor();
-   assert.equal(await page.locator('.pilot-result strong').textContent(),mobile?'4/6':'6/6');
+   assert.equal(await page.locator('.pilot-result strong').first().textContent(),mobile?'4/6':'6/6');
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway.foundationDone),1);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway.pilot),undefined);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow');
    assert.deepEqual(errors,[]);
+   await click('path-pilot-continue');
+   await page.getByRole('heading',{name:'Learn a new phrase'}).waitFor();
+   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway);
+   for(let i=1;i<P.units.length;i++){
+    const unit=P.units[i],n=unit.stages.length;
+    let state=P.fresh(i);
+    assert.ok(await page.locator('body.lesson-focus').count());
+    assert.equal((await saved()).foundationSessions[i].step,0);
+    for(let j=0;j<n;j++){
+     if(unit.stages[j].phrase)await click('path-pilot-practice');
+     const q=P.current(state,'auto');
+     assert.equal(await page.locator('.pilot-question h2').textContent(),q.prompt);
+     if(q.kind==='listen')await click('path-pilot-transcript');
+     const wrong=mobile&&j===0;
+     if(q.options){const value=wrong?q.options.find(x=>x!==q.answers[0]):q.answers[0];await page.getByRole('button',{name:value,exact:true}).click();}
+     else if(q.kind==='build'){
+      for(const word of q.answers[0].replace(/[.,!?]+$/,'').split(' '))await page.locator('.pilot-bank').getByRole('button',{name:word,exact:true}).click();
+      await click('path-pilot-submit-build');
+     }else{await page.locator('#pilot-answer').fill(q.answers[0]);await click('path-pilot-submit');}
+     await page.getByRole('status').filter({hasText:wrong?'Not quite':'Muy bien'}).waitFor();
+     await click('path-pilot-next');state=P.advance(state,!wrong);
+     if(j===0){
+      await click('path-foundation-list');
+      await page.locator('[data-action="path-foundation"][data-value="0"]').click();
+      await click('path-foundation-list');
+      assert.equal((await saved()).foundationSessions[i].step,1);
+      await page.reload();await click('path-foundation-home');
+      assert.equal((await saved()).foundationSessions[i].step,1);
+     }
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow');
+    }
+    if(mobile){const repair=P.current(state);await page.getByRole('heading',{name:'Practice a missed skill'}).waitFor();await page.getByRole('button',{name:repair.answers[0],exact:true}).click();await click('path-pilot-next');}
+    await page.getByRole('heading',{name:'¡Excelente!'}).waitFor();
+    assert.equal(await page.locator('.pilot-result strong').first().textContent(),(mobile?n-1:n)+'/'+n);
+    assert.equal((await saved()).foundationDone,i+1);
+    assert.equal((await saved()).foundationSessions?.[i],undefined);
+    if(i<P.units.length-1)await click('path-pilot-continue');
+   }
+   assert.equal((await saved()).foundationDone,6);
+   assert.equal(await page.getByRole('button',{name:'Start A1 →',exact:true}).isVisible(),true);
    await click('path-foundation-list');
-   await page.getByRole('heading',{name:'Your first Spanish conversation',exact:true}).waitFor();
+   assert.equal(await page.locator('body.lesson-focus').count(),0);
+   assert.equal(await page.getByRole('button',{name:'Review',exact:true}).count(),6);
+   assert.deepEqual(errors,[]);
+   // All foundation answers count toward real course activity, without modifying prior mastery.
+   const p=await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')));
+   assert.equal(p.totalCorrect,41);
+   assert.equal(p.totalAnswered,mobile?49:41);
+   assert.equal(p.xp,410);
+   assert.equal(p.streak,1);
+   assert.ok(p.history.some(h=>h.activityId.startsWith('foundation-')&&h.practiceSkill==='Reading'));
+   assert.equal(p.history.filter(h=>h.practiceSkill==='Listening').length,0,'Transcript-assisted questions should not count as listening');
+   await page.locator('[data-page="dashboard"]:visible').first().click();
+   assert.match(await page.locator('.daily-focus').innerText(),/\+410 XP/);
+   assert.match(await page.locator('.daily-focus').innerText(),/Daily goal complete/);
+   // The reported A1 question: load its real existing variant and resumption checkpoint.
+   const question=await page.evaluate(()=>{
+     const ls=window.FacilCurriculum.course.flatMap(u=>u.lessons),l=ls.find(l=>l.id==='a1-1-subject-pronouns');
+     const bank=window.FacilLessonVariants.buildDecks([l]).get(l.id);
+     let variant=0,next=-1;
+     for(let i=0;i<bank.length;i++){const index=bank[i].findIndex(q=>q.prompt==='Translate into Spanish: They are at home (female group).');if(index>=0){variant=i;next=index;break;}}
+     const progress=JSON.parse(localStorage.getItem('facil-progress-v2'));progress.pathway=null;progress.placementStart=l.id;progress.lessonSessions[l.id]={variant,next,correct:0};
+     localStorage.setItem('facil-progress-v2',JSON.stringify(progress));return {variant,next};
+   });
+   assert.ok(question.next>=0);
+   await page.reload();await click('resume');
+   await page.getByRole('heading',{name:'Translate into Spanish: They are at home (female group).'}).waitFor();
+   await page.locator('#text-answer').fill('estan es in casa');await click('submit-text');
+   const correction=page.locator('.answer-coaching');
+   await correction.waitFor();
+   const detail=await correction.innerText();
+   for(const text of ['estan es in casa','Ellas están en casa.','all-female group','don’t add es','accent on á','En casa'])assert.ok(detail.includes(text),text);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   assert.deepEqual(errors,[]);
+   const repair=page.locator('details').filter({has:page.getByText('Practice this mistake',{exact:true})});
+   await repair.locator('summary').click();
+   await repair.getByRole('button',{name:'es',exact:true}).click();
+   await repair.getByText('Try again.',{exact:false}).waitFor();
+   await repair.getByRole('button',{name:'están',exact:true}).click();
+   await repair.getByText('¡Muy bien!',{exact:false}).waitFor();
+   await page.getByRole('button',{name:'← Exit'}).click();
+   await page.locator('[data-page="practice"]:visible').first().click();
+   await page.getByRole('button',{name:'Communication',exact:false}).first().click();
+   await page.locator('[data-page="immersion"]:visible').first().click();
+   await page.locator('[data-action="imm-level"][data-value="A1"]').click();
+   await page.locator('[data-action="imm-start"][data-id="cocina"]').click();
+   assert.equal(await page.locator('[data-action="imm-answer"]').isEnabled(),false);
+   for(const ans of ['Dos','A la izquierda','a la izquierda']){
+     const q=page.locator('.imm-question');
+     await q.locator('[data-action="imm-word"]').first().click();
+     assert.equal(await q.locator('[data-action="imm-answer"]').isEnabled(),false);
+     assert.equal(await q.locator('.feedback').count(),0);
+     await q.locator('[data-action="imm-select"]').filter({hasText:new RegExp('^'+ans+'$','i')}).click();
+     assert.equal(await q.locator('.feedback').count(),0);
+     await q.locator('[data-action="imm-answer"]').click();
+     if(ans==='a la izquierda'){
+       assert.match(await q.locator('.feedback').innerText(),/The bottle is to the right of the cups/);
+       assert.equal(await q.locator('.word-study-item').count(),9);
+       assert.match(await q.locator('.word-study-chunks').innerText(),/a la derecha de/);
+       await q.locator('.word-study-grid').getByRole('button',{name:'Hear botella',exact:true}).click();
+       assert.equal(await q.locator('.feedback').count(),1);
+     }
+     await q.locator('[data-action="imm-next"]').click();
+   }
+   const bank=page.locator('.imm-word-bank');
+   assert.equal(await bank.locator('[data-action="imm-build-add"]').count(),6);
+   await bank.getByRole('button',{name:'Hear Hay',exact:true}).click();
+   assert.equal(await page.locator('[data-action="imm-build-remove"]').count(),0);
+   for(const w of ['Hay','dos','tazas','en','la','mesa'])await bank.getByRole('button',{name:w,exact:true}).click();
+   await page.getByRole('button',{name:'Check sentence',exact:true}).click();
+   assert.match(await page.locator('.imm-build-target').innerText(),/Hay\s+dos\s+tazas\s+en\s+la\s+mesa/);
+   assert.match(await page.locator('.word-study').filter({hasText:'There are two cups on the table.'}).innerText(),/there is \/ there are/);
+   await page.getByRole('button',{name:'Show example',exact:true}).click();
+   await page.getByText('There is bread and there are two cups on the table.',{exact:true}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Visual word-study horizontal overflow');
+   await page.locator('[data-action="imm-catalog"]').first().click();
+   await page.locator('[data-page="practice"]:visible').first().click();
+   await page.getByRole('button',{name:'Communication',exact:false}).first().click();
+   await page.locator('[data-page="simulator"]:visible').first().click();
+   await page.locator('[data-action="sim-start"][data-value="tacos"]').click();
+   await page.getByRole('button',{name:'Me da dos tacos, por favor.',exact:true}).click();
+   await page.getByRole('button',{name:'Continue conversation →',exact:true}).click();
+   await page.locator('#sim-answer').waitFor();
+   await page.locator('#sim-answer').fill('Sí, con todo, por favor.');
+   await page.getByRole('button',{name:'Check reply',exact:true}).click();
+   await page.getByRole('button',{name:'Continue conversation →',exact:true}).click();
+   await page.locator('#sim-answer').fill('Nada más, gracias.');
+   await page.getByRole('button',{name:'Check reply',exact:true}).click();
+   await page.getByRole('button',{name:'Finish conversation →',exact:true}).click();
+   await page.getByRole('heading',{name:'¡Bien hecho!'}).waitFor();
+   assert.deepEqual(errors,[]);
+   console.log('PASS: real kitchen exercise, separate word playback, word and phrase glosses, ordered sentence, open model, personalized repair and adaptive conversation');
+   console.log('PASS: live app fixture, reported A1 answer correction, daily XP, history, streak and transcript attribution');
    console.log('PASS:',mobile?'mobile: supported path, correction & retry':'desktop: challenge, typed recall, resume and recorded-audio request');
    await ctx.close();
   }
