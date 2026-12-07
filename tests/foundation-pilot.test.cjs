@@ -315,7 +315,7 @@ const server=http.createServer((req,res)=>{
    console.log('PASS: live app fixture, reported A1 answer correction, daily XP, history, streak and transcript attribution');
    await page.locator('[data-page="practice"]:visible').first().click();
    await page.locator('[data-action="practice-group"][data-value="Core language"]').click();
-   await page.locator('[data-page="explorer"]:visible').click();
+   await page.locator('button[data-page="explorer"]:visible').click();
    await page.getByRole('searchbox').fill('The apple is red.');
    await page.getByRole('button',{name:'Search',exact:true}).click();
    await page.getByRole('heading',{name:'La manzana es roja.',exact:true}).waitFor();
@@ -323,10 +323,8 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('heading',{name:'Favorites',exact:true}).waitFor();
    await page.getByRole('button',{name:'Save for spaced review',exact:true}).click();
    await page.getByRole('button',{name:'Open spaced review',exact:true}).waitFor();
-   await page.reload();
-   await page.locator('[data-page="practice"]:visible').first().click();
-   await page.locator('[data-action="practice-group"][data-value="Core language"]').click();
-   await page.locator('[data-page="explorer"]:visible').click();
+   await page.goto(base + '?explorer=1');
+   await page.getByRole('heading',{name:'Fácil Explorer',exact:true}).waitFor();
    await page.getByRole('heading',{name:'Favorites',exact:true}).waitFor();
    await page.getByRole('searchbox').fill('hacer');
    await page.getByRole('button',{name:'Search',exact:true}).click();

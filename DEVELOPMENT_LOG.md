@@ -20,3 +20,5 @@
 - A direct HTTPS request to the public pilot returned `experience.js?v=301-audio`, `explorer.js?v=302`, and `app.js?v=302`. The in-app browser still showed the old shell during the smoke check. Sentence playback completed in that browser.
 - The public Worker manifest reported 10,000 total with 9,994 entries. It has “Buenos días” and “el zapato”; “Buenos” and “días” are absent as standalone entries. This is a coverage observation, not a full recording audit.
 - Cloudflare account access was available, but subscription reads returned a repeated authentication prompt. Explorer has no live provider calls. Remaining work includes reviewing audio coverage and offline playback, broader Phase 2 learning and accessibility refinements, and validating free-plan availability before enabling AI lookup, provider quotas, and the owner dashboard.
+
+- Added `?explorer=1` and a visible lookup link in Practice. The Explorer page now explains which searches are covered. Desktop and mobile CI exercise the direct link.
