@@ -44,7 +44,7 @@ const translations={
 };
 function lookup(w){
  const k=norm(w);if(Object.hasOwn(glossary,k))return glossary[k];
- const bank=window.FacilVocabulary||[];const row=bank.find(x=>norm(x[0]).replace(/^(el|la|los|las) /,"")===k);
+ const bank=window.Facil?.wordBank||window.FacilVocabulary||[];const row=bank.find(x=>norm(x[0]).replace(/^(el|la|los|las) /,"")===k);
  return row?row[1]+" (dictionary meaning)":"Meaning depends on context; no reviewed gloss yet.";
 }
 // Curated sentence-level explanations: explain the pattern, not merely the translation.

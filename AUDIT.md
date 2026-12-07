@@ -1,11 +1,11 @@
-# Fácil audit — release candidate 3.06
+# Fácil audit — releases 3.06 and 3.07
 Date: 2026-12-07. Scope: root production app and development branch, shared backend source, workflows, course data and browser regression tests.
 
 ## Baseline and safeguards
 - Production redesign: 57c17b4b440e6e483fc90d5bff6eaaada330f6f4709346a86425e135e639d636. Development facil-3.0: 3bc7d1a09bc9e22e713893de2ed7f8282cdf4efa7db43dda9f518c5b27a2fc4d. Application files matched; development log differed. Existing audio CI and Pages deployments passed.
 - No audio files, queue data, voice/model, existing learner progress IDs, infrastructure bindings, budget or generation schedule changed. No paid requests made by this audit.
 - Live public manifest reported 10,000/10,000 recorded; 9,994 distinct indexed phrases/files; all 9,994 filename strings match the expected hash MP3 pattern. This is metadata validation, not listening to or downloading every R2 object.
-- Status: candidate CI passed (run 47935464920, commit 341045da6e4f81fa3e5dc3da1813393a6d282ebaafcad560331531ed7bb5b2e7); approved tested frontend promotion. Live Pages verification pending.
+- Status: candidate CI passed (run 47935464920, commit 341045da6e4f81fa3e5dc3da1813393a6d282ebaafcad560331531ed7bb5b2e7); approved tested frontend promotion. 3.06 production commit 1bc575e3b5d54159a1b3e95e958c72e83390daa48dfc981194c90c6da0451386 passed production CI 47935808417. Live browser installed build 306-audit, confirmed offline ready, search, all ten conjugation tenses, dark mode, Javier word and accented-word playback; no app console warnings/errors observed. The 3.07 follow-up passed all development CI checks (47936330425) and is promoted below; live verification pending.
 
 ## Findings and repairs
 | ID / severity | Root cause and affected files | Fix | Verification / deployment |
@@ -17,7 +17,7 @@ Date: 2026-12-07. Scope: root production app and development branch, shared back
 | A05 Medium | Explorer search only recognized exact punctuation and accent variants or full English gloss; explorer.js | Rank exact matches, normalized fallback, retain ñ, handle slash and semicolon glosses and common infinitive search | Automated rank tests passed; tested candidate |
 | A06 Medium | Explorer incorrectly suggested a Spanish breakdown for unknown English queries; explorer.js, study-tools.js | Explicit breakdown action; honest fallback for unknown content; safe URL decoding | Unit/browser checks; tested candidate |
 | A07 Medium | Explorer only offered four of ten verb tenses; conjugations.js, explorer.js | Show all ten; correct traer irregular participle to traído | 54 verbs × 10 tenses structural check and exact regression passed; tested candidate |
-| A08 Medium | Explorer favorites and search history excluded from backups; progress-tools.js, app.js | Optional backwards-compatible fields and rollback; preserve existing Explorer data when restoring older backup | Existing browser favorite reload checks passed; backup-specific round-trip still needs independent test; tested candidate |
+| A08 Medium | Explorer favorites and search history excluded from backups; progress-tools.js, app.js | Optional backwards-compatible fields and rollback; preserve existing Explorer data when restoring older backup | Browser favorite reload checks passed; independent backup-audit.mjs verifies round-trip, legacy preservation, privacy and rollback; tested candidate |
 | A09 Medium | Explorer could continue prior recording when search changed; explorer.js, app.js | Stop the shared playback controller on new search and selection | Browser playback regression; tested candidate |
 | A10 Medium | No real dark-mode preference; styles.css, experience-210.js | System/light/dark with persisted preference, shared palette, focus styling | Desktop/mobile/tablet navigation and theme checks; tested candidate |
 | A11 Medium | Worker refused legitimate Pre-A1 tutor inputs; accepted nested quota paths; backend/worker.mjs | Accept Pre-A1 and exact internal route names | Mock backend tests passed; source only, live Worker not changed |
@@ -33,8 +33,11 @@ Date: 2026-12-07. Scope: root production app and development branch, shared back
 | A21 Medium (open) | Runtime has no dependency manifest; CI uses pinned Playwright but security advisory and full dependency scan not established | Syntax/test coverage expanded; no new dependencies | No vulnerability-free claim; complete supply chain audit remains |
 | A22 Medium (open) | Browser tests target Chromium viewports, not physical devices or complete WCAG review | Add desktop, tablet and mobile route sweep and offline regression | Not a substitute for iOS Safari, hardware audio, full contrast or accessibility audit |
 
+| A23 Medium | Daily vocabulary words such as antojo were present in Explorer but labelled unreviewed in breakdown; study-tools.js | Use the merged course + daily vocabulary word bank for reviewed dictionary glosses | Local automated regression and development CI passed; 3.07 |
+| A24 Medium (open) | Live example Tengo antojo de tacos. is not in the public manifest although antojo and México are recorded | Confirmed honest missing-recording state, no paid synthesis or queue modification | Live 3.06 browser and manifest; remaining audio coverage gap |
+
 ## Tests
 Local: content-check, audit-check, backend-audit, word-study, correction test and JS syntax checks passed. Full GitHub CI checks every tracked JS module, cached asset references, bundled files, FFprobe when installed and Chromium user journeys. Browser mocks isolate remote audio and paid endpoints. GitHub CI 47935464920 passed all steps, including both Chromium desktop and mobile journeys, 32 major route renders each, tablet viewport check, and actual offline reload and 206 byte-range audio. Setup-node@v4 reported a runner deprecation warning; migration remains an infrastructure follow-up.
 
 ## Remaining limitations
-No destructive data or infrastructure action. Full native-device, cross-browser, every-card linguistic/recording review, dependency advisory scan, real R2 inventory and live Worker settings are not complete. Prior adaptive grading, retention, lesson checkpoint, shared playback and animation tests remain enabled. The audio queue is preserved, not regenerated.
+Live Worker health endpoint responded normally with Javier and compact-v1 enabled. No destructive data or infrastructure action. Full native-device, cross-browser, every-card linguistic/recording review, dependency advisory scan, real R2 inventory and live Worker settings are not complete. Prior adaptive grading, retention, lesson checkpoint, shared playback and animation tests remain enabled. The audio queue is preserved, not regenerated.

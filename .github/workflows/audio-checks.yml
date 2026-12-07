@@ -43,6 +43,7 @@ jobs:
       - run: node tests/audit-check.mjs
       - run: node tests/backend-audit.mjs
       - run: node tests/correction.test.cjs
+      - run: node tests/backup-audit.mjs
       - run: node --check experience.js
       - run: node tests/word-study.test.cjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2
