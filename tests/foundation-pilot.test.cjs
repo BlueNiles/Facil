@@ -74,7 +74,7 @@ const server=http.createServer((req,res)=>{
    await click('path-pilot-next');
    await page.reload();
    await click('path-pilot-home');
-   await page.getByText('Me llamo Ana.',{exact:true}).waitFor();
+   await page.locator('.pilot-phrase strong').filter({hasText:'Me llamo Ana.'}).waitFor();
    await click('path-pilot-practice');
    assert.equal(await page.locator('body.lesson-focus').count(),1,'Focused lesson shell');
    assert.equal(await page.locator('.sidebar').isVisible(),false);
