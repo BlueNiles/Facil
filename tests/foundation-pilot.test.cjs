@@ -70,7 +70,8 @@ const server=http.createServer((req,res)=>{
    await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'d'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+wordClip)return route.fulfill({status:200,body:Buffer.from('ID3'),contentType:'audio/mpeg',headers:{'Access-Control-Allow-Origin':'*'}});
     return url.startsWith(base)?route.continue():route.abort();
    });
@@ -332,6 +333,19 @@ const server=http.createServer((req,res)=>{
    await page.getByText('hago',{exact:true}).waitFor();
    assert.deepEqual(errors,[]);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Explorer horizontal overflow');
+   await page.getByRole('searchbox').fill('antojo');
+   await page.getByRole('button',{name:'Search',exact:true}).click();
+   await page.locator('.word-study-model').getByRole('button',{name:'Hear antojo',exact:true}).first().click();
+   await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
+   await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
+   await page.getByRole('searchbox').fill('La taza está cerca de la ventana.');
+   await page.getByRole('button',{name:'Break down Spanish',exact:true}).click();
+   const breakdown=page.locator('article').filter({has:page.getByRole('heading',{name:'Spanish sentence breakdown'})});
+   await breakdown.getByRole('button',{name:'Hear La taza está cerca de la ventana.',exact:true}).waitFor();
+   assert.match(await breakdown.locator('.word-study-grid').innerText(),/taza/i);
+   await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
+   await page.locator('#facil-lesson-audio').getByRole('button',{name:'Use device voice',exact:true}).waitFor();
+
    console.log('PASS: Explorer reverse lookup, favorites across reload, spaced review, and Mexican Spanish verb forms');
    console.log('PASS:',mobile?'mobile: supported path, correction & retry':'desktop: challenge, typed recall, resume and recorded-audio request');
    await ctx.close();
