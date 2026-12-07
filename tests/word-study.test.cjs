@@ -79,3 +79,16 @@ assert.equal(make('Vivo en México.','Vivo in México.').concept,'location-en');
 assert.equal(make('La taza.','El taza.').concept,'article-feminine');
 assert.deepEqual(Object.keys(S.cleanConcepts({'estar-plural':{round:1,streak:0,due:'2026-12-08'},bad:{round:1,streak:0,due:'2026-12-08'}})),['estar-plural']);
 console.log('PASS: fresh transfer prompts, conservative concept selection and valid spaced review state');
+
+const rig=audioCtx.window.FacilExperience.motionModel;
+const cue=word=>rig.speechCues(word).items.map(x=>x.shape);
+assert.equal(cue("hola").join(","),"o,neutral,a","Silent h is not animated");
+assert.equal(cue("queso").join(","),"neutral,e,teeth,o","Silent u after qu is skipped");
+assert.equal(cue("pingüino").join(","),"closed,i,neutral,neutral,u,i,neutral,o","Pronounced diaeresis is preserved");
+assert.equal(cue("mamá").join(","),"closed,a,closed,a");
+assert.ok(rig.cueAt(rig.speechCues("a"),.5).open>rig.cueAt(rig.speechCues("m"),.5).open);
+assert.ok(rig.cueAt(rig.speechCues("u"),.5).width<rig.cueAt(rig.speechCues("i"),.5).width);
+assert.equal(rig.voicedTimeline([0,.8,0,.9])[2],rig.voicedTimeline([0,.8,0,.9])[3],"Silence does not advance text timing");
+assert.equal(rig.blinkAmount(0),0);assert.ok(rig.blinkAmount(1.295)>.95);
+assert.ok(rig.gestureAmount(.42,"celebrate")>rig.gestureAmount(.42,"encourage"));
+console.log("PASS: Spanish viseme estimates, voiced timeline, blink and distinct expressive gestures");

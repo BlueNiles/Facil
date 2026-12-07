@@ -42,7 +42,7 @@ console.log('PASS: all six foundation lesson datasets, adaptive branches, distin
 
 // A deterministic audio clip with alternating speech-energy and silence.
 function speechFixture(){
- const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);
+ const rate=16000,count=rate*7,b=Buffer.alloc(44+count*2);
  b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);
  b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);
  b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(count*2,40);
@@ -89,11 +89,32 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.pilot-phrase .phrase-word').count(),2);
 
    await click('path-pilot-audio');
-   await page.locator('.teacher-question .teacher-canvas-ready canvas').waitFor({timeout:8000});
+   await page.locator('.teacher-question .teacher-speaking.teacher-canvas-ready canvas').waitFor({timeout:8000});
    const firstFrame=await page.locator('.teacher-question canvas').evaluate(c=>c.toDataURL());
-   await page.waitForFunction(before=>document.querySelector('.teacher-question canvas')?.toDataURL()!==before,firstFrame,{timeout:4000});
+   await page.waitForFunction(before=>document.querySelector('.teacher-question .teacher-speaking canvas')?.toDataURL()!==before,firstFrame,{timeout:4000});
+   // Assert actual pixels differ locally, not just data attributes or whole-body CSS.
+   const changedRegion=async (kind,region)=>page.waitForFunction(({kind,region})=>{
+    const canvas=document.querySelector('.teacher-question .teacher-speaking canvas');
+    if(!canvas||Math.abs(Number(canvas.dataset[kind]))<.2)return false;
+    const img=canvas.parentElement.querySelector('img'),base=document.createElement('canvas');base.width=canvas.width;base.height=canvas.height;
+    const ctx=base.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const k=canvas.width/1199,[x,y,w,h]=region.map(n=>Math.round(n*k));
+    const a=ctx.getImageData(x,y,w,h).data,b=canvas.getContext('2d').getImageData(x,y,w,h).data;
+    let diff=0;for(let j=0;j<a.length;j+=4)if(Math.abs(a[j]-b[j])+Math.abs(a[j+1]-b[j+1])+Math.abs(a[j+2]-b[j+2])+Math.abs(a[j+3]-b[j+3])>18)diff++;
+    return diff>15;
+   },{kind,region},{timeout:4500});
+   await changedRegion('gesture',[155,515,270,170]);
+   await changedRegion('blink',[518,290,70,62]);
+   assert.ok(await page.locator('.teacher-question .teacher-speaking canvas').getAttribute('data-viseme'));
+
    await page.locator('[data-action="exp-voice-stop"]').click();
    await page.waitForFunction(()=>!document.querySelector('.teacher-question canvas'));
+   await page.emulateMedia({reducedMotion:'reduce'});
+   await click('path-pilot-audio');
+   await page.locator('.teacher-question .teacher-speaking').waitFor();
+   assert.equal(await page.locator('.teacher-question canvas').count(),0,'Reduced motion keeps static mascot');
+   await page.locator('[data-action="exp-voice-stop"]').click();
+   await page.emulateMedia({reducedMotion:'no-preference'});
    assert.equal(await page.locator('.pilot-choice').count(),0,'Animation must not advance instruction');
    assert.ok(audio.some(u=>u.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3')),'Javier recording not requested');
    await click('path-pilot-practice');
@@ -131,6 +152,7 @@ const server=http.createServer((req,res)=>{
     await page.getByRole('button',{name:'Me llamo Abel.',exact:true}).click();await click('path-pilot-next');
    }
    await page.getByRole('heading',{name:'¡Excelente!'}).waitFor();
+   assert.equal(await page.locator('.pilot-celebration .facil-teacher').count(),1,'Mascot joins lesson celebration');
    assert.equal(await page.locator('.pilot-result strong').first().textContent(),mobile?'4/6':'6/6');
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway.foundationDone),1);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('facil-progress-v2')).pathway.pilot),undefined);

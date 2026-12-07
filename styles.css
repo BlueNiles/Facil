@@ -429,3 +429,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #39
 .teacher-question .facil-teacher>.teacher-motion-canvas{aspect-ratio:1199/1312;transform-origin:50% 93%;height:auto;animation:none!important}
 @media(max-width:420px){.teacher-phrase-row{gap:8px}.teacher-phrase-row>.facil-teacher,.teacher-question-avatar>.facil-teacher{width:90px}}
 @media(prefers-reduced-motion:reduce){.facil-teacher.teacher-canvas-ready>img{visibility:visible!important}}
+
+/* Javier's original full-body art. Canvas motion never changes the answer layout. */
+.pilot-celebration:has(.facil-teacher){width:106px;height:auto;min-height:106px;background:transparent}
+.pilot-celebration>.facil-teacher{width:106px;margin:0;aspect-ratio:1199/1312;overflow:visible}
+.pilot-celebration .teacher-motion-canvas,.teacher-question .teacher-motion-canvas{pointer-events:none;animation:none!important}
+.teacher-question .teacher-canvas-ready>img,.pilot-celebration .teacher-canvas-ready>img{animation:none!important}
+@media(prefers-reduced-motion:reduce){.facil-teacher.teacher-canvas-ready>img{visibility:visible!important}}

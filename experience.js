@@ -55,62 +55,179 @@ function activeTeacher(){
   document.querySelector(".tutor-intro .facil-teacher")||
   document.querySelector(".facil-teacher");
 }
-// Warp only the mouth and lower jaw of the original artwork. The rest of the
-// face is unchanged. A feathered patch prevents seams around the cheeks.
-function mouthPosition(y,energy){
- const top=390, lip=404, lower=439, bottom=463;
- const open=lip+(lower-lip)*(.12+.98*Math.max(0,Math.min(1,energy)));
- return y<=lip?y:y<=lower?lip+(y-lip)*(open-lip)/(lower-lip):open+(y-lower)*(bottom-open)/(bottom-lower);
+// Transcript-guided mouth shapes plus recording energy. This is a lightweight
+// local viseme estimate, not a forced-alignment or phoneme-timestamp service.
+const visemes={a:{open:1,width:1},e:{open:.62,width:1.06},i:{open:.38,width:1.12},o:{open:.72,width:.72},u:{open:.44,width:.65},closed:{open:.035,width:.93},teeth:{open:.24,width:1.05},neutral:{open:.46,width:.94}};
+function speechCues(text){
+ const raw=String(text||"").toLowerCase().normalize("NFC"),out=[];
+ let total=0;
+ for(let i=0;i<raw.length&&out.length<900;i++){
+  const c=raw[i],next=raw[i+1]||"",plain=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  if(!/\p{L}/u.test(c))continue;
+  if(c==="h"&&raw[i-1]!=="c")continue;
+  if((c==="q"||c==="g")&&next==="u"&&/[eéií]/.test(raw[i+2]||"")){i++;}
+  else if(["ch","ll","rr"].includes(c+next))i++;
+  const shape="aeiou".includes(plain)?plain:/[bmp]/.test(plain)?"closed":/[fsz]/.test(plain)?"teeth":"neutral";
+  const weight="aeiou".includes(plain)?1.35:shape==="closed"?.62:.8;
+  out.push({shape,start:total,end:total+weight,char:i});total+=weight;
+ }
+ return {items:out,total};
 }
+function cueAt(plan,position){
+ if(!plan?.items.length)return {name:"neutral",...visemes.neutral};
+ const at=Math.min(plan.total-.0001,Math.max(0,position*plan.total));
+ let lo=0,hi=plan.items.length-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(plan.items[mid].end<=at)lo=mid+1;else hi=mid;}
+ const c=plan.items[lo],a=visemes[c.shape],b=visemes[plan.items[lo+1]?.shape]||a;
+ const mix=Math.max(0,Math.min(1,((at-c.start)/(c.end-c.start)-.72)/.28));
+ return {name:c.shape,open:a.open+(b.open-a.open)*mix,width:a.width+(b.width-a.width)*mix};
+}
+function voicedTimeline(frames){
+ const cumulative=[0];
+ for(const v of frames)cumulative.push(cumulative.at(-1)+(v>.065?.35+.65*v:0));
+ return cumulative;
+}
+function speechPose(now){
+ const v=teacherVoice,a=v?.audio,energy=speechEnergy(now);
+ if(!v||energy<.025)return {name:"rest",open:.015,width:1,energy};
+ let p=0;
+ if(a&&v.voiced?.at(-1)>0){
+  const frame=Math.min(v.voiced.length-2,Math.max(0,a.currentTime/.04)),i=Math.floor(frame);
+  p=(v.voiced[i]+(v.voiced[i+1]-v.voiced[i])*(frame-i))/v.voiced.at(-1);
+ }else if(a&&Number.isFinite(a.duration)&&a.duration>0)p=a.currentTime/a.duration;
+ else{const elapsed=Math.max(0,(now-v.started)/1000),plan=v.cues;const index=v.boundaryChar;
+  const anchor=Number.isFinite(index)?plan?.items.find(c=>c.char>=index):null;
+  p=anchor?anchor.start/plan.total+Math.max(0,(now-v.boundary)/1000)*(v.rate||1)*9/plan.total:elapsed*(v.rate||1)*9/Math.max(1,plan?.total||1);}
+ const pose=cueAt(v.cues,p);
+ return {...pose,open:Math.max(.018,pose.open*(.28+.72*energy)),energy};
+}
+function mouthPosition(y,open){
+ const lip=404,lower=439,bottom=463;
+ const end=lip+(lower-lip)*(.055+1.04*Math.max(0,Math.min(1,open)));
+ return y<=lip?y:y<=lower?lip+(y-lip)*(end-lip)/(lower-lip):end+(y-lower)*(bottom-end)/(bottom-lower);
+}
+function blinkAmount(elapsed,first=1.2){
+ const period=3.7,phase=elapsed<first?-1:(elapsed-first)%period;
+ return phase>=0&&phase<.19?Math.sin(Math.PI*phase/.19)**1.5:0;
+}
+function gestureAmount(elapsed,mood,energy=0){
+ if(mood==="celebrate")return Math.sin(Math.PI*Math.min(1,elapsed/.85))*.95;
+ if(mood==="encourage")return Math.sin(Math.PI*Math.min(1,elapsed/.95))*.45;
+ return Math.sin(elapsed*2.4)*Math.min(.75,energy*.9);
+}
+let teacherIdleTimer=0,teacherIdleUntil=0,teacherIdleStart=0,teacherIdleReaction=false;
 function resetTeacherMotion(){
  if(teacherFrame)window.cancelAnimationFrame?.(teacherFrame);
  teacherFrame=0;
+ if(teacherIdleTimer)window.clearTimeout(teacherIdleTimer);
+ teacherIdleTimer=0;teacherIdleUntil=0;
  if(teacherTarget){teacherTarget.classList.remove("teacher-canvas-ready");teacherMotion?.canvas.remove();}
  teacherTarget=null;teacherMotion=null;lastTeacherFrame=0;
 }
+function idleTeacher(){return document.querySelector(".teacher-question .facil-teacher,.tutor-intro .facil-teacher,.teacher-result .facil-teacher,.pilot-celebration .facil-teacher");}
+function scheduleIdle(){
+ if(teacherSpeaking||reducedMotion()||!window.requestAnimationFrame||!idleTeacher()||teacherIdleTimer||teacherFrame)return;
+ teacherIdleTimer=window.setTimeout(()=>{
+  teacherIdleTimer=0;teacherIdleReaction=false;
+  if(teacherSpeaking||reducedMotion()||!idleTeacher()||document.hidden)return;
+  teacherIdleStart=clock();teacherIdleUntil=teacherIdleStart+240;
+  teacherFrame=window.requestAnimationFrame(animateTeacher);
+ },3000+Math.random()*2200);
+}
+function maskPatch(pc,w,h){
+ pc.globalCompositeOperation="destination-in";
+ let g=pc.createLinearGradient(0,0,w,0);for(const [n,c] of [[0,"transparent"],[.13,"black"],[.87,"black"],[1,"transparent"]])g.addColorStop(n,c);pc.fillStyle=g;pc.fillRect(0,0,w,h);
+ g=pc.createLinearGradient(0,0,0,h);for(const [n,c] of [[0,"transparent"],[.12,"black"],[.88,"black"],[1,"transparent"]])g.addColorStop(n,c);pc.fillStyle=g;pc.fillRect(0,0,w,h);pc.globalCompositeOperation="source-over";
+}
+// Original eye pixels close through a vertical eyelid warp; skin above the
+// eye stretches down while the iris compresses to the closing lid line.
+function drawEye(ctx,img,patch,pc,x,y,w,h,upper,lower,blink,lift,scale){
+ patch.width=w;patch.height=h;
+ const mid=upper+(lower-upper)*.79,top=upper+(mid-upper)*blink,bottom=lower-(lower-mid)*blink;
+ const map=t=>t<=upper?t+(top-upper)*(t/upper):t<=lower?top+(t-upper)*(bottom-top)/(lower-upper):bottom+(t-lower)*(h-bottom)/(h-lower);
+ for(let t=0;t<h;t+=2){const end=Math.min(h,t+2),dy=map(t),dh=map(end)-dy;pc.drawImage(img,x,y+t,w,end-t,0,dy,w,Math.max(.4,dh)+.25);}
+ maskPatch(pc,w,h);ctx.drawImage(patch,x*scale,(y-lift)*scale,w*scale,h*scale);
+}
+function drawBrow(ctx,img,patch,pc,x,y,w,h,amount,scale){
+ if(Math.abs(amount)<.05)return;
+ patch.width=w;patch.height=h;
+ const map=t=>t-amount*6*Math.sin(Math.PI*t/h)**2;
+ for(let t=0;t<h;t+=2){const end=Math.min(h,t+2),dy=map(t),dh=map(end)-dy;pc.drawImage(img,x,y+t,w,end-t,0,dy,w,dh+.25);}
+ maskPatch(pc,w,h);ctx.drawImage(patch,x*scale,y*scale,w*scale,h*scale);
+}
+function drawArm(ctx,img,scale,gesture){
+ if(Math.abs(gesture)<.025)return;
+ // Deform the outstretched forearm progressively toward the shoulder pivot.
+ // The book-holding hand and torso remain static.
+ const x0=150,x1=470,y0=465,y1=735;
+ ctx.clearRect(x0*scale,y0*scale,(x1-x0)*scale,(y1-y0)*scale);
+ for(let x=x0;x<x1;x+=5){
+  const width=Math.min(5,x1-x),weight=Math.pow(Math.max(0,(x1-x-8)/(x1-x0-8)),1.25),dy=-gesture*49*weight;
+  ctx.drawImage(img,x,y0,width,y1-y0,x*scale,(y0+dy)*scale,(width+.32)*scale,(y1-y0)*scale);
+ }
+}
 function animateTeacher(now){
  teacherFrame=0;
- if(!teacherSpeaking||reducedMotion()){resetTeacherMotion();return;}
- const target=activeTeacher();
- if(target!==teacherTarget){resetTeacherMotion();teacherTarget=target;}
+ const active=teacherSpeaking||teacherIdleUntil>now;
+ if(!active||reducedMotion()||document.hidden){resetTeacherMotion();scheduleIdle();return;}
+ const target=teacherSpeaking?activeTeacher():idleTeacher();
+ if(target!==teacherTarget){
+  const until=teacherIdleUntil,started=teacherIdleStart;resetTeacherMotion();teacherIdleUntil=until;teacherIdleStart=started;teacherTarget=target;
+ }
  const img=target?.querySelector("img");
  if(img?.complete&&img.naturalWidth===1199&&img.naturalHeight===1312){
   try{
    if(!teacherMotion){
     const canvas=document.createElement("canvas"),patch=document.createElement("canvas");
     canvas.className="teacher-motion-canvas";canvas.setAttribute("aria-hidden","true");
-    canvas.width=420;canvas.height=Math.round(420*1312/1199);patch.width=146;patch.height=73;
+    canvas.width=540;canvas.height=Math.round(540*1312/1199);
     const ctx=canvas.getContext("2d"),pc=patch.getContext("2d");
     if(!ctx||!pc)throw Error("Canvas unavailable");
-    teacherMotion={canvas,ctx,patch,pc,energy:0};
+    teacherMotion={canvas,ctx,patch,pc,open:.2,width:1,energy:0,started:now};
     target.append(canvas);
    }
    if(now-lastTeacherFrame>=32||!lastTeacherFrame){
-    const m=teacherMotion,{canvas,ctx,patch,pc}=m;
-    const energy=speechEnergy(now);
-    m.energy+=(energy-m.energy)*.68;
+    const m=teacherMotion,{canvas,ctx,patch,pc}=m,elapsed=(now-m.started)/1000;
+    const pose=teacherSpeaking?speechPose(now):{name:"rest",open:.02,width:1,energy:0};
+    m.open+=(pose.open-m.open)*.65;m.width+=(pose.width-m.width)*.65;m.energy+=(pose.energy-m.energy)*.5;
+    const mood=teacherSpeaking||teacherIdleReaction?target.dataset.teacherMood:"thinking",scale=canvas.width/1199;
+    const blink=teacherSpeaking?blinkAmount(elapsed):Math.sin(Math.PI*Math.min(1,Math.max(0,(now-teacherIdleStart)/240)))**1.5;
+    const expression=mood==="celebrate"?Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.85))):mood==="encourage"?-.4*Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.95))):m.energy*.45;
+    const gesture=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?gestureAmount(elapsed,mood,m.energy):0;
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    pc.clearRect(0,0,146,73);
-    for(let y=390;y<463;y+=2){
-     const end=Math.min(463,y+2),dy=mouthPosition(y,m.energy)-390,dh=mouthPosition(end,m.energy)-390-dy;
-     pc.drawImage(img,540,y,146,end-y,0,dy,146,dh+.3);
+    drawArm(ctx,img,scale,gesture);
+    if(teacherSpeaking){
+     patch.width=146;patch.height=73;
+     const center=73,inner=51,half=inner*m.width;
+     for(let y=390;y<463;y+=2){
+      const end=Math.min(463,y+2),dy=mouthPosition(y,m.open)-390,dh=mouthPosition(end,m.open)-390-dy;
+      const left=center-half,right=center+half;
+      pc.drawImage(img,540,y,22,end-y,0,dy,left+.3,dh+.3);
+      pc.drawImage(img,562,y,102,end-y,left,dy,right-left+.3,dh+.3);
+      pc.drawImage(img,664,y,22,end-y,right,dy,146-right,dh+.3);
+     }
+     maskPatch(pc,146,73);ctx.drawImage(patch,540*scale,390*scale,146*scale,73*scale);
     }
-    pc.globalCompositeOperation="destination-in";
-    let g=pc.createLinearGradient(0,0,146,0);g.addColorStop(0,"transparent");g.addColorStop(.13,"black");g.addColorStop(.87,"black");g.addColorStop(1,"transparent");pc.fillStyle=g;pc.fillRect(0,0,146,73);
-    g=pc.createLinearGradient(0,0,0,73);g.addColorStop(0,"transparent");g.addColorStop(.12,"black");g.addColorStop(.86,"black");g.addColorStop(1,"transparent");pc.fillStyle=g;pc.fillRect(0,0,146,73);pc.globalCompositeOperation="source-over";
-    const scale=canvas.width/1199;ctx.drawImage(patch,540*scale,390*scale,146*scale,73*scale);
-    canvas.style.transform=target.closest(".teacher-question")?`translateY(${-m.energy*1.4}%) rotate(${Math.sin(now/410)*.8*m.energy}deg)`:"";
+    drawBrow(ctx,img,patch,pc,505,243,96,49,expression,scale);
+    drawBrow(ctx,img,patch,pc,611,239,99,50,expression,scale);
+    if(blink>.02){
+     drawEye(ctx,img,patch,pc,514,278,78,81,17,67,blink,0,scale);
+     drawEye(ctx,img,patch,pc,623,275,78,81,17,67,blink,0,scale);
+    }
+    canvas.dataset.viseme=pose.name;canvas.dataset.blink=blink.toFixed(2);canvas.dataset.gesture=gesture.toFixed(2);canvas.dataset.expression=expression.toFixed(2);
+    canvas.style.transform=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?`translateY(${-m.energy*1.1-Math.max(0,gesture)*.6}%) rotate(${Math.sin(now/410)*.7*m.energy+gesture*.45}deg)`:"";
     target.classList.add("teacher-canvas-ready");lastTeacherFrame=now;
    }
   }catch{resetTeacherMotion();return;} // Static artwork and audio remain usable.
  }
- teacherFrame=window.requestAnimationFrame(animateTeacher);
+ if(teacherSpeaking||teacherIdleUntil>now)teacherFrame=window.requestAnimationFrame(animateTeacher);else{resetTeacherMotion();scheduleIdle();}
 }
 function setSpeaking(on){
  teacherSpeaking=!!on;
  const active=teacherSpeaking?activeTeacher():null;
  for(const el of document.querySelectorAll(".facil-teacher"))el.classList.toggle("teacher-speaking",el===active);
- if(!teacherSpeaking||reducedMotion()){resetTeacherMotion();return;}
+ if(!teacherSpeaking||reducedMotion()){resetTeacherMotion();scheduleIdle();return;}
+ if(teacherIdleTimer){window.clearTimeout(teacherIdleTimer);teacherIdleTimer=0;}
  if(!teacherFrame&&window.requestAnimationFrame)teacherFrame=window.requestAnimationFrame(animateTeacher);
 }
 // 40 ms RMS frames, normalized against the recording's own loudness.
@@ -134,7 +251,7 @@ function stopTeacherVoice(){
 }
 function prepareTeacherAudio(audio,text,blob=null,url=null){
  stopTeacherVoice();
- const voice=teacherVoice={audio,text,envelope:null,started:clock(),boundary:null};
+ const voice=teacherVoice={audio,text,envelope:null,cues:speechCues(text),started:clock(),boundary:null};
  const AudioContext=window.AudioContext||window.webkitAudioContext;
  if(!AudioContext||reducedMotion())return;
  // No MediaElementSource: even a CORS failure or suspended context cannot mute playback.
@@ -154,7 +271,7 @@ function prepareTeacherAudio(audio,text,blob=null,url=null){
    const context=voice.context=new AudioContext();
    try{
     const decoded=await context.decodeAudioData(bytes);
-    if(teacherVoice===voice&&decoded.duration<=300)voice.envelope=audioEnvelope(decoded);
+    if(teacherVoice===voice&&decoded.duration<=300){voice.envelope=audioEnvelope(decoded);voice.voiced=voicedTimeline(voice.envelope);}
    }finally{if(voice.context===context){voice.context=null;try{await context.close();}catch{}}}
   }catch{/* Browsers without decodable/CORS-enabled audio retain timed mouth movement. */}
  })();
@@ -192,8 +309,8 @@ function deviceSpeak(text,rate,report){
   const voice=spanish.find(v=>/^es[-_]mx$/i.test(v.lang))||spanish.find(v=>/^es[-_]us$/i.test(v.lang))||spanish[0];
   if(voice){u.voice=voice;u.lang=voice.lang;}
   system.cancel();system.resume?.();
-  u.onstart=()=>{if(deviceUtterance!==u)return;window.clearTimeout?.(deviceTimer);deviceTimer=null;teacherVoice={text,started:clock(),boundary:null,rate};setSpeaking(true);report("playing","Playing device voice.");};
-  u.onboundary=()=>{if(deviceUtterance===u&&teacherVoice)teacherVoice.boundary=clock();};
+  u.onstart=()=>{if(deviceUtterance!==u)return;window.clearTimeout?.(deviceTimer);deviceTimer=null;teacherVoice={text,cues:speechCues(text),started:clock(),boundary:null,rate};setSpeaking(true);report("playing","Playing device voice.");};
+  u.onboundary=event=>{if(deviceUtterance===u&&teacherVoice){teacherVoice.boundary=clock();teacherVoice.boundaryChar=event.charIndex;}};
   u.onpause=()=>{if(deviceUtterance===u)setSpeaking(false);};
   u.onresume=()=>{if(deviceUtterance===u)setSpeaking(true);};
   u.onend=()=>{if(deviceUtterance!==u)return;stopDeviceSpeech();report("done","Playback finished.");};
@@ -205,7 +322,8 @@ function deviceSpeak(text,rate,report){
 }
 try{window.speechSynthesis?.getVoices();}catch{}
 // Keep the original portrait intact on every GPU; CSS provides gentle motion.
-function mountTeachers(){setSpeaking(teacherSpeaking);}
+try{document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(teacherSpeaking)setSpeaking(true);else scheduleIdle();}});}catch{}
+function mountTeachers(){setSpeaking(teacherSpeaking);if(!teacherSpeaking){const target=idleTeacher();if(target&&["celebrate","encourage"].includes(target.dataset.teacherMood)&&!reducedMotion()&&window.requestAnimationFrame){resetTeacherMotion();teacherIdleReaction=true;teacherIdleStart=clock();teacherIdleUntil=teacherIdleStart+1000;teacherFrame=window.requestAnimationFrame(animateTeacher);}}}
 const sharedCourseRoot="https://facil-tutor.tygaman.workers.dev/course-audio/";
 let remoteCourse=Object.create(null),remoteRequest=null,lastFetch=0,remoteLoaded=false,remoteStatus=null;
 const libraryStorage="facil-public-javier-manifest-v1";
@@ -601,5 +719,5 @@ function create(api){
  }
  return {prepareExercise,visualPage,achievementsPage,tutorPage,speakLesson,leavePage,lessonAudioPanel,handle,tutorChange,leaveTutor,unlockBadges,teacher,reference,cards,badges,state:st,reset(){leaveTutor();voiceCache.clear();st.draft="";st.requestId++;st.busy=false;st.token="";st.aiEndpoint="";st.aiVerified=false;st.backendVersion="";st.messages=[];st.error="";st.visualQuiz=null;st.matches=null;st.query="";st.mode="reference";}};
 }
-window.FacilExperience={create,resolveRecording,matchRecording,teacher,setSpeaking,mountTeachers,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
+window.FacilExperience={motionModel:{speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,teacher,setSpeaking,mountTeachers,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
 })();
