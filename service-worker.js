@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="306-audit";
+const VERSION="307-audit";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -17,14 +17,14 @@ const FILES=[
  "curriculum-29.js?v=290",
  "vocabulary.js",
  "feedback.js?v=231",
- "conjugations.js?v=306-audit",
+ "conjugations.js?v=307-audit",
  "advanced.js?v=231",
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=306-audit",
+ "experience.js?v=307-audit",
  "quality.js?v=2210-expressive-javier",
- "study-tools.js?v=306-audit",
+ "study-tools.js?v=307-audit",
  "lesson-variants.js?v=2210-expressive-javier",
  "adaptive.js?v=160",
  "learning.js?v=260",
@@ -36,20 +36,20 @@ const FILES=[
  "pathway-data.js?v=2210-expressive-javier",
  "foundation-pilot.js?v=2210-expressive-javier",
  "pathway.js?v=2210-expressive-javier",
- "progress-tools.js?v=306-audit",
+ "progress-tools.js?v=307-audit",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
- "experience-210.js?v=306-audit",
+ "experience-210.js?v=307-audit",
  "immersion-data.js?v=2111",
- "immersion.js?v=306-audit",
- "explorer.js?v=306-audit",
- "app.js?v=306-audit",
+ "immersion.js?v=307-audit",
+ "explorer.js?v=307-audit",
+ "app.js?v=307-audit",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=306-audit"
+ "styles.css?v=307-audit"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",

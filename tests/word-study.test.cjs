@@ -108,3 +108,9 @@ console.log("PASS: Spanish viseme estimates, voiced timeline, blink and distinct
  const a={},b={};let stopped=0;E.claimPlayback(a,()=>stopped++);E.claimPlayback(b,()=>stopped++);assert.equal(stopped,1);assert.equal(E.releasePlayback(a),false);assert.equal(E.releasePlayback(b),true);
  console.log('PASS: recording integrity, NFC accents, exact priority, corrupt MP3 rejection and exclusive playback ownership');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Daily curated vocabulary is merged with the course bank by app.js.
+window.Facil={wordBank:[["antojo","craving / sudden desire"]]};
+assert.equal(S.breakdown("Tengo antojo de tacos.").tokens[1].meaning,"craving / sudden desire (dictionary meaning)");
+delete window.Facil;
+console.log("PASS: curated daily vocabulary appears in word-by-word explanations");
