@@ -3,7 +3,7 @@
  "use strict";
  const LEVELS=["A1","A2","B1","B2","C1","C2"];
  const SKILLS=["Sentence building","Listening","Reading","Written Spanish","Grammar & recognition"];
- const KEYS=["facil-progress-v2","facil-advanced-v1","facil_conj_score","facil_conj_attempts"];
+ const KEYS=["facil-progress-v2","facil-advanced-v1","facil_conj_score","facil_conj_attempts","facil-explorer-v1"];
  const RECOVERY="facil-restore-recovery-v1";
  const MAX_BYTES=4*1024*1024;
  const fail=()=>{throw Error("This file is not a valid Fácil progress backup.");};
@@ -59,24 +59,24 @@
  }
  function validate(x){
   const y=record(x,{format:v=>allowed(v,["Facil-progress"]),version:v=>allowed(v,[1]),createdAt:v=>{if(typeof v!=="string"||v.length>40||!Number.isFinite(Date.parse(v)))fail();return new Date(v).toISOString();},
-   progress:progressData,advanced:advancedData,conjugations:v=>record(v,{score:num,attempts:num})});
+   progress:progressData,advanced:advancedData,conjugations:v=>record(v,{score:num,attempts:num})},{explorer:v=>record(v,{recent:x=>list(x,t=>text(t,200),15),favorites:x=>list(x,t=>text(t,1200),50)})});
   if(y.conjugations.score>y.conjugations.attempts)fail();return y;
  }
- function snapshot(progress,advanced,conjugations,now=new Date()){
+ function snapshot(progress,advanced,conjugations,now=new Date(),explorer){
   // JSON round-trip omits non-persisted optional fields. Validation also strips
   // everything outside the explicit progress whitelist (e.g. credentials).
-  return validate(JSON.parse(JSON.stringify({format:"Facil-progress",version:1,createdAt:now.toISOString(),progress,advanced:advanced||{grammar:{},speaking:{},placement:null},conjugations:conjugations||{score:0,attempts:0}})));
+  return validate(JSON.parse(JSON.stringify({format:"Facil-progress",version:1,createdAt:now.toISOString(),progress,advanced:advanced||{grammar:{},speaking:{},placement:null},conjugations:conjugations||{score:0,attempts:0},explorer})));
  }
  function parse(raw){if(typeof raw!=="string"||raw.length>MAX_BYTES)throw Error("Backup is too large.");let data;try{data=JSON.parse(raw);}catch{fail();}return validate(data);}
  function summary(b){return {mastered:b.progress.mastered.length,answers:b.progress.totalAnswered,vocabulary:b.progress.vocabulary.length,started:Object.keys(b.progress.lessonSessions).length,stories:Object.keys(b.progress.stories).length,drafts:Object.values(b.progress.workshops).filter(x=>x.draft).length};}
  function restore(storage,backup,current){
   const incoming=validate(backup),safety=validate(current);
-  const next=[JSON.stringify(incoming.progress),JSON.stringify(incoming.advanced),String(incoming.conjugations.score),String(incoming.conjugations.attempts)];
+  const next=[JSON.stringify(incoming.progress),JSON.stringify(incoming.advanced),String(incoming.conjugations.score),String(incoming.conjugations.attempts),incoming.explorer?JSON.stringify(incoming.explorer):undefined];
   const old=KEYS.map(k=>storage.getItem(k));
   // Never modify live data if the recovery snapshot cannot be saved.
   storage.setItem(RECOVERY,JSON.stringify(safety));
   if(!storage.getItem(RECOVERY))throw Error("Could not save the recovery copy.");
-  try{KEYS.forEach((k,i)=>storage.setItem(k,next[i]));}
+  try{KEYS.forEach((k,i)=>{if(next[i]!==undefined)storage.setItem(k,next[i]);});}
   catch(error){
    let recovered=true;
    for(let i=0;i<KEYS.length;i++)try{if(storage.getItem(KEYS[i])!==old[i]){if(old[i]===null)storage.removeItem(KEYS[i]);else storage.setItem(KEYS[i],old[i]);}}catch{recovered=false;}

@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="305-audio-integrity";
+const VERSION="306-audit";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -17,14 +17,14 @@ const FILES=[
  "curriculum-29.js?v=290",
  "vocabulary.js",
  "feedback.js?v=231",
- "conjugations.js?v=231",
+ "conjugations.js?v=306-audit",
  "advanced.js?v=231",
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=305-audio-integrity",
+ "experience.js?v=306-audit",
  "quality.js?v=2210-expressive-javier",
- "study-tools.js?v=2210-expressive-javier",
+ "study-tools.js?v=306-audit",
  "lesson-variants.js?v=2210-expressive-javier",
  "adaptive.js?v=160",
  "learning.js?v=260",
@@ -36,20 +36,20 @@ const FILES=[
  "pathway-data.js?v=2210-expressive-javier",
  "foundation-pilot.js?v=2210-expressive-javier",
  "pathway.js?v=2210-expressive-javier",
- "progress-tools.js?v=2210-expressive-javier",
+ "progress-tools.js?v=306-audit",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
- "experience-210.js?v=2100",
+ "experience-210.js?v=306-audit",
  "immersion-data.js?v=2111",
- "immersion.js?v=305-audio-integrity",
- "explorer.js?v=305-audio-integrity",
- "app.js?v=305-audio-integrity",
+ "immersion.js?v=306-audit",
+ "explorer.js?v=306-audit",
+ "app.js?v=306-audit",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=2210-expressive-javier"
+ "styles.css?v=306-audit"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
@@ -85,15 +85,19 @@ async function fetchStatic(path){
  if(path==="index.html"&&!(await res.clone().text()).includes('<meta name="facil-build" content="'+VERSION+'">'))throw Error("The deployment is not yet ready.");
  return [url,res];
 }
+function validAudioBytes(bytes){
+ if(bytes.byteLength<16||bytes.byteLength>MAX_BYTES)return false;
+ const b=new Uint8Array(bytes);let offset=0;
+ if(b[0]===73&&b[1]===68&&b[2]===51)offset=10+((b[6]&127)<<21)+((b[7]&127)<<14)+((b[8]&127)<<7)+(b[9]&127);
+ return (offset+4<b.length&&b[offset]===255&&(b[offset+1]&224)===224&&(b[offset+1]&6)!==0&&(b[offset+2]&240)!==240&&(b[offset+2]&240)!==0)||(b.length>=44&&b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===65&&b[10]===86&&b[11]===69);
+}
 async function cacheAudio(url,res){
  if(!await cleanResponse(res,"audio"))return null;
  const length=Number(res.headers.get("Content-Length")||0);
  if(length>MAX_BYTES)return null;
  const bytes=await res.clone().arrayBuffer();
  if(bytes.byteLength<16||bytes.byteLength>MAX_BYTES)return null;
- const b=new Uint8Array(bytes);let offset=0;
- if(b[0]===73&&b[1]===68&&b[2]===51)offset=10+((b[6]&127)<<21)+((b[7]&127)<<14)+((b[8]&127)<<7)+(b[9]&127);
- if(!(offset+4<b.length&&b[offset]===255&&(b[offset+1]&224)===224&&(b[offset+1]&6)!==0&&(b[offset+2]&240)!==240&&(b[offset+2]&240)!==0)&&!(b.length>=44&&b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===65&&b[10]===86&&b[11]===69))return null;
+ if(!validAudioBytes(bytes))return null;
  // Keep the full body even if the original request was a byte range.
  const complete=new Response(bytes,{status:200,headers:{"Content-Type":res.headers.get("Content-Type")||"audio/mpeg","Content-Length":String(bytes.byteLength),"Accept-Ranges":"bytes"}});
  try{
@@ -138,17 +142,22 @@ async function rangeResponse(req,response){
  const part=blob.slice(start,end+1,response.headers.get("Content-Type")||"audio/mpeg");
  return new Response(part,{status:206,headers:{"Content-Type":part.type,"Content-Range":`bytes ${start}-${end}/${size}`,"Content-Length":String(part.size),"Accept-Ranges":"bytes"}});
 }
-async function publicAudio(req,url){
+const pendingAudio=new Map();
+async function fullAudio(url){
  try{
   const cache=await caches.open(AUDIO),hit=await cache.match(url);
-  if(hit)return rangeResponse(req,hit);
-  // Fetch an entire public file for future offline byte-range requests.
+  if(hit){if(await cleanResponse(hit,"audio")&&validAudioBytes(await hit.clone().arrayBuffer()))return hit;await cache.delete(url);}
+ }catch{}
+ try{
   const res=await fetch(url,{credentials:"same-origin"});
   const full=await cacheAudio(url,res);
-  if(full)return rangeResponse(req,full);
-  return new Response(null,{status:res.ok?502:res.status});
- }catch{}
- return new Response(null,{status:503});
+  return full||new Response(null,{status:res.ok?502:res.status});
+ }catch{return new Response(null,{status:503});}
+}
+async function publicAudio(req,url){
+ if(!pendingAudio.has(url))pendingAudio.set(url,fullAudio(url).finally(()=>pendingAudio.delete(url)));
+ const response=(await pendingAudio.get(url)).clone();
+ return response.ok?rangeResponse(req,response):response;
 }
 async function publicManifest(req){
  // The owner can add recordings without a full app release. Refresh the

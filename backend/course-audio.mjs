@@ -149,7 +149,7 @@ async function bulkRecover(storage){
 }
 const initial=()=>({cursor:0,day:"",attempts:0,failures:0,lastSlot:-1,lastResult:"waiting"});
 const audioHeaders={"Content-Type":"audio/mpeg","Cache-Control":"public, max-age=86400","X-Content-Type-Options":"nosniff"};
-async function getMP3(result){
+export async function getMP3(result){
  if(result instanceof Response&&!result.ok)throw Error("provider");
  const data=result instanceof Response?result.body:result;
  let bytes;
@@ -161,7 +161,10 @@ async function getMP3(result){
   finally{reader.releaseLock();}
   bytes=new Uint8Array(total);let pos=0;for(const p of parts){bytes.set(p,pos);pos+=p.byteLength;}
  }else throw Error("format");
- if(bytes.length<129||bytes.length>LIMIT_BYTES||!(bytes[0]===255&&(bytes[1]&224)===224||bytes[0]===73&&bytes[1]===68&&bytes[2]===51))throw Error("format");
+ if(bytes.length<129||bytes.length>LIMIT_BYTES)throw Error("format");
+ // ID3 metadata alone is not audio. Require an MPEG frame after the tag.
+ let offset=0;if(bytes[0]===73&&bytes[1]===68&&bytes[2]===51)offset=10+((bytes[6]&127)<<21)+((bytes[7]&127)<<14)+((bytes[8]&127)<<7)+(bytes[9]&127);
+ if(!(offset+4<bytes.length&&bytes[offset]===255&&(bytes[offset+1]&224)===224&&(bytes[offset+1]&6)!==0&&(bytes[offset+2]&240)!==240&&(bytes[offset+2]&240)!==0))throw Error("format");
  return bytes.slice().buffer;
 }
 export async function courseStorage(request,state,env) {
@@ -261,7 +264,7 @@ async function ownerCourseAudio(request,env){
  if(typeof secret!=="string"||secret.length<32||secret.length>256||!auth.startsWith("Bearer ")||auth.length>263)return reply({error:"Unauthorized"},401);
  const enc=new TextEncoder(),[a,b]=await Promise.all([crypto.subtle.digest("SHA-256",enc.encode(auth.slice(7))),crypto.subtle.digest("SHA-256",enc.encode(secret))]);
  const aa=new Uint8Array(a),bb=new Uint8Array(b);let diff=0;for(let i=0;i<aa.length;i++)diff|=aa[i]^bb[i];if(diff)return reply({error:"Unauthorized"},401);
- const action=new URL(request.url).pathname.split("/").at(-1);
+ const action=new URL(request.url).pathname.slice("/course-audio/owner/".length);
  if(!((action==="status"&&request.method==="GET")||(["step","recover"].includes(action)&&request.method==="POST")))return reply({error:"Not found"},404);
  try{const upstream=await audioObject(env).fetch("https://course.internal/course/owner/"+action,{method:request.method});return new Response(upstream.body,{status:upstream.status,headers:{...cors,"Content-Type":"application/json"}});}catch{return reply({error:"Owner service unavailable"},503);}
 }

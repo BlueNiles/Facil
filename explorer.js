@@ -2,13 +2,20 @@
 (() => {
   "use strict";
 
-  const key = text => text.normalize("NFC").toLocaleLowerCase("es-MX")
-    .trim().replace(/^[¿¡]|[.!?]$/g, "").replace(/\s+/g, " ");
+  const key = text => String(text ?? "").normalize("NFC").toLocaleLowerCase("es-MX")
+    .trim().replace(/[¿¡.,;:!?…]+/g, " ").replace(/[“”‘’]/g, "'").replace(/\s+/g, " ").trim();
+  // Accent-insensitive discovery only; never use it for grading or audio lookup. Preserve ñ.
+  const loose = text => key(text).normalize("NFD").replace(/[\u0301\u0308]/g, "").normalize("NFC");
+  const rankMatch = (spanish, english, target) => {
+    const bare = spanish.replace(/^(el|la|los|las|un|una) /, "");
+    const englishParts = english.split(/\s*[\/;]\s*/).map(v=>v.replace(/^to /, "").trim());
+    return spanish === target || english === target ? 0 : bare === target || englishParts.includes(target) ? 1 : spanish.startsWith(target + " ") || english.startsWith(target + " ") ? 2 : (" " + spanish + " ").includes(" " + target + " ") || (" " + english + " ").includes(" " + target + " ") ? 3 : -1;
+  };
   const queryLimit = 200;
   const storageKey = "facil-explorer-v1";
   const subjects = ["Yo", "Tú", "Él / Ella / Usted", "Nosotros / Nosotras", "Ellos / Ellas / Ustedes"];
 
-  function create({ e, vocabulary, wordObject, render, addWord, savedWord, speak }) {
+  function create({ e, vocabulary, wordObject, render, addWord, savedWord, speak, stopAudio = () => {} }) {
     const study = window.FacilStudy;
     const conjugations = window.FacilConjugations;
     const passages = window.FacilImmersionData?.passages || [];
@@ -54,22 +61,20 @@
       const matches = [];
       for (const [id, item] of entries) {
         const spanish = key(item.word), english = key(item.meaning);
-        const bare = spanish.replace(/^(el|la|los|las) /, "");
-        const rank = spanish === target || english === target ? 0
-          : bare === target ? 1
-          : spanish.startsWith(target + " ") || english.startsWith(target + " ") ? 2
-          : (" " + spanish + " ").includes(" " + target + " ") || (" " + english + " ").includes(" " + target + " ") ? 3 : -1;
+        const exact = rankMatch(spanish, english, target);
+        const fallback = exact < 0 ? rankMatch(loose(spanish), loose(english), loose(target)) : -1;
+        const rank = exact >= 0 ? exact : fallback >= 0 ? fallback + 4 : -1;
         if (rank >= 0) matches.push({ id, rank });
       }
       results = matches.sort((a, b) => a.rank - b.rank).slice(0, 12).map(match => match.id);
       selected = results[0] || null;
-      if (breakDown || (!selected && study.words(query).length > 1)) sentence = query;
+      if (breakDown) sentence = query;
     }
 
     function verbForms(word) {
       const verb = verbs.get(key(word));
       if (!verb) return "";
-      return `<details><summary>Conjugations</summary>${["present", "preterite", "imperfect", "future"].map(tense => {
+      return `<details><summary>Conjugations</summary>${conjugations.tenseData.map(([tense]) => {
         const title = conjugations.tenseData.find(item => item[0] === tense)[1];
         const forms = conjugations.forms(verb, tense);
         return `<h3>${e(title)}</h3><dl>${subjects.map((subject, index) => `<dt>${e(subject)}</dt><dd lang="es-MX">${e(forms[index])}</dd>`).join("")}</dl>`;
@@ -119,7 +124,7 @@
     }
 
     function showSearch(value, breakDown = false) {
-      search(value, breakDown);
+      stopAudio();search(value, breakDown);
       render();
       document.querySelector("#explorer-status")?.focus();
     }
@@ -130,8 +135,8 @@
       else if (action === "explorer-recent") showSearch(data.value);
       else if (action === "explorer-clear") { recent = []; save(); render(); }
       else if (action === "explorer-select") {
-        const id = decodeURIComponent(data.value);
-        if (entries.has(id)) { selected = id; render(); }
+        let id;try { id = decodeURIComponent(data.value); } catch { return; }
+        if (entries.has(id)) { stopAudio();selected = id; render(); }
       } else if (action === "explorer-favorite" && item) {
         favorites = favorites.includes(selected) ? favorites.filter(id => id !== selected) : [selected, ...favorites].slice(0, 50);
         save();
@@ -142,8 +147,8 @@
       }
     }
 
-    return { page, handle, showSearch };
+    return { page, handle, showSearch, exportData: () => ({recent: recent.slice(),favorites:favorites.slice()}) };
   }
 
-  window.FacilExplorer = { create };
+  window.FacilExplorer = { create, key, loose, rankMatch };
 })();
