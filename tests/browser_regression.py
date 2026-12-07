@@ -50,6 +50,7 @@ def run_browser(browser, origin, viewport):
                 assert any(pairs[k][1] != v for k, v in zip(ids, targets))
             for k, pair in enumerate(pairs):
                 page.locator(f'[data-action="match-left"][data-index="{k}"]').click()
+                expect(page.locator('[data-action="match-right"]:not(:disabled)').first).to_be_focused()
                 index = targets.index(pair[1])
                 right.nth(index).click()
             page.locator('[data-action="submit-match"]').click()
@@ -73,6 +74,7 @@ def run_browser(browser, origin, viewport):
             page.locator('[data-action="submit-text"]').click()
         assert page.evaluate("Facil.state.feedback?.correct") is True, activity["id"]
         expect(page.locator(".clean-feedback")).to_contain_text("¡Muy bien!")
+        expect(page.locator('[data-action="next-activity"]')).to_be_focused()
         page.locator('[data-action="next-activity"]').click()
     expect(page.locator(".completion-page")).to_contain_text("100%")
     history = page.evaluate("Facil.progress.history.length")
