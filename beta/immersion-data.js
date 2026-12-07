@@ -1,4 +1,4 @@
-/* Original Mexican Spanish immersion material. Extended reading passages require no new audio. */
+/* Original Mexican Spanish immersion material. Listening challenges reuse the existing approved recording queue. */
 window.FacilImmersionData = {
   "passages": [
     {
@@ -801,6 +801,420 @@ window.FacilImmersionData = {
       ],
       "task": "Reformula la posición de ambas partes sin caricaturizarlas. Propón una cláusula de revisión y justifica cómo conserva la flexibilidad sin trasladar el riesgo de manera unilateral.",
       "model": "La distribuidora necesita responder a cambios imprevistos en sus costos, mientras que la cooperativa requiere garantías frente a decisiones unilaterales. Propongo una revisión trimestral basada en costos documentados, con un plazo de respuesta y un mecanismo de negociación compartido. Así se conserva el margen de adaptación, pero se reduce la incertidumbre que recaería exclusivamente en los productores."
+    },
+    {
+      "id": "listen-presentacion",
+      "level": "Pre-A1",
+      "title": "Una presentación",
+      "english": "An introduction",
+      "skill": "Names and numbers",
+      "listeningOnly": true,
+      "lines": [
+        "Hola, me llamo Elena.",
+        "Tengo ocho años."
+      ],
+      "translations": [
+        "Hi, my name is Elena.",
+        "I am eight years old."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Cómo se llama? (What is her name?)",
+          "options": [
+            "Elena",
+            "María",
+            "Ana"
+          ],
+          "answer": "Elena",
+          "explain": "Me llamo Elena."
+        },
+        {
+          "prompt": "¿Cuántos años tiene? (How old is she?)",
+          "options": [
+            "8",
+            "6",
+            "10"
+          ],
+          "answer": "8",
+          "explain": "Tengo ocho años."
+        }
+      ],
+      "task": "Preséntate con tu nombre. (Introduce yourself by name.)",
+      "model": "Hola, me llamo Elena."
+    },
+    {
+      "id": "listen-mensaje",
+      "level": "A1",
+      "title": "Un mensaje de voz",
+      "english": "A voice message",
+      "skill": "Time, place and plans",
+      "listeningOnly": true,
+      "lines": [
+        "Hola, Ana. ¿Quieres ir al museo el sábado? Nos vemos a las diez en la plaza. El museo está enfrente del banco."
+      ],
+      "translations": [
+        "Hi, Ana. Do you want to go to the museum on Saturday? Let's meet at ten in the plaza. The museum is across from the bank."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Adónde quiere ir?",
+          "options": [
+            "Al museo",
+            "Al banco",
+            "A la escuela"
+          ],
+          "answer": "Al museo",
+          "explain": "Quiere ir al museo."
+        },
+        {
+          "prompt": "¿Qué día?",
+          "options": [
+            "El sábado",
+            "El lunes",
+            "El domingo"
+          ],
+          "answer": "El sábado",
+          "explain": "El mensaje dice el sábado."
+        },
+        {
+          "prompt": "¿Dónde y a qué hora se ven?",
+          "options": [
+            "En la plaza a las diez",
+            "En el banco a las diez",
+            "En la plaza a las dos"
+          ],
+          "answer": "En la plaza a las diez",
+          "explain": "Nos vemos a las diez en la plaza."
+        }
+      ],
+      "task": "Deja un mensaje para invitar a alguien a salir.",
+      "model": "Hola, ¿quieres ir al parque el domingo? Nos vemos a las cuatro."
+    },
+    {
+      "id": "listen-cita",
+      "level": "A2",
+      "title": "Una llamada",
+      "english": "A phone call",
+      "skill": "Changes and practical details",
+      "listeningOnly": true,
+      "lines": [
+        "Buenas tardes. Tiene una cita con la asesora el martes a las diez.",
+        "Gracias. ¿Sería posible cambiarla al miércoles?",
+        "El miércoles tiene espacio a las dos. ¿Le conviene?",
+        "Sí, a esa hora puedo. ¿Qué documentos debo llevar?",
+        "Traiga una identificación y una copia de su inscripción.",
+        "Entendido. ¿Puede enviarme la dirección por correo?",
+        "Por supuesto. Le enviaré la confirmación esta tarde.",
+        "Muchas gracias. Quedo pendiente de su mensaje."
+      ],
+      "translations": [
+        "Good afternoon. You have an appointment with the adviser on Tuesday at ten.",
+        "Thank you. Would it be possible to change it to Wednesday?",
+        "There is an opening on Wednesday at two. Does that work for you?",
+        "Yes, I can make it then. What documents should I bring?",
+        "Bring identification and a copy of your registration.",
+        "Understood. Can you send me the address by email?",
+        "Of course. I'll send you the confirmation this afternoon.",
+        "Thank you very much. I'll look out for your message."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Cuál es la nueva cita?",
+          "options": [
+            "El miércoles a las dos",
+            "El martes a las diez",
+            "El miércoles a las diez"
+          ],
+          "answer": "El miércoles a las dos",
+          "explain": "Cambian la cita al miércoles a las dos."
+        },
+        {
+          "prompt": "¿Qué debe llevar?",
+          "options": [
+            "Una identificación y una copia de su inscripción",
+            "Solo una identificación",
+            "Una copia de la dirección"
+          ],
+          "answer": "Una identificación y una copia de su inscripción",
+          "explain": "Le piden dos documentos."
+        },
+        {
+          "prompt": "¿Qué solicita por correo?",
+          "options": [
+            "La dirección",
+            "Una nueva identificación",
+            "Un reembolso"
+          ],
+          "answer": "La dirección",
+          "explain": "Pregunta si pueden enviarle la dirección."
+        },
+        {
+          "prompt": "¿Cuándo enviarán la confirmación?",
+          "options": [
+            "Esta tarde",
+            "Mañana por la mañana",
+            "El miércoles a las dos"
+          ],
+          "answer": "Esta tarde",
+          "explain": "Le enviaré la confirmación esta tarde."
+        }
+      ],
+      "task": "Llama para cambiar una cita y confirmar qué debes llevar.",
+      "model": "¿Podría cambiar mi cita al viernes? ¿Qué documentos necesito llevar?"
+    },
+    {
+      "id": "listen-informe",
+      "level": "B1",
+      "title": "Una conversación de trabajo",
+      "english": "A workplace conversation",
+      "skill": "Responsibilities and deadlines",
+      "listeningOnly": true,
+      "lines": [
+        "Nos falta revisar el informe. ¿Crees que terminemos hoy?",
+        "Es posible, pero necesitamos dividir el trabajo.",
+        "Yo puedo revisar las cifras. ¿Tú podrías encargarte de la redacción?",
+        "Claro. Te mando el borrador en cuanto lo termine.",
+        "Perfecto. El cliente pidió que enviáramos todo antes de las cinco.",
+        "Entonces sugiero que nos reunamos a las cuatro para revisarlo.",
+        "Me parece bien. Si hay cambios de última hora, te aviso.",
+        "De acuerdo. Quedamos en reunirnos a las cuatro."
+      ],
+      "translations": [
+        "We still need to review the report. Do you think we'll finish today?",
+        "It's possible, but we need to divide the work.",
+        "I can review the figures. Could you take care of the writing?",
+        "Of course. I'll send you the draft as soon as I finish it.",
+        "Perfect. The client asked us to send everything before five.",
+        "Then I suggest we meet at four to review it.",
+        "Sounds good. If there are any last-minute changes, I'll let you know.",
+        "Agreed. We'll meet at four."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Qué problema intentan resolver?",
+          "options": [
+            "Terminar el informe a tiempo",
+            "Conseguir otro cliente",
+            "Cancelar el proyecto"
+          ],
+          "answer": "Terminar el informe a tiempo",
+          "explain": "Les falta revisar el informe y tienen un plazo."
+        },
+        {
+          "prompt": "¿Cómo reparten el trabajo?",
+          "options": [
+            "Una persona revisa las cifras y la otra redacta",
+            "Las dos redactan sin revisar cifras",
+            "El cliente revisa las cifras"
+          ],
+          "answer": "Una persona revisa las cifras y la otra redacta",
+          "explain": "Se dividen las cifras y la redacción."
+        },
+        {
+          "prompt": "¿Por qué quedan a las cuatro?",
+          "options": [
+            "Para revisar el informe antes de enviarlo",
+            "Para entregar el informe al día siguiente",
+            "Para hablar con otro cliente"
+          ],
+          "answer": "Para revisar el informe antes de enviarlo",
+          "explain": "El cliente lo necesita antes de las cinco."
+        },
+        {
+          "prompt": "¿Qué harán si hay cambios de última hora?",
+          "options": [
+            "Se avisarán",
+            "Cancelarán la reunión",
+            "Esperarán al día siguiente"
+          ],
+          "answer": "Se avisarán",
+          "explain": "Si hay cambios, te aviso."
+        }
+      ],
+      "task": "Resume el acuerdo sin repetir todas las palabras del diálogo.",
+      "model": "Se repartirán el informe y se reunirán a las cuatro para revisarlo antes del plazo."
+    },
+    {
+      "id": "listen-opinion",
+      "level": "B2",
+      "title": "Una opinión sobre el transporte",
+      "english": "An opinion about transportation",
+      "skill": "Trade-offs and reasons",
+      "listeningOnly": true,
+      "lines": [
+        "En mi opinión, el tren es más cómodo que el autobús. Por un lado, cuesta más; por otro lado, puedo descansar durante el viaje. Aunque el autobús es más barato, prefiero el tren cuando tengo prisa."
+      ],
+      "translations": [
+        "In my opinion, the train is more comfortable than the bus. On one hand, it costs more; on the other, I can rest during the trip. Although the bus is cheaper, I prefer the train when I'm in a hurry."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Cuál es la postura de la persona?",
+          "options": [
+            "Prefiere el tren cuando tiene prisa",
+            "Prefiere siempre el autobús",
+            "Considera que ambos cuestan lo mismo"
+          ],
+          "answer": "Prefiere el tren cuando tiene prisa",
+          "explain": "La última frase limita su preferencia a cuando tiene prisa."
+        },
+        {
+          "prompt": "¿Qué desventaja reconoce?",
+          "options": [
+            "El tren cuesta más",
+            "El tren no permite descansar",
+            "El autobús cuesta más"
+          ],
+          "answer": "El tren cuesta más",
+          "explain": "Reconoce el mayor precio del tren."
+        },
+        {
+          "prompt": "¿Qué función tiene «aunque»?",
+          "options": [
+            "Introduce una ventaja de la opción que no prefiere",
+            "Presenta una causa del precio",
+            "Niega que exista otra opción"
+          ],
+          "answer": "Introduce una ventaja de la opción que no prefiere",
+          "explain": "Aunque introduce una concesión: el autobús es más barato."
+        },
+        {
+          "prompt": "¿Qué conclusión NO se puede sacar?",
+          "options": [
+            "Que el tren siempre es más rápido",
+            "Que el autobús es más barato",
+            "Que puede descansar en el tren"
+          ],
+          "answer": "Que el tren siempre es más rápido",
+          "explain": "La persona no afirma que el tren sea siempre más rápido."
+        }
+      ],
+      "task": "Defiende una opción de transporte, reconoce una desventaja y explica cuándo la elegirías.",
+      "model": "Aunque el autobús es más económico, prefiero el tren si necesito descansar. Para un viaje corto, elegiría el autobús."
+    },
+    {
+      "id": "listen-propuesta",
+      "level": "C1",
+      "title": "Tres comentarios de una reunión",
+      "english": "Three meeting comments",
+      "skill": "Qualified claims and uncertainty",
+      "listeningOnly": true,
+      "lines": [
+        "Si bien la propuesta ofrece ventajas a corto plazo, convendría examinar sus posibles repercusiones antes de adoptarla de forma definitiva.",
+        "A falta de datos comparables sobre la calidad del aire, cualquier conclusión debe considerarse provisional.",
+        "Sería aventurado sostener que las dificultades en torno a la calidad del aire obedecen a una sola causa."
+      ],
+      "translations": [
+        "Although the proposal offers short-term advantages, it would be advisable to examine its possible repercussions before adopting it permanently.",
+        "In the absence of comparable data on air quality, any conclusion should be considered provisional.",
+        "It would be rash to maintain that difficulties concerning air quality are due to a single cause."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Qué actitud expresa el primer comentario?",
+          "options": [
+            "Reconoce ventajas, pero recomienda cautela",
+            "Rechaza toda ventaja de la propuesta",
+            "Exige adoptarla inmediatamente"
+          ],
+          "answer": "Reconoce ventajas, pero recomienda cautela",
+          "explain": "Si bien introduce una concesión y convendría matiza la recomendación."
+        },
+        {
+          "prompt": "¿Qué condición limita la firmeza de las conclusiones?",
+          "options": [
+            "La falta de datos comparables",
+            "La existencia de demasiadas propuestas",
+            "La ausencia de una reunión"
+          ],
+          "answer": "La falta de datos comparables",
+          "explain": "A falta de datos comparables, la conclusión es provisional."
+        },
+        {
+          "prompt": "¿Qué cuestiona el tercer comentario?",
+          "options": [
+            "Una explicación basada en una sola causa",
+            "La necesidad de estudiar la calidad del aire",
+            "La posibilidad de que existan dificultades"
+          ],
+          "answer": "Una explicación basada en una sola causa",
+          "explain": "Sería aventurado atribuir las dificultades a una sola causa."
+        },
+        {
+          "prompt": "¿Qué tienen en común los tres comentarios?",
+          "options": [
+            "Evitan afirmar más de lo que se puede justificar",
+            "Descartan toda posibilidad de actuar",
+            "Presentan conclusiones definitivas"
+          ],
+          "answer": "Evitan afirmar más de lo que se puede justificar",
+          "explain": "Los tres introducen límites o condiciones a las afirmaciones."
+        }
+      ],
+      "task": "Formula una recomendación que reconozca beneficios y límites de la evidencia.",
+      "model": "Si bien la medida podría ser útil, convendría evaluarla con datos comparables antes de extenderla."
+    },
+    {
+      "id": "listen-evidencia",
+      "level": "C2",
+      "title": "Tres reflexiones sobre la evidencia",
+      "english": "Three reflections on evidence",
+      "skill": "Implication, inference and epistemic limits",
+      "listeningOnly": true,
+      "lines": [
+        "El hecho de que dos fenómenos coincidan no implica necesariamente que uno sea la causa del otro. De ahí la importancia de distinguir entre correlación y causalidad.",
+        "Lejos de zanjar la controversia, los resultados abrieron nuevas líneas de investigación. Sería precipitado atribuirles un alcance que los datos no permiten sostener.",
+        "De cara a futuras decisiones sobre la calidad del aire, sería pertinente contrastar las distintas interpretaciones de la evidencia."
+      ],
+      "translations": [
+        "The fact that two phenomena coincide does not necessarily mean that one causes the other. Hence the importance of distinguishing correlation from causation.",
+        "Far from settling the controversy, the results opened new lines of research. It would be premature to attribute to them a scope the data cannot support.",
+        "With a view to future decisions on air quality, it would be appropriate to compare different interpretations of the evidence."
+      ],
+      "questions": [
+        {
+          "prompt": "¿Qué inferencia rechaza el primer comentario?",
+          "options": [
+            "Que la coincidencia baste para demostrar causalidad",
+            "Que dos fenómenos puedan coincidir",
+            "Que la causalidad pueda investigarse"
+          ],
+          "answer": "Que la coincidencia baste para demostrar causalidad",
+          "explain": "No implica necesariamente distingue coincidencia de causalidad."
+        },
+        {
+          "prompt": "¿Qué efecto tiene «lejos de zanjar»?",
+          "options": [
+            "Contrapone el resultado real a la idea de cerrar el debate",
+            "Afirma que ya no existe controversia",
+            "Indica una distancia física"
+          ],
+          "answer": "Contrapone el resultado real a la idea de cerrar el debate",
+          "explain": "Los resultados abrieron preguntas en lugar de cerrar la controversia."
+        },
+        {
+          "prompt": "¿Qué significa atribuir a los resultados un alcance injustificado?",
+          "options": [
+            "Extraer conclusiones que exceden lo que sustentan los datos",
+            "Publicar resultados con explicaciones",
+            "Reconocer que hay preguntas pendientes"
+          ],
+          "answer": "Extraer conclusiones que exceden lo que sustentan los datos",
+          "explain": "El alcance de una conclusión debe corresponder a la evidencia."
+        },
+        {
+          "prompt": "¿Qué postura comparten las tres reflexiones?",
+          "options": [
+            "Distinguir la evidencia de las interpretaciones que admite",
+            "Sustituir la evidencia por una opinión personal",
+            "Aceptar como definitiva la primera interpretación"
+          ],
+          "answer": "Distinguir la evidencia de las interpretaciones que admite",
+          "explain": "Las tres piden rigor al pasar de observaciones a conclusiones."
+        }
+      ],
+      "task": "Explica cómo comunicarías un hallazgo prometedor sin exagerar sus implicaciones.",
+      "model": "Los resultados apuntan a una relación que merece estudiarse, pero no permiten establecer causalidad. Sería pertinente contrastar explicaciones alternativas antes de formular una conclusión definitiva."
     }
   ],
   "scenes": [
