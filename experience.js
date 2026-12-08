@@ -406,7 +406,7 @@ function matchRecording(local,remote,phrase,{wordStudy=false,allowArticle=wordSt
 function acceptManifest(m,live=false){
  if(m?.version!==1||!m.recordings||typeof m.recordings!=="object"||Array.isArray(m.recordings))return false;
  const entries=Object.entries(m.recordings);
- if(entries.length>15000||entries.some(([phrase,file])=>!phrase.trim()||phrase.length>600||!validFile(file))||(!entries.length&&Object.keys(remoteCourse).length))return false;
+ if(entries.length>25000||entries.some(([phrase,file])=>!phrase.trim()||phrase.length>600||!validFile(file))||(!entries.length&&Object.keys(remoteCourse).length))return false;
  const next=Object.create(null);
  for(const [phrase,file] of entries)if(phrase.length<=600&&validFile(file))next[phrase]=file;
  remoteCourse=Object.assign(Object.create(null),verifiedR2Index,next);remoteLoaded=live;
@@ -537,7 +537,7 @@ function create(api){
    el.hidden=!(st.voiceReady&&!st.voiceLoading&&!st.voicePlaying||st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady);
    if(!el.querySelector(".lesson-voice-copy"))el.innerHTML=`<div class="lesson-voice-copy"></div>`;
    el.querySelector(".lesson-voice-copy").innerHTML=lessonAudioPanel();mountTeachers();
-   if(st.voiceRetry!=="¡Ay!"&&st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady&&!lessonAutoDevice)el.scrollIntoView?.({block:"nearest"});}
+   /* Keep the learner in place when a recording is unavailable. */}
  }};
  function lessonAudioPanel(){return `<p role="status" class="${/^(Playing Javier|Playback finished|Loading|Stopped|Ready)/.test(st.voiceStatus||"Ready")?"audio-normal-status":""}">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume" aria-label="Play audio">▶</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop" aria-label="Stop audio">■</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
  function speakLesson(text,rate=1,allowLive=true,forceRecorded=false,autoDevice=false,forceRefresh=false){
