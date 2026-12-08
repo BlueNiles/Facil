@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="318-consolidated";
+const VERSION="319-repair";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -17,39 +17,39 @@ const FILES=[
  "curriculum-29.js?v=290",
  "vocabulary.js",
  "feedback.js?v=231",
- "conjugations.js?v=318-consolidated",
+ "conjugations.js?v=319-repair",
  "advanced.js?v=231",
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=318-consolidated",
+ "experience.js?v=319-repair",
  "quality.js?v=2210-expressive-javier",
- "study-tools.js?v=318-consolidated",
- "lesson-variants.js?v=318-consolidated",
- "adaptive.js?v=318-consolidated",
+ "study-tools.js?v=319-repair",
+ "lesson-variants.js?v=319-repair",
+ "adaptive.js?v=319-repair",
  "learning.js?v=260",
- "coach.js?v=318-consolidated",
+ "coach.js?v=319-repair",
  "stories.js?v=160",
  "patterns.js?v=210",
  "conversation-data.js?v=270",
- "conversation-simulator.js?v=318-consolidated",
+ "conversation-simulator.js?v=319-repair",
  "pathway-data.js?v=2210-expressive-javier",
  "foundation-pilot.js?v=2210-expressive-javier",
- "pathway.js?v=318-consolidated",
- "progress-tools.js?v=318-consolidated",
+ "pathway.js?v=319-repair",
+ "progress-tools.js?v=319-repair",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
- "experience-210.js?v=318-consolidated",
+ "experience-210.js?v=319-repair",
  "immersion-data.js?v=2111",
- "immersion.js?v=318-consolidated",
- "explorer.js?v=318-consolidated",
- "app.js?v=318-consolidated",
+ "immersion.js?v=319-repair",
+ "explorer.js?v=319-repair",
+ "app.js?v=319-repair",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=318-consolidated"
+ "styles.css?v=319-repair"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
