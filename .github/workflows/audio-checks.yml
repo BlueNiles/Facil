@@ -69,13 +69,30 @@ jobs:
               const clip=await fetch(root+file,{signal:AbortSignal.timeout(30000)});
               assert.ok(clip.ok,phrase+' HTTP '+clip.status);
               const bytes=Array.from(new Uint8Array(await clip.arrayBuffer()));
-              const duration=await page.evaluate(async bytes=>{
+              const signal=await page.evaluate(async bytes=>{
                 const ctx=new AudioContext();
-                try {return (await ctx.decodeAudioData(Uint8Array.from(bytes).buffer)).duration;}
+                try {const decoded=await ctx.decodeAudioData(Uint8Array.from(bytes).buffer);let peak=0,sum=0,n=0;for(let c=0;c<decoded.numberOfChannels;c++){for(const v of decoded.getChannelData(c)){peak=Math.max(peak,Math.abs(v));sum+=v*v;n++;}}return {duration:decoded.duration,peak,rms:Math.sqrt(sum/n)};}
                 finally {await ctx.close();}
               },bytes);
-              assert.ok(duration>0,phrase+' empty audio');
-              console.log(phrase,bytes.length,duration);
+              assert.ok(signal.duration>0,phrase+' empty audio');
+              console.log(phrase,bytes.length,JSON.stringify(signal));
+              assert.ok(signal.peak>0.01&&signal.rms>0.001,phrase+' silent or near-silent audio');
             }
+            await page.goto('https://blueniles.github.io/Facil/?liveAudioTest='+Date.now(),{waitUntil:'domcontentloaded'});
+            const mascot=page.locator('[data-action="javier-tap"]').first();
+            await mascot.waitFor({timeout:30000});
+            const seen=new Set();
+            for(let i=0;i<3;i++){
+              const played=page.waitForEvent('console',{predicate:m=>m.text().startsWith('LIVE_AUDIO_PLAYING:'),timeout:20000});
+              await page.evaluate(()=>{if(!window.__liveAudioProbe){window.__liveAudioProbe=true;const Native=window.Audio;window.Audio=function(...args){const a=new Native(...args);a.addEventListener('playing',()=>console.log('LIVE_AUDIO_PLAYING:'+a.currentSrc));return a;};window.Audio.prototype=Native.prototype;}});
+              await mascot.click();
+              const phrase=await page.locator('.javier-reaction').innerText();
+              seen.add(phrase);
+              const event=await played;
+              assert.ok(event.text().includes(manifest.recordings[phrase]),'Wrong live clip for '+phrase+': '+event.text());
+              console.log('Live mascot playback:',phrase);
+              await page.waitForTimeout(2500);
+            }
+            assert.equal(seen.size,3,'Live mascot shuffle must cover all three phrases');
           } finally {await browser.close();}
           JS
