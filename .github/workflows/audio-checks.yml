@@ -63,7 +63,7 @@ jobs:
           const browser=await chromium.launch({headless:true});
           try {
             const page=await browser.newPage();
-            for(const phrase of ['¡Qué gusto verte!','Qué','gusto','verte','¡Ay!','¿Mande?','¿Qué onda?']){
+            for(const phrase of ['¡Qué gusto verte!','Qué','gusto','verte','Ay.','¿Mande?','¿Qué onda?']){
               const file=manifest.recordings[phrase];
               assert.ok(file,'Missing manifest entry: '+phrase);
               const clip=await fetch(root+file,{signal:AbortSignal.timeout(30000)});
