@@ -3,6 +3,11 @@ name: Deploy Facil AI Tutor
 
 on:
   workflow_dispatch:
+  push:
+    branches: [redesign]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-tutor.yml'
 
 permissions:
   contents: read
