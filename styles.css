@@ -564,3 +564,8 @@ html[data-facil-motion=reduce] .home-stage .facil-teacher{transform:none!importa
 
 /* Preserve original tile arrangement; prevent letters breaking inside word buttons. */
 .clean-classroom .word-bank .word-tile,.clean-classroom .build-answer .word-tile,.pilot-bank .word-tile{white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:max-content}
+
+/* Background playback: never insert transient controls into lesson or home layout. */
+#facil-lesson-audio,.lesson-voice-status,.audio-normal-status{display:none!important}
+.home-next .path-panel .path-main-actions,.home-next .home-study-controls{grid-template-columns:repeat(2,minmax(0,max-content));justify-content:center;gap:8px;width:100%}
+.home-next .path-panel .path-main-actions>.secondary-button,.home-next .home-study-controls>button{min-width:0;white-space:normal;max-width:100%}
