@@ -468,6 +468,7 @@ async function resolveRecording(phrase,{wordStudy=false,forceRefresh=false}={}){
  if((forceRefresh||!hit||hit.kind==="article")&&window.navigator?.onLine!==false){
   await loadShared(forceRefresh);hit=matchRecording(local,remoteCourse,phrase,{wordStudy});
  }
+ if(!hit&&window.navigator?.onLine!==false&&!forceRefresh){await loadShared(true);hit=matchRecording(local,remoteCourse,phrase,{wordStudy});}
  if(!hit)return null;
  const attempted=new Set();
  for(let retry=0;hit&&retry<3;retry++){
@@ -533,12 +534,12 @@ function create(api){
  const voiceVisible=()=>getPage()==="tutor"||(lessonVoicePage!==null&&getPage()===lessonVoicePage);
  const refresh=()=>{if(getPage()==="tutor")render();else if(lessonVoicePage===getPage()){
   const el=document.querySelector("#facil-lesson-audio");if(el){
-   el.hidden=false;
+   el.hidden=!(st.voiceReady&&!st.voiceLoading&&!st.voicePlaying||st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady);
    if(!el.querySelector(".lesson-voice-copy"))el.innerHTML=`<div class="lesson-voice-copy"></div>`;
    el.querySelector(".lesson-voice-copy").innerHTML=lessonAudioPanel();mountTeachers();
    if(st.voiceRetry!=="¡Ay!"&&st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady&&!lessonAutoDevice)el.scrollIntoView?.({block:"nearest"});}
  }};
- function lessonAudioPanel(){return `<p role="status" class="${/^(Playing Javier|Playback finished|Loading|Stopped|Ready)/.test(st.voiceStatus||"Ready")?"audio-normal-status":""}">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
+ function lessonAudioPanel(){return `<p role="status" class="${/^(Playing Javier|Playback finished|Loading|Stopped|Ready)/.test(st.voiceStatus||"Ready")?"audio-normal-status":""}">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume" aria-label="Play audio">▶</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop" aria-label="Stop audio">■</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
  function speakLesson(text,rate=1,allowLive=true,forceRecorded=false,autoDevice=false,forceRefresh=false){
   const page=getPage(),phrase=String(text||"").trim().slice(0,600);
   if(!forceRefresh&&st.voiceLoading&&page===lessonVoicePage&&phrase===st.voiceRetry
@@ -586,7 +587,7 @@ function create(api){
    if("preservesPitch" in audio)audio.preservesPitch=true;
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
-   audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
+   audio.onended=()=>{if(id!==voiceId)return;stopVoice();st.voiceStatus="";st.voiceRetry="";refresh();};
    audio.onerror=()=>{if(id!==voiceId)return;stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier.");st.voiceRetry=text;refresh();};
    st.voiceLoading=false;st.voiceReady=true;st.voiceStatus="Loading shared Javier recording…";void resumeAudio();refresh();
   }catch{stopVoice(lessonForceRecorded?"Shared audio unavailable. Retry Javier.":"Shared audio unavailable. Retry Javier.");st.voiceRetry=text;refresh();}
@@ -666,7 +667,7 @@ function create(api){
  }
  async function resumeAudio(){
   if(!audio)return;const id=voiceId;try{await audio.play(); /* onplaying drives status and movement */}
-  catch(err){if(id===voiceId){st.voicePlaying=false;if(err?.name==="NotSupportedError"||audio?.error){stopVoice("Audio format could not play. Retry Javier.");}else{st.voiceReady=true;st.voiceStatus="Tap Play audio to hear the prepared recording.";}refresh();}}
+  catch(err){if(id===voiceId){st.voicePlaying=false;if(err?.name==="NotSupportedError"||audio?.error){stopVoice("Audio format could not play. Retry Javier.");}else{st.voiceReady=true;st.voiceStatus="Tap ▶ to hear the recording.";}refresh();}}
  }
  async function speakText(text,forceBrowser=false,lesson=false,sharedChecked=false){
   captureTutorControls();stopRecognition();text=String(text||"").trim().slice(0,600);
@@ -701,7 +702,7 @@ function create(api){
    if("preservesPitch" in audio)audio.preservesPitch=true;
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
-   audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
+   audio.onended=()=>{if(id!==voiceId)return;stopVoice();st.voiceStatus="";st.voiceRetry="";refresh();};
    audio.onerror=()=>{if(id===voiceId){voiceCache.delete(key);if(lesson)void removeCourseAudio(endpoint,text);stopVoice("AI audio could not play. Retry Javier.");st.voiceRetry=text;refresh();}};
    st.voiceLoading=false;st.voiceReady=true;await resumeAudio();
   }catch(err){if(id===voiceId&&voiceVisible()){stopVoice((err.message||"AI voice unavailable.")+" Retry Javier.");st.voiceRetry=text;refresh();}}
@@ -714,7 +715,7 @@ function create(api){
   return `<div class="voice-library"><div><strong>Javier voice library</strong><p>${count}${d?.total?" / "+d.total:""} distinct phrases recorded ${remoteLoaded?"":"· last available data"}</p>${d?.total?`<progress aria-label="Recorded phrases" value="${count}" max="${d.total}"></progress>`:""}<small>${e(label)} Shared recordings use no AI allowance. Recently played public clips can be saved offline (up to 60).</small></div><button class="secondary-button" data-action="exp-library-status">Check library</button></div>`;
  }
  function voicePanel(){
-  return `<div class="voice-studio">${libraryPanel()}<div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-retry">Retry Javier</button>`:""}${st.voiceSettings?`<div class="voice-settings"><p><strong>Voice:</strong> Javier · Mexican Spanish</p><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Shared Javier recordings play without a token or AI allowance. New live recordings require a private tutor connection and share its daily allowance. If a recording is missing, retry Javier. Shared course recordings and previously saved lesson audio can replay without new requests. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
+  return `<div class="voice-studio">${libraryPanel()}<div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume" aria-label="Play audio">▶</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop" aria-label="Stop audio">■</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-retry">Retry Javier</button>`:""}${st.voiceSettings?`<div class="voice-settings"><p><strong>Voice:</strong> Javier · Mexican Spanish</p><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Shared Javier recordings play without a token or AI allowance. New live recordings require a private tutor connection and share its daily allowance. If a recording is missing, retry Javier. Shared course recordings and previously saved lesson audio can replay without new requests. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
  }
  function plainReply(value){return String(value||"").replace(/\\([*#>!._-])/g,"$1").replace(/(^|\n)\s*#{1,6}\s*/g,"$1").replace(/^\s*[*_-]{3,}\s*$/gm,"").replace(/^\s*[*-]\s+/gm,"• ").replace(/>!([\s\S]*?)!</g,"$1").replace(/\*{1,3}|__|\`/g,"").replace(/\n{3,}/g,"\n\n").trim();}
  function replyMarkup(m){
@@ -771,7 +772,7 @@ function create(api){
  case "exp-voice-preview":st.voiceMode="neural";void speakText(sample);return true;
  case "exp-voice-listen":{const m=st.messages[Number(d.value)];if(m?.role==="assistant")void speakText(m.speech);return true;}
  
- case "exp-voice-stop":captureTutorControls();stopVoice("Playback stopped.");st.voiceRetry="";refresh();return true;
+ case "exp-voice-stop":captureTutorControls();stopVoice();st.voiceStatus="";st.voiceRetry="";refresh();return true;
  case "exp-voice-resume":captureTutorControls();void resumeAudio();return true;
  case "exp-voice-mic":startRecognition();return true;
  default:return false;
