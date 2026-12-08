@@ -23,7 +23,7 @@ const FILES=[
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
  "experience.js?v=319-repair",
- "quality.js?v=2210-expressive-javier",
+ "quality.js?v=319-repair",
  "study-tools.js?v=319-repair",
  "lesson-variants.js?v=319-repair",
  "adaptive.js?v=319-repair",
