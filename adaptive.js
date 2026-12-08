@@ -2,7 +2,7 @@
 (() => {
  const levels=["A1","A2","B1","B2","C1","C2"];
  const labels=["Supported","Developing","Stretch","Challenge"];
- const baseline=level=>Math.min(3,Math.max(1,Math.floor(levels.indexOf(level)/2)+1));
+ const baseline=level=>Math.min(3,Math.max(1,Math.floor(Math.max(0,levels.indexOf(level))/2)+1));
  function skill(a){
   if(a?.type==="build")return "Sentence building";
   if(a?.type==="listening")return "Listening";
@@ -24,10 +24,12 @@
  }
  function difficulty(history,lookup,a,level,assessment,mode){
   const base=baseline(level),kind=skill(a),e=evidence(history,lookup,kind,level);
+  const previous=levels[levels.indexOf(level)-1],prior=previous?evidence(history,lookup,kind,previous):null;
   let tier=base;
   if(!assessment){
    if(mode==="supported")tier=Math.max(0,base-1);
    else if(mode==="challenge")tier=Math.min(3,base+1);
+   else if(e.n<5&&prior?.n>=8&&prior.accuracy>=.9){tier=Math.min(3,base+1);}
    else if(e.n>=5){
     if(e.n>=8&&e.accuracy>=.92)tier=Math.min(3,base+2);
     else if(e.accuracy>=.85)tier=Math.min(3,base+1);
