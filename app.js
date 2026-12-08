@@ -126,7 +126,7 @@
 
   const currentLesson = () => lessons[state.lessonIndex];
   const sessionDeck=()=>state.activeDeck||currentLesson().activities;
-  const currentActivity = () => sessionDeck()[state.activityIndex];
+  const currentActivity = () => {const a=sessionDeck()[state.activityIndex];return a?.type==='matching'?{...a,pairs:window.FacilQuality.matchingPairs(a.pairs)}:a;};
   const save = () => { try { localStorage.setItem("facil-progress-v2",JSON.stringify(progress)); } catch(e) { console.warn("Could not save progress",e); } };
   const savedWord = word => progress.vocabulary.some(item=>item.word.toLowerCase()===word.toLowerCase());
   const addWord = item => { if(state.page==="lesson"&&!state.feedback){state.answer=$("#text-answer")?.value||state.answer;} if(!savedWord(item.word)){progress.vocabulary.push({...item,due:todayKey(),interval:0,streak:0});save();render();} };
