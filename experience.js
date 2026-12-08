@@ -133,7 +133,7 @@ function homeWalk(target=idleTeacher()){
  if(teacherIdleTimer){window.clearTimeout(teacherIdleTimer);teacherIdleTimer=0;}
  if(!teacherFrame)teacherFrame=window.requestAnimationFrame(animateTeacher);
 }
-function reactTeacher(phrase="Gracias"){
+function reactTeacher(phrase="¿Mande?"){
  const target=document.querySelector(".home-stage .facil-teacher");if(!target)return;
  const stage=target.closest(".home-stage");stage.querySelector(".javier-reaction")?.remove();
  const bubble=document.createElement("span");bubble.className="javier-reaction";bubble.textContent=phrase;bubble.setAttribute("role","status");stage.append(bubble);
