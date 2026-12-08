@@ -207,5 +207,10 @@ function options(a){const distractors=a.prompt==="What does this mean?"?alternat
 const characters=["Hannia","Lupe","Hoka","Maria","María","Abel","Pillo","Isaiah","Cruz","L","Martinez","Martínez","Chico","Perro"];
 const namePattern=new RegExp("\\b(?:"+characters.join("|")+")\\b","g");
 function names(s){return [...new Set((String(s).match(namePattern)||[]).map(x=>acute(x.toLowerCase())))].sort().join("|");}
-window.FacilQuality={grade,options,names,alternatives,normalize,correction,acceptedAnswers};
+function matchingPairs(pairs){
+ const strip=s=>String(s).replace(/,\s*(?:Hannia|Lupe|Hoka|María|Abel|Pillo|Isaiah|Cruz|L)(?=[.!?]?$)/u,"");
+ const revised=pairs.map(([es,en])=>[strip(es),strip(en)]);
+ return [0,1].every(i=>new Set(revised.map(p=>normalize(p[i]))).size===pairs.length)?revised:pairs;
+}
+window.FacilQuality={matchingPairs,grade,options,names,alternatives,normalize,correction,acceptedAnswers};
 })();
