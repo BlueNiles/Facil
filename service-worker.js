@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="310-javier-live";
+const VERSION="311-javier-shuffle";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -17,14 +17,14 @@ const FILES=[
  "curriculum-29.js?v=290",
  "vocabulary.js",
  "feedback.js?v=231",
- "conjugations.js?v=310-javier-live",
+ "conjugations.js?v=311-javier-shuffle",
  "advanced.js?v=231",
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=310-javier-live",
+ "experience.js?v=311-javier-shuffle",
  "quality.js?v=2210-expressive-javier",
- "study-tools.js?v=310-javier-live",
+ "study-tools.js?v=311-javier-shuffle",
  "lesson-variants.js?v=2210-expressive-javier",
  "adaptive.js?v=160",
  "learning.js?v=260",
@@ -32,24 +32,24 @@ const FILES=[
  "stories.js?v=160",
  "patterns.js?v=210",
  "conversation-data.js?v=270",
- "conversation-simulator.js?v=310-javier-live",
+ "conversation-simulator.js?v=311-javier-shuffle",
  "pathway-data.js?v=2210-expressive-javier",
  "foundation-pilot.js?v=2210-expressive-javier",
- "pathway.js?v=310-javier-live",
- "progress-tools.js?v=310-javier-live",
+ "pathway.js?v=311-javier-shuffle",
+ "progress-tools.js?v=311-javier-shuffle",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
- "experience-210.js?v=310-javier-live",
+ "experience-210.js?v=311-javier-shuffle",
  "immersion-data.js?v=2111",
- "immersion.js?v=310-javier-live",
- "explorer.js?v=310-javier-live",
- "app.js?v=310-javier-live",
+ "immersion.js?v=311-javier-shuffle",
+ "explorer.js?v=311-javier-shuffle",
+ "app.js?v=311-javier-shuffle",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
- "styles.css?v=310-javier-live"
+ "styles.css?v=311-javier-shuffle"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
