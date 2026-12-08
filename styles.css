@@ -540,3 +540,5 @@ html[data-facil-theme="dark"] .pilot-question,html[data-facil-theme="dark"] .cle
 @media(max-width:400px){.home-next .path-panel .hero-actions{grid-template-columns:1fr}.home-next .path-panel .hero-actions .primary-button{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.home-stage .facil-teacher{transform:none!important}}
 html[data-facil-motion=reduce] .home-stage .facil-teacher{transform:none!important}
+
+.home-greeting strong{display:inline-flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:2px}.home-greeting strong .text-button{padding:4px;min-width:0;flex:0 0 auto}.home-greeting .greeting-speaker{margin-inline-start:4px}.home-next .path-panel .primary-button,.home-next .home-continue{width:fit-content;max-width:100%;padding-inline:20px}.lesson-voice-status .lesson-voice-copy>p.audio-normal-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
