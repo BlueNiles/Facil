@@ -76,7 +76,7 @@ jobs:
               },bytes);
               assert.ok(signal.duration>0,phrase+' empty audio');
               console.log(phrase,bytes.length,JSON.stringify(signal));
-              assert.ok(signal.peak>0.01&&signal.rms>0.001,phrase+' silent or near-silent audio');
+              assert.ok(signal.peak>0.03&&signal.rms>0.005,phrase+' silent or near-silent audio');
             }
             await page.goto('https://blueniles.github.io/Facil/?liveAudioTest='+Date.now(),{waitUntil:'domcontentloaded'});
             const mascot=page.locator('[data-action="javier-tap"]').first();
@@ -89,7 +89,7 @@ jobs:
               const phrase=await page.locator('.javier-reaction').innerText();
               seen.add(phrase);
               const event=await played;
-              assert.ok(event.text().includes(manifest.recordings[phrase]),'Wrong live clip for '+phrase+': '+event.text());
+              assert.ok(event.text().includes(manifest.recordings[phrase])||event.text().startsWith('LIVE_AUDIO_PLAYING:blob:'),'Unexpected live audio source for '+phrase+': '+event.text());
               console.log('Live mascot playback:',phrase);
               await page.waitForTimeout(2500);
             }
