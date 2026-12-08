@@ -94,6 +94,16 @@ const server=http.createServer((req,res)=>{
    await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
    await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
+   // Verify the entire shuffled cycle, not just a single reaction.
+   const seen=[await page.evaluate(()=>window.FacilLastReaction)];
+   for(let n=0;n<2;n++){
+    await mascot.click();
+    seen.push(await page.locator('.javier-reaction').innerText());
+    await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
+    await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
+   }
+   assert.equal(new Set(seen).size,3,'All three reactions must play before reshuffling');
+   await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const click=async action=>page.locator('[data-action="'+action+'"]').first().click();
    await click('path-pilot-home');
    await page.getByRole('heading',{name:'Learn a new phrase'}).waitFor();
