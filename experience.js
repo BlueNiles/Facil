@@ -128,7 +128,7 @@ function idleTeacher(){return document.querySelector(".teacher-question .facil-t
 function homeWalk(target=idleTeacher()){
  if(!target?.closest(".home-stage")||reducedMotion()||document.hidden||!window.requestAnimationFrame)return;
  const position=Number(target.dataset.walkPosition||0),next=position>=0?-1:1;
- walkFrom=position;walkTo=next;teacherWalkStart=clock();teacherWalkUntil=teacherWalkStart+2300;
+ walkFrom=position;walkTo=next;teacherWalkStart=clock();teacherWalkUntil=teacherWalkStart+4600;
  target.dataset.walkDestination=String(next);
  if(teacherIdleTimer){window.clearTimeout(teacherIdleTimer);teacherIdleTimer=0;}
  if(!teacherFrame)teacherFrame=window.requestAnimationFrame(animateTeacher);
@@ -202,7 +202,7 @@ function animateTeacher(now){
  teacherFrame=0;
  const walking=teacherWalkUntil>now&&!!document.querySelector(".home-stage .facil-teacher");
  const active=teacherSpeaking||walking||teacherIdleUntil>now;
- if(!walking&&teacherWalkUntil&&now>=teacherWalkUntil){const home=document.querySelector(".home-stage .facil-teacher");if(home){home.dataset.walkPosition=String(walkTo);home.style.setProperty("--walk-x",`${walkTo*40}%`);}teacherWalkUntil=0;}
+ if(!walking&&teacherWalkUntil&&now>=teacherWalkUntil){const home=document.querySelector(".home-stage .facil-teacher");if(home){home.dataset.walkPosition="0";home.style.setProperty("--walk-x","0%");}teacherWalkUntil=0;}
  if(!active||reducedMotion()||document.hidden){resetTeacherMotion();scheduleIdle();return;}
  const target=teacherSpeaking?activeTeacher():idleTeacher();
  if(target!==teacherTarget){
@@ -229,7 +229,7 @@ function animateTeacher(now){
     const expression=mood==="celebrate"?Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.85))):mood==="encourage"?-.4*Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.95))):m.energy*.45;
     const gesture=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?gestureAmount(elapsed,mood,m.energy):0;
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    if(walking&&target.closest(".home-stage")){const p=Math.max(0,Math.min(1,(now-teacherWalkStart)/(teacherWalkUntil-teacherWalkStart))),gait=walkPose(p);drawWalk(ctx,img,scale,gait);canvas.dataset.walking="true";target.dataset.walkFrames=String(Number(target.dataset.walkFrames||0)+1);const pos=walkFrom+(walkTo-walkFrom)*(p*p*(3-2*p));target.dataset.walkPosition=String(pos);target.style.setProperty("--walk-x",`${pos*40}%`);canvas.style.transform="";}else{delete canvas.dataset.walking;drawArm(ctx,img,scale,gesture);}
+    if(walking&&target.closest(".home-stage")){const p=Math.max(0,Math.min(1,(now-teacherWalkStart)/(teacherWalkUntil-teacherWalkStart))),gait=walkPose(p);drawWalk(ctx,img,scale,gait);canvas.dataset.walking="true";target.dataset.walkFrames=String(Number(target.dataset.walkFrames||0)+1);const leg=p<.5?p*2:(p-.5)*2,ease=leg*leg*(3-2*leg);const pos=p<.5?walkFrom+(walkTo-walkFrom)*ease:walkTo*(1-ease);target.dataset.walkPosition=String(pos);target.style.setProperty("--walk-x",`${pos*40}%`);canvas.style.transform="";}else{delete canvas.dataset.walking;drawArm(ctx,img,scale,gesture);}
     if(teacherSpeaking){
      patch.width=146;patch.height=73;
      const center=73,inner=51,half=inner*m.width;
