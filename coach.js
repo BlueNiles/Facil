@@ -22,8 +22,9 @@
   const due=window.FacilLearning.due(retention,index,today,eligible);
   // Reserve space for new examples, but allow earlier levels' overdue recall.
   for(const [id,r] of due){if(out.length>=Math.min(3,limit))break;add(index.get(id),!r.lastCorrect?"Due mistake":r.lastConfidence==="guess"||r.lastConfidence==="unsure"?"Recall after uncertainty":"Spaced recall due");}
-  const pool=[...index.values()].filter(x=>!x.l.assessment&&eligible(x.l)&&x.l.level===level&&!retention[x.a.id]);
+  const pool=[...index.values()].filter(x=>!x.l.assessment&&eligible(x.l)&&x.l.level===level&&!retention[x.a.id]&&!recentText.has(signature(x)));
   const weaknesses=new Map(p.topics.filter(x=>x.accuracy<.8).map(x=>[x.id,1-x.accuracy]));
+  for(const [id,h] of last){const x=index.get(id);if(x&&x.l.level===level&&h.correct===false)weaknesses.set(topic(x),Math.max(.5,weaknesses.get(topic(x))||0));}
   const score=x=>(weaknesses.get(topic(x))||0)*6+(p.weak?.accuracy<.8&&kind(x)===p.weak.skill?2:0)+(recentText.has(signature(x))?0:2)-(counts.get(topic(x))||0)*3;
   while(out.length<limit){const next=pool.filter(x=>!used.has(x.a.id)&&!usedText.has(signature(x))).sort((a,b)=>score(b)-score(a)||(last.get(a.a.id)?.order??-1)-(last.get(b.a.id)?.order??-1))[0];if(!next)break;add(next,weaknesses.has(topic(next))?"Fresh practice on a weaker topic":p.weak?.accuracy<.8&&kind(next)===p.weak.skill?"Recommended skill practice":"New example");}
   for(const [id,r] of due)add(index.get(id),r.lastCorrect?"Spaced recall due":"Due mistake");

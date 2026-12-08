@@ -550,3 +550,7 @@ html[data-facil-motion=reduce] .home-stage .facil-teacher{transform:none!importa
 
 /* 317: centered primary action and consistent compact Javier spotlight. */
 .home-next .path-panel .path-main-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;align-items:center;width:100%;gap:10px}.home-next .path-panel .path-main-actions>.primary-button{grid-column:1/-1;justify-self:center;width:fit-content}.home-next .path-panel .path-main-actions>.secondary-button{width:auto;max-width:100%}.teacher-welcome,.visual-banner,.tutor-intro,.pilot-teach:has(.facil-teacher),.lesson-voice-stage{background:var(--white);border-color:var(--border)}.teacher-welcome>.facil-teacher,.visual-banner>.facil-teacher,.tutor-intro>.facil-teacher,.pilot-teach .facil-teacher,.lesson-voice-stage>.facil-teacher{background:radial-gradient(ellipse at 50% 65%,var(--facil-surface-eef4e8,#eef4e8) 0%,transparent 72%);border-radius:24px}.pilot-teach:has(.facil-teacher){background:var(--white)}
+
+/* 318: keep secondary actions close while centering Continue learning. */
+.home-next .path-panel .path-main-actions{grid-template-columns:repeat(2,max-content);justify-content:center;gap:8px;max-width:100%}
+@media(max-width:420px){.home-next .path-panel .path-main-actions{grid-template-columns:repeat(2,minmax(0,1fr));}}
