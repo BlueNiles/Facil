@@ -113,6 +113,8 @@ function enhanceAudio(root){
   const line=template.content.querySelector(".tap-phrase-line");
   if(!line)continue;
   el.dataset.audioEnhanced="true";
+  // Preserve the heading name when its individual words have their own Hear labels.
+  if(/^H[1-6]$/.test(el.tagName)&&!el.hasAttribute("aria-label"))el.setAttribute("aria-label",text);
   el.replaceChildren(...line.childNodes);
  }
 }
