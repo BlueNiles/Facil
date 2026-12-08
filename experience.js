@@ -584,7 +584,7 @@ function create(api){
    if("preservesPitch" in audio)audio.preservesPitch=true;
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
-   audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
+   audio.onended=()=>{if(id!==voiceId)return;stopVoice();st.voiceStatus="";st.voiceRetry="";refresh();};
    audio.onerror=()=>{if(id!==voiceId)return;stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier.");st.voiceRetry=text;refresh();};
    st.voiceLoading=false;st.voiceReady=true;st.voiceStatus="Loading shared Javier recording…";void resumeAudio();refresh();
   }catch{stopVoice(lessonForceRecorded?"Shared audio unavailable. Retry Javier.":"Shared audio unavailable. Retry Javier.");st.voiceRetry=text;refresh();}
@@ -699,7 +699,7 @@ function create(api){
    if("preservesPitch" in audio)audio.preservesPitch=true;
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
-   audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
+   audio.onended=()=>{if(id!==voiceId)return;stopVoice();st.voiceStatus="";st.voiceRetry="";refresh();};
    audio.onerror=()=>{if(id===voiceId){voiceCache.delete(key);if(lesson)void removeCourseAudio(endpoint,text);stopVoice("AI audio could not play. Retry Javier.");st.voiceRetry=text;refresh();}};
    st.voiceLoading=false;st.voiceReady=true;await resumeAudio();
   }catch(err){if(id===voiceId&&voiceVisible()){stopVoice((err.message||"AI voice unavailable.")+" Retry Javier.");st.voiceRetry=text;refresh();}}
