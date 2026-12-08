@@ -91,8 +91,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.javier-reaction').innerText(),'¿Mande?');
    assert.equal(before,0,'Idle walk returns to center');
    assert.equal(Math.abs(Number(await mascot.getAttribute('data-walk-destination'))),1);
-   await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
-   await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
+   await page.waitForFunction(()=>document.querySelector('#facil-lesson-audio [role=status]')?.textContent==='Playing Javier · shared course recording.');
+   assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false,'Routine playback panel stays hidden');
+   await page.locator('#facil-lesson-audio [data-action=exp-voice-stop]').evaluate(button=>button.click());
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const click=async action=>page.locator('[data-action="'+action+'"]').first().click();
    await click('path-pilot-home');
@@ -352,8 +353,9 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('searchbox').fill('antojo');
    await page.getByRole('button',{name:'Search',exact:true}).click();
    await page.locator('.word-study-model').getByRole('button',{name:'Hear antojo',exact:true}).first().click();
-   await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
-   await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
+   await page.waitForFunction(()=>document.querySelector('#facil-lesson-audio [role=status]')?.textContent==='Playing Javier · shared course recording.');
+   assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false,'Routine playback panel stays hidden');
+   await page.locator('#facil-lesson-audio [data-action=exp-voice-stop]').evaluate(button=>button.click());
    const beforeOffline=audio.filter(u=>u===remoteBase+'d'.repeat(64)+'.mp3').length;
    await ctx.setOffline(true);
    const cached=await page.evaluate(async()=>{const result=await window.FacilExperience.resolveRecording('antojo',{wordStudy:true});return !!result?.blob;});
