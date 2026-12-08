@@ -13441,5 +13441,9 @@ export const COURSE_QUEUE = [
  ["No creo que sea necesario comprar la salsa hoy.", "022d9d2f0bd9daeea48d4a34966473f03c59754427c55e06c20adcb4c4f83aad.mp3"],
  ["Voy a pedir la servilleta mañana.", "58a2882da01884f1a8bd7e1cbd5468ba27cf6ff797dfb9a18c5b6b44fe579223.mp3"],
  ["Tengo que buscar el sillón antes de salir.", "9348afb88d99291095e953ad018b024beff2d8252647fd53f036326e72ea7ad0.mp3"],
- ["Todavía no he podido revisar el interruptor.", "411abc6c3bc941932a3db5cfe427858d0a82c561a4898b87e0e639e4bf3e3fb4.mp3"]
+ ["Todavía no he podido revisar el interruptor.", "411abc6c3bc941932a3db5cfe427858d0a82c561a4898b87e0e639e4bf3e3fb4.mp3"],
+ ["¡Qué gusto verte!","c07a0481d05838d1e0bc7e502aa8d1fe6b23a140b6c1c1285f085f03af411950.mp3"],
+ ["Qué","6e63229d3d00783bc6516e1feb6d24b331a58013cd39e900be4091efa19073af.mp3"],
+ ["gusto","95f3aff4188f8ccf6f443b554eb1c530c590bb11ac1f385764027f70375e5278.mp3"],
+ ["verte","bb9e122e9384e543759f45740a648c876e618be65864e7fb066f844e69ac123e.mp3"]
 ];
