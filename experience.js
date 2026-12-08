@@ -537,7 +537,7 @@ function create(api){
    el.hidden=!(st.voiceReady&&!st.voiceLoading&&!st.voicePlaying||st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady);
    if(!el.querySelector(".lesson-voice-copy"))el.innerHTML=`<div class="lesson-voice-copy"></div>`;
    el.querySelector(".lesson-voice-copy").innerHTML=lessonAudioPanel();mountTeachers();
-   if(st.voiceRetry!=="¡Ay!"&&st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady&&!lessonAutoDevice)el.scrollIntoView?.({block:"nearest"});}
+   /* Keep the learner in place when a recording is unavailable. */}
  }};
  function lessonAudioPanel(){return `<p role="status" class="${/^(Playing Javier|Playback finished|Loading|Stopped|Ready)/.test(st.voiceStatus||"Ready")?"audio-normal-status":""}">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume" aria-label="Play audio">▶</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop" aria-label="Stop audio">■</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
  function speakLesson(text,rate=1,allowLive=true,forceRecorded=false,autoDevice=false,forceRefresh=false){
