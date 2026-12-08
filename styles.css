@@ -560,3 +560,6 @@ html[data-facil-motion=reduce] .home-stage .facil-teacher{transform:none!importa
 
 /* Keep the primary action centered above the two study controls. */
 .home-next .path-panel .path-main-actions>.primary-button{grid-column:1 / -1;justify-self:center}.home-next .home-study-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center}.home-next .home-study-controls>button{white-space:normal;min-width:0}
+
+/* Wrap whole tiles, never letters within a Spanish word. */
+.clean-classroom .word-bank .study-tile-pair,.clean-classroom .build-answer .study-tile-pair{flex:0 0 auto;min-width:max-content;max-width:none;white-space:nowrap}.clean-classroom .word-tile,.pilot-bank .word-tile{width:auto;min-width:max-content;max-width:none;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;flex:0 0 auto}.clean-classroom .study-tile-pair .text-button{flex:0 0 auto}.clean-classroom .word-bank,.clean-classroom .build-answer,.pilot-bank{overflow-x:auto;flex-wrap:wrap}
