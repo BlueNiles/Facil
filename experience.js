@@ -133,10 +133,10 @@ function homeWalk(target=idleTeacher()){
  if(teacherIdleTimer){window.clearTimeout(teacherIdleTimer);teacherIdleTimer=0;}
  if(!teacherFrame)teacherFrame=window.requestAnimationFrame(animateTeacher);
 }
-function reactTeacher(){
+function reactTeacher(phrase="Gracias"){
  const target=document.querySelector(".home-stage .facil-teacher");if(!target)return;
  const stage=target.closest(".home-stage");stage.querySelector(".javier-reaction")?.remove();
- const bubble=document.createElement("span");bubble.className="javier-reaction";bubble.textContent="¡Ay!";bubble.setAttribute("role","status");stage.append(bubble);
+ const bubble=document.createElement("span");bubble.className="javier-reaction";bubble.textContent=phrase;bubble.setAttribute("role","status");stage.append(bubble);
  window.setTimeout(()=>bubble.remove(),1800);homeWalk(target);
 }
 function scheduleIdle(){
