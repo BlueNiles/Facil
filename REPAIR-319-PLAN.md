@@ -12,7 +12,7 @@ Production: redesign build 318. Rollback: backup-318-before-regression-repairs. 
 - [ ] Center Continue Learning above Change my study plan and Find my Spanish level; retain existing visual design.
 - [ ] Remove name-based matching cues, avoid duplicate distractors, retain adaptive improvements.
 - [ ] Fix tappable individual words and sentence icons; no robotic fallback or redundant bottom Hear Javier button. Compact errors, no page movement, test repeated taps.
-- [ ] Preserve mascot appearance and movement; rotate all five reactions: ¿Mande?, ¿Qué onda?, ¡Ay, ay!, ¡Ay!, ¡Oye! without consecutive repeats; return to center; fix oversized green backgrounds on all standing-Javier screens.
+- [ ] Preserve mascot appearance and movement; rotate all five reactions: ¿Mande?, ¿Qué onda?, ¡Ay, ay!, ¡Ay!, ¡Oye! without consecutive repeats; preserve existing movement and positioning (regression test only); fix oversized green backgrounds on all standing-Javier screens.
 - [ ] Build reproducible inventory from authored Spanish content including examples, questions, answers, stories, roleplays, immersion, vocabulary, audio lab, placement, conjugations, adaptive variants. Preserve accents and punctuation, deduplicate against local/live recordings and valid aliases. Do not generate English or arbitrary strings.
 - [ ] Verify worker queue source, owner status and remaining character cap. Append only confirmed gaps, preserve existing queue order, cursor, storage and recordings. Prioritize homepage/Pre-A1/A1. No unnecessary paid generation.
 - [ ] Verify each batch public manifest, clip HTTP/decode, actual UI playback. Add automated coverage and regression tests, mobile and desktop.
@@ -26,8 +26,10 @@ Repair branch only; no new audio generated or production deployment during audit
 - Matching: common Abel for supported trailing vocatives; no same-row correct pairs for unique choices. All 872 permutations (2–6 choices) passed. Other name patterns and dynamic/foundation questions still need audit.
 - CI: exact-commit API retrieval bypasses SHA-1/SHA-256 checkout incompatibility. Four test groups passed in run 48032575273.
 - Word tiles: preserve original layout, spacing, colors and icon placement; only prevent word wrapping inside buttons. Browser verification pending. Earlier defensive adaptive filler deduplication is separate, not a reproduced user issue.
-- Mascot: retain ¿Mande?, ¿Qué onda?, ¡Ay, ay!, ¡Ay!, ¡Oye!; no consecutive repeats. Missing audio and movement verification pending.
+- Mascot: retain ¿Mande?, ¿Qué onda?, ¡Ay, ay!, ¡Ay!, ¡Oye!; no consecutive repeats. Missing audio and movement regression verification pending; user explicitly confirmed no movement changes.
 - Core audit: 558 multiple-choice and 186 matching activities, zero flags under the specific name-signature checks; reported dynamic example not reproduced.
 - Home controls and audio scroll/manifest fixes committed, unverified. No production deployment or new audio generation.
 ## Next batch
 Prioritize audio inventory and exact queue source, home and tile browser verification, foundation/dynamic clue audit, then cache bump and integrated release tests. Keep backup and learner progress intact.
+
+User clarification: only new mascot behavior is expanded sayings, including ¡Oye!; do not alter existing animation, appearance, timing or position.
