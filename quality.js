@@ -208,9 +208,19 @@ const characters=["Hannia","Lupe","Hoka","Maria","María","Abel","Pillo","Isaiah
 const namePattern=new RegExp("\\b(?:"+characters.join("|")+")\\b","g");
 function names(s){return [...new Set((String(s).match(namePattern)||[]).map(x=>acute(x.toLowerCase())))].sort().join("|");}
 function matchingPairs(pairs){
- const strip=s=>String(s).replace(/,\s*(?:Hannia|Lupe|Hoka|María|Abel|Pillo|Isaiah|Cruz|L)(?=[.!?]?$)/u,"");
- const revised=pairs.map(([es,en])=>[strip(es),strip(en)]);
+ const vocative=/,\s*(?:Hannia|Lupe|Hoka|María|Abel|Pillo|Isaiah|Cruz|L)(?=[.!?]?$)/u;
+ const named=pairs.filter(p=>p.every(s=>vocative.test(s)));
+ if(named.length<2)return pairs;
+ const revised=pairs.map(p=>p.every(s=>vocative.test(s))?p.map(s=>s.replace(vocative,", Abel")):p);
  return [0,1].every(i=>new Set(revised.map(p=>normalize(p[i]))).size===pairs.length)?revised:pairs;
 }
-window.FacilQuality={matchingPairs,grade,options,names,alternatives,normalize,correction,acceptedAnswers};
+function matchingOptions(pairs,shuffle){
+ const original=pairs.map(p=>p[1]), options=shuffle(original.slice());
+ if(options.length<2)return options;
+ const fixed=options.map((x,i)=>x===original[i]?i:-1).filter(i=>i>=0);
+ if(fixed.length>1){const first=options[fixed[0]];for(let i=0;i<fixed.length-1;i++)options[fixed[i]]=options[fixed[i+1]];options[fixed.at(-1)]=first;}
+ else if(fixed.length===1){const i=fixed[0],j=(i+1)%options.length;[options[i],options[j]]=[options[j],options[i]];}
+ return options;
+}
+window.FacilQuality={matchingOptions,matchingPairs,grade,options,names,alternatives,normalize,correction,acceptedAnswers};
 })();
