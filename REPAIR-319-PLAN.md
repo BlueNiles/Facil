@@ -20,3 +20,14 @@ Production: redesign build 318. Rollback: backup-318-before-regression-repairs. 
 - [ ] Publish only verified fixes, verify live build and rollback readiness.
 ## Current state
 Repair branch only; no new audio generated or production deployment during audit. Existing repair commits are not yet tested. User approved coordinated project; avoid asking for repeated approval for routine steps. Report actual results and blockers.
+
+## Verified progress — Dec 8
+- Grading: optional yo and conversational greeting accents passed seven assertions; strict grading retained.
+- Matching: common Abel for supported trailing vocatives; no same-row correct pairs for unique choices. All 872 permutations (2–6 choices) passed. Other name patterns and dynamic/foundation questions still need audit.
+- CI: exact-commit API retrieval bypasses SHA-1/SHA-256 checkout incompatibility. Four test groups passed in run 48032575273.
+- Word tiles: preserve original layout, spacing, colors and icon placement; only prevent word wrapping inside buttons. Browser verification pending. Earlier defensive adaptive filler deduplication is separate, not a reproduced user issue.
+- Mascot: retain ¿Mande?, ¿Qué onda?, ¡Ay, ay!, ¡Ay!, ¡Oye!; no consecutive repeats. Missing audio and movement verification pending.
+- Core audit: 558 multiple-choice and 186 matching activities, zero flags under the specific name-signature checks; reported dynamic example not reproduced.
+- Home controls and audio scroll/manifest fixes committed, unverified. No production deployment or new audio generation.
+## Next batch
+Prioritize audio inventory and exact queue source, home and tile browser verification, foundation/dynamic clue audit, then cache bump and integrated release tests. Keep backup and learner progress intact.
