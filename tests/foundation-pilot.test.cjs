@@ -70,8 +70,8 @@ const server=http.createServer((req,res)=>{
    await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¿Mande?':'a'.repeat(64)+'.mp3','¿Qué onda?':'e'.repeat(64)+'.mp3','¡Ay, ay!':'f'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+'d'.repeat(64)+'.mp3'||url===remoteBase+'a'.repeat(64)+'.mp3'||url===remoteBase+'e'.repeat(64)+'.mp3'||url===remoteBase+'f'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¿Mande?':'a'.repeat(64)+'.mp3','¿Qué onda?':'e'.repeat(64)+'.mp3','¡Ay, ay!':'f'.repeat(64)+'.mp3','¡Ay!':'b'.repeat(64)+'.mp3','¡Oye!':'9'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'b'.repeat(64)+'.mp3'||url===remoteBase+'9'.repeat(64)+'.mp3'||url===remoteBase+'d'.repeat(64)+'.mp3'||url===remoteBase+'a'.repeat(64)+'.mp3'||url===remoteBase+'e'.repeat(64)+'.mp3'||url===remoteBase+'f'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+wordClip)return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     return url.startsWith(base)?route.continue():route.abort();
    });
@@ -88,7 +88,7 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const before=Number(await mascot.getAttribute('data-walk-position'));
    await mascot.click();
-   assert.ok(['¿Mande?','¿Qué onda?','¡Ay, ay!'].includes(await page.locator('.javier-reaction').innerText()));
+   assert.ok(['¿Mande?','¿Qué onda?','¡Ay, ay!','¡Ay!','¡Oye!'].includes(await page.locator('.javier-reaction').innerText()));
    assert.equal(before,0,'Idle walk returns to center');
    assert.equal(Math.abs(Number(await mascot.getAttribute('data-walk-destination'))),1);
    await page.waitForFunction(()=>document.querySelector('#facil-lesson-audio [role=status]')?.textContent==='Playing Javier · shared course recording.');
@@ -97,14 +97,14 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    // Verify the entire shuffled cycle, not just a single reaction.
    const seen=[await page.evaluate(()=>window.FacilLastReaction)];
-   for(let n=0;n<2;n++){
+   for(let n=0;n<4;n++){
     await mascot.click();
     seen.push(await page.locator('.javier-reaction').innerText());
     await page.waitForFunction(()=>document.querySelector('#facil-lesson-audio [role=status]')?.textContent==='Playing Javier · shared course recording.');
    assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false);
     await page.locator('#facil-lesson-audio [data-action=exp-voice-stop]').evaluate(button=>button.click());
    }
-   assert.equal(new Set(seen).size,3,'All three reactions must play before reshuffling');
+   assert.equal(new Set(seen).size,5,'All five reactions must play before reshuffling');
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const click=async action=>page.locator('[data-action="'+action+'"]').first().click();
    await click('path-pilot-home');
