@@ -89,7 +89,8 @@ const server=http.createServer((req,res)=>{
    const before=Number(await mascot.getAttribute('data-walk-position'));
    await mascot.click();
    assert.equal(await page.locator('.javier-reaction').innerText(),'¿Mande?');
-   assert.equal(Number(await mascot.getAttribute('data-walk-destination')),-before);
+   assert.equal(before,0,'Idle walk returns to center');
+   assert.equal(Math.abs(Number(await mascot.getAttribute('data-walk-destination'))),1);
    await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
    await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
