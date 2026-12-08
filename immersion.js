@@ -35,7 +35,12 @@
    async function next(i){if(token!==serial)return;if(i>=lines.length){playing=false;window.FacilExperience.releasePlayback(playbackOwner);audioIndex=-1;audioStatus("Playback finished.");return;}const text=lines[i];audioIndex=indices[i]??-1;
     const done=()=>{if(token!==serial)return;window.FacilExperience.stopDeviceSpeech();if(dictation)dictReady=true;else if(Number.isInteger(indices[i]))heard.add(indices[i]);audioStatus(shadow?"Your turn — repeat aloud.":"Listening…");if(blobURL){URL.revokeObjectURL(blobURL);blobURL=null;}audio=null;timer=setTimeout(()=>next(i+1),shadow?Math.max(2800,Math.min(10000,text.split(/\s+/).length*400)):500);};
     if(source==="device"){window.FacilExperience.deviceSpeak(text,rate,(phase,msg)=>{if(token!==serial)return;if(phase==="done")done();else if(phase==="error")fail(msg);else audioStatus(msg);});return;}
-    try{const clip=await window.FacilExperience.resolveRecording(text,{wordStudy});if(token!==serial)return;if(!clip){fail("Javier audio isn’t ready yet. Retry or choose device voice.");return;}const url=clip.blob?(blobURL=URL.createObjectURL(clip.blob)):clip.url;audio=new Audio(url);audio.playbackRate=rate;if("preservesPitch" in audio)audio.preservesPitch=true;
+    try{const clip=await window.FacilExperience.resolveRecording(text,{wordStudy});if(token!==serial)return;if(!clip){
+      if(!dictation&&wordStudy&&(window.speechSynthesis?.getVoices?.()||[]).some(v=>/^es(?:[-_]|$)/i.test(v.lang))){
+       window.FacilExperience.deviceSpeak(text,rate,(phase,msg)=>{if(token!==serial)return;if(phase==="done")done();else if(phase==="error")fail(msg);else audioStatus("No Javier recording matched. "+msg);});return;
+      }
+      fail("Javier audio isn’t ready yet. Retry or choose device voice.");return;
+     }const url=clip.blob?(blobURL=URL.createObjectURL(clip.blob)):clip.url;audio=new Audio(url);audio.playbackRate=rate;if("preservesPitch" in audio)audio.preservesPitch=true;
      const voice=window.FacilExperience;
      voice.prepareTeacherAudio(audio,clip.recordedText,clip.blob,clip.url);
      audio.onplaying=()=>{if(token!==serial)return;voice.setSpeaking(true);audioStatus(clip.kind==="article"?"Listening to Javier · "+clip.recordedText+" (with article).":"Listening…");};

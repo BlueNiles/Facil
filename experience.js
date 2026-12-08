@@ -43,7 +43,7 @@ const cards=[
 const teacherMedia="javier-mascot.png?v=220";
 // Animation observes playback; it never routes or changes the audible signal.
 let teacherSpeaking=false, teacherVoice=null, teacherFrame=0, teacherTarget=null, teacherMotion=null, lastTeacherFrame=0;
-const reducedMotion=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true;
+const reducedMotion=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true||document.documentElement?.dataset?.facilMotion==="reduce";
 const clock=()=>window.performance?.now?.()??Date.now();
 function teacher(mood="welcome",small=false){
  const m=["welcome","celebrate","encourage","thinking"].includes(mood)?mood:"welcome";
@@ -115,7 +115,7 @@ function gestureAmount(elapsed,mood,energy=0){
  if(mood==="encourage")return Math.sin(Math.PI*Math.min(1,elapsed/.95))*.45;
  return Math.sin(elapsed*2.4)*Math.min(.75,energy*.9);
 }
-let teacherIdleTimer=0,teacherIdleUntil=0,teacherIdleStart=0,teacherIdleReaction=false;
+let teacherIdleTimer=0,teacherIdleUntil=0,teacherIdleStart=0,teacherIdleReaction=false,teacherWalkUntil=0,teacherWalkStart=0; 
 function resetTeacherMotion(){
  if(teacherFrame)window.cancelAnimationFrame?.(teacherFrame);
  teacherFrame=0;
@@ -124,7 +124,7 @@ function resetTeacherMotion(){
  if(teacherTarget){teacherTarget.classList.remove("teacher-canvas-ready");teacherMotion?.canvas.remove();}
  teacherTarget=null;teacherMotion=null;lastTeacherFrame=0;
 }
-function idleTeacher(){return document.querySelector(".teacher-question .facil-teacher,.tutor-intro .facil-teacher,.teacher-result .facil-teacher,.pilot-celebration .facil-teacher");}
+function idleTeacher(){return document.querySelector(".teacher-question .facil-teacher,.tutor-intro .facil-teacher,.teacher-result .facil-teacher,.pilot-celebration .facil-teacher,.home-stage .facil-teacher");}
 function scheduleIdle(){
  if(teacherSpeaking||reducedMotion()||!window.requestAnimationFrame||!idleTeacher()||teacherIdleTimer||teacherFrame)return;
  teacherIdleTimer=window.setTimeout(()=>{
@@ -166,9 +166,28 @@ function drawArm(ctx,img,scale,gesture){
   ctx.drawImage(img,x,y0,width,y1-y0,x*scale,(y0+dy)*scale,(width+.32)*scale,(y1-y0)*scale);
  }
 }
+// Front-facing articulated step cycle using the original transparent texture.
+function walkPose(progress){
+ const p=Math.max(0,Math.min(1,progress)),envelope=Math.sin(Math.PI*p)**.6,phase=p*Math.PI*6;
+ return {left:Math.sin(phase)*envelope,right:-Math.sin(phase)*envelope,travel:(1-p)*-22,arm:Math.sin(phase+.7)*envelope*.48};
+}
+function drawWalk(ctx,img,scale,pose){
+ // Lower legs and shoes move independently; hips overlap the unchanged torso.
+ const y0=830,y1=1312,x0=390,x1=770,split=596;
+ ctx.clearRect(x0*scale,y0*scale,(x1-x0)*scale,(y1-y0)*scale);
+ for(const [x,w,step] of [[x0,split-x0,pose.left],[split,x1-split,pose.right]]){
+  for(let y=y0;y<y1;y+=6){
+   const h=Math.min(6,y1-y),weight=Math.pow((y-y0)/(y1-y0),1.45);
+   const dx=step*25*weight,dy=-Math.max(0,step)*38*weight;
+   ctx.drawImage(img,x,y,w,h,(x+dx)*scale,(y+dy)*scale,w*scale,(h+.5)*scale);
+  }
+ }
+ drawArm(ctx,img,scale,pose.arm);
+}
 function animateTeacher(now){
  teacherFrame=0;
- const active=teacherSpeaking||teacherIdleUntil>now;
+ const walking=!teacherSpeaking&&teacherWalkUntil>now;
+ const active=teacherSpeaking||walking||teacherIdleUntil>now;
  if(!active||reducedMotion()||document.hidden){resetTeacherMotion();scheduleIdle();return;}
  const target=teacherSpeaking?activeTeacher():idleTeacher();
  if(target!==teacherTarget){
@@ -195,7 +214,7 @@ function animateTeacher(now){
     const expression=mood==="celebrate"?Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.85))):mood==="encourage"?-.4*Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.95))):m.energy*.45;
     const gesture=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?gestureAmount(elapsed,mood,m.energy):0;
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    drawArm(ctx,img,scale,gesture);
+    if(walking){const gait=walkPose((now-teacherWalkStart)/(teacherWalkUntil-teacherWalkStart));drawWalk(ctx,img,scale,gait);canvas.dataset.walking="true";canvas.style.transform=`translateX(${gait.travel}%)`;}else{delete canvas.dataset.walking;drawArm(ctx,img,scale,gesture);}
     if(teacherSpeaking){
      patch.width=146;patch.height=73;
      const center=73,inner=51,half=inner*m.width;
@@ -215,15 +234,15 @@ function animateTeacher(now){
      drawEye(ctx,img,patch,pc,623,275,78,81,17,67,blink,0,scale);
     }
     canvas.dataset.viseme=pose.name;canvas.dataset.blink=blink.toFixed(2);canvas.dataset.gesture=gesture.toFixed(2);canvas.dataset.expression=expression.toFixed(2);
-    canvas.style.transform=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?`translateY(${-m.energy*1.1-Math.max(0,gesture)*.6}%) rotate(${Math.sin(now/410)*.7*m.energy+gesture*.45}deg)`:"";
+    if(!walking)canvas.style.transform=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?`translateY(${-m.energy*1.1-Math.max(0,gesture)*.6}%) rotate(${Math.sin(now/410)*.7*m.energy+gesture*.45}deg)`:"";
     target.classList.add("teacher-canvas-ready");lastTeacherFrame=now;
    }
   }catch{resetTeacherMotion();return;} // Static artwork and audio remain usable.
  }
- if(teacherSpeaking||teacherIdleUntil>now)teacherFrame=window.requestAnimationFrame(animateTeacher);else{resetTeacherMotion();scheduleIdle();}
+ if(teacherSpeaking||teacherWalkUntil>now||teacherIdleUntil>now)teacherFrame=window.requestAnimationFrame(animateTeacher);else{resetTeacherMotion();scheduleIdle();}
 }
 function setSpeaking(on){
- teacherSpeaking=!!on;
+ teacherSpeaking=!!on;if(teacherSpeaking)teacherWalkUntil=0;
  const active=teacherSpeaking?activeTeacher():null;
  for(const el of document.querySelectorAll(".facil-teacher"))el.classList.toggle("teacher-speaking",el===active);
  if(!teacherSpeaking||reducedMotion()){resetTeacherMotion();scheduleIdle();return;}
@@ -298,6 +317,7 @@ function stopDeviceSpeech(){
  if(deviceUtterance){deviceUtterance.onstart=deviceUtterance.onend=deviceUtterance.onerror=deviceUtterance.onboundary=deviceUtterance.onpause=deviceUtterance.onresume=null;deviceUtterance=null;try{window.speechSynthesis.cancel();}catch{}}
  stopTeacherVoice();
 }
+function hasSpanishDeviceVoice(){try{return (window.speechSynthesis?.getVoices?.()||[]).some(v=>/^es(?:[-_]|$)/i.test(v.lang));}catch{return false;}}
 function deviceSpeak(text,rate,report){
  stopDeviceSpeech();
  const system=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance;
@@ -323,7 +343,19 @@ function deviceSpeak(text,rate,report){
 try{window.speechSynthesis?.getVoices();}catch{}
 // Keep the original portrait intact on every GPU; CSS provides gentle motion.
 try{document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(teacherSpeaking)setSpeaking(true);else scheduleIdle();}});}catch{}
-function mountTeachers(){setSpeaking(teacherSpeaking);if(!teacherSpeaking){const target=idleTeacher();if(target&&["celebrate","encourage"].includes(target.dataset.teacherMood)&&!reducedMotion()&&window.requestAnimationFrame){resetTeacherMotion();teacherIdleReaction=true;teacherIdleStart=clock();teacherIdleUntil=teacherIdleStart+1000;teacherFrame=window.requestAnimationFrame(animateTeacher);}}}
+function mountTeachers(){
+ const home=document.querySelector(".home-stage .facil-teacher");
+ if(home&&!home.dataset.entered){
+  home.dataset.entered="true";
+  if(!teacherSpeaking&&!reducedMotion()&&window.requestAnimationFrame){
+   resetTeacherMotion();teacherWalkStart=clock();teacherWalkUntil=teacherWalkStart+1600;
+   teacherFrame=window.requestAnimationFrame(animateTeacher);return;
+  }
+ }
+ if(home&&teacherWalkUntil>clock()&&!teacherSpeaking&&teacherFrame)return;
+ teacherWalkUntil=0;setSpeaking(teacherSpeaking);
+ if(!teacherSpeaking){const target=idleTeacher();if(target&&["celebrate","encourage"].includes(target.dataset.teacherMood)&&!reducedMotion()&&window.requestAnimationFrame){resetTeacherMotion();teacherIdleReaction=true;teacherIdleStart=clock();teacherIdleUntil=teacherIdleStart+1000;teacherFrame=window.requestAnimationFrame(animateTeacher);}}
+}
 const sharedCourseRoot="https://facil-tutor.tygaman.workers.dev/course-audio/";
 let remoteCourse=Object.create(null),remoteRequest=null,lastFetch=0,remoteLoaded=false,remoteStatus=null;
 const libraryStorage="facil-public-javier-manifest-v1";
@@ -540,6 +572,7 @@ function create(api){
    }
   }
   
+  if(lesson&&autoDevice&&!forceRecorded&&hasSpanishDeviceVoice()){browserSpeak(phrase,"No Javier recording matched.",rate);return;}
   if(allowLive&&!lesson&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
   st.voiceLoading=false;
   st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier audio isn’t ready yet.":"Javier audio is unavailable.");
@@ -553,7 +586,7 @@ function create(api){
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
    audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
-   audio.onerror=()=>{if(id!==voiceId)return;stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier or choose device voice.");st.voiceRetry=text;refresh();};
+   audio.onerror=()=>{if(id!==voiceId)return;if(lessonAutoDevice&&!lessonForceRecorded&&hasSpanishDeviceVoice()){browserSpeak(text,"Javier recording could not play.",rate);return;}stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier or choose device voice.");st.voiceRetry=text;refresh();};
    st.voiceLoading=false;st.voiceReady=true;st.voiceStatus="Loading shared Javier recording…";void resumeAudio();refresh();
   }catch{stopVoice(lessonForceRecorded?"Shared audio unavailable. Retry Javier.":"Shared audio unavailable. Try device voice.");st.voiceRetry=text;refresh();}
  }
@@ -745,5 +778,5 @@ function create(api){
  }
  return {prepareExercise,visualPage,achievementsPage,tutorPage,speakLesson,leavePage,lessonAudioPanel,handle,tutorChange,leaveTutor,unlockBadges,teacher,reference,cards,badges,state:st,reset(){leaveTutor();voiceCache.clear();st.draft="";st.requestId++;st.busy=false;st.token="";st.aiEndpoint="";st.aiVerified=false;st.backendVersion="";st.messages=[];st.error="";st.visualQuiz=null;st.matches=null;st.query="";st.mode="reference";}};
 }
-window.FacilExperience={motionModel:{speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,validAudioBlob,claimPlayback,releasePlayback,teacher,setSpeaking,mountTeachers,prepareTeacherAudio,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
+window.FacilExperience={motionModel:{walkPose,speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,validAudioBlob,claimPlayback,releasePlayback,teacher,setSpeaking,mountTeachers,prepareTeacherAudio,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
 })();

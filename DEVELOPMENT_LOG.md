@@ -47,3 +47,11 @@ The following 39 texts are deduplicated across the three Foundation surfaces, re
 3. **Teaching phrases (5 additional)** — Bien, gracias. / dos tacos / Quiero agua, por favor. / No entiendo. / Estoy aprendiendo español.
 
 Separate isolated recordings for niño, zapato, tacos, estudiante, and agua are lower priority because those buttons already resolve to Javier clips that include the article. Audit checks manifest matches and does not certify every audio file or cover every Explorer data source. Confirm free allocation before starting new Javier synthesis. Keep the first batch separate from the automatic bulk queue until its cost and limits are verified.
+
+## 3.08-friendly — learner-first candidate
+
+- New home layout places the original Javier mascot and next lesson / existing pathway above quick review, vocabulary and conversation shortcuts. Secondary study plans, stories, daily word and tools remain reachable.
+- Existing mascot uses an entrance with alternating locally deformed trouser and shoe regions, arm movement, original facial texture, blinking and the existing audio-driven viseme approximation. This is a 2D front-facing gait, not a fully rigged 3D walk. Motion setting and OS reduced motion suppress animation.
+- Explicitly Spanish reading text and conjugation forms get independent full-phrase and word pronunciation controls. Grade-bearing choices and unrevealed assessment content are not changed. Shared Javier recordings remain preferred; eligible study taps automatically fall back to an installed Spanish device voice and identify the source. If none is available, retry or device controls remain visible. Strict recorded listening and placement keep their existing safeguards.
+- Existing content, audio assets, R2, generation caps, credentials and progress schema are unchanged. No paid synthesis triggered. Shared accessibility/responsiveness refinements are applied to pages; complete per-page visual review and real-device audio testing remain necessary.
+- Local syntax, content, structural audit and word-study tests passed. Full browser suite could not start locally (Chromium binary missing); added homepage and fallback regression checks for GitHub CI. Production promotion requires passing CI and visual verification. Full object-by-object remote recording audit remains outstanding.

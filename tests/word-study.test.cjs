@@ -114,3 +114,9 @@ window.Facil={wordBank:[["antojo","craving / sudden desire"]]};
 assert.equal(S.breakdown("Tengo antojo de tacos.").tokens[1].meaning,"craving / sudden desire (dictionary meaning)");
 delete window.Facil;
 console.log("PASS: curated daily vocabulary appears in word-by-word explanations");
+
+const walking=audioCtx.window.FacilExperience.motionModel.walkPose;
+assert.equal(walking(0).travel,-22);assert.ok(walking(1).travel===0);
+for(const p of [.1,.3,.5,.7,.9]){const pose=walking(p);assert.equal(pose.left,-pose.right);assert.ok(Number.isFinite(pose.arm));}
+assert.ok(Math.abs(walking(.1).left)>.1);
+console.log('PASS: original mascot entrance has alternating articulated leg steps and bounded travel');

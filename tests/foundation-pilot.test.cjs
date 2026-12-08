@@ -78,6 +78,11 @@ const server=http.createServer((req,res)=>{
    const page=await ctx.newPage(),errors=[],audio=[];
    page.on('pageerror',err=>errors.push(err.message));page.on('request',req=>{if(req.url().endsWith('.mp3'))audio.push(req.url());});
    await page.goto(base);
+   await page.locator('.home-stage .facil-teacher img').waitFor();
+   await page.locator('.home-hero').waitFor();
+   assert.equal(await page.locator('.home-shortcuts button').count(),3);
+   await page.waitForFunction(()=>document.querySelector('.home-stage canvas')?.dataset.walking==='true');
+   await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const click=async action=>page.locator('[data-action="'+action+'"]').first().click();
    await click('path-pilot-home');
    await page.getByRole('heading',{name:'Learn a new phrase'}).waitFor();
@@ -349,8 +354,19 @@ const server=http.createServer((req,res)=>{
    const breakdown=page.locator('article').filter({has:page.getByRole('heading',{name:'Spanish sentence breakdown'})});
    await breakdown.getByRole('button',{name:'Hear La taza está cerca de la ventana.',exact:true}).waitFor();
    assert.match(await breakdown.locator('.word-study-grid').innerText(),/taza/i);
+   await page.evaluate(()=>Object.defineProperty(window.speechSynthesis,'getVoices',{configurable:true,value:()=>[]}));
    await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
    await page.locator('#facil-lesson-audio').getByRole('button',{name:'Use device voice',exact:true}).waitFor();
+   await page.evaluate(()=>{
+    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+     getVoices:()=>[{lang:'es-MX',name:'Test Spanish voice'}],cancel(){},resume(){},
+     speak(u){setTimeout(()=>u.onstart?.(),0);setTimeout(()=>u.onend?.(),2000);}
+    }});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:function(text){this.text=text;}});
+   });
+   await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
+   await page.locator('#facil-lesson-audio').getByText('No Javier recording matched. Playing device voice.',{exact:true}).waitFor();
+   await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
 
    await page.getByRole('searchbox').fill('mexico');
    await page.getByRole('button',{name:'Search',exact:true}).click();

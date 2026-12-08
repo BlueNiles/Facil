@@ -99,7 +99,22 @@ function panel(text,e,{action="study-word",label="Understand the Spanish",open=f
  return `<details class="word-study" ${assisted?'data-study-assisted="true"':""} ${open?"open":""}><summary>${e(label)}</summary><div class="word-study-body"><div class="word-study-model"><div>${phrase(text,e,{action,fullAudio})}${b.translation?`<p class="word-study-translation">${e(b.translation)}</p>`:""}</div></div>
  ${reasons.length?`<div class="word-study-why"><h4>Why it works</h4><ul>${reasons.map(t=>`<li>${e(t)}</li>`).join("")}</ul>${example?`<details class="word-study-example"><summary>See a similar example</summary><p>${e(example)}</p></details>`:""}</div>`:key?`<p class="word-study-quick"><strong>${e(key.phrase)}</strong> · ${e(key.meaning)}. ${e(key.note)}</p>`:""}
  ${b.chunks.length?`<details class="word-study-more"><summary>Useful expressions (${b.chunks.length})</summary><div class="word-study-chunks">${b.chunks.map(c=>`<div><div><strong lang="es-MX">${e(c.phrase)}</strong><span>${e(c.meaning)}</span><small>${e(c.note)}</small></div>${audio(c.phrase,e,action)}</div>`).join("")}</div></details>`:""}
- <details class="word-study-more word-study-words" ${showWords?"open":""}><summary>Word by word <span class="word-study-count">${b.tokens.length}</span></summary><div class="word-study-grid">${b.tokens.map(({word,meaning})=>`<div class="word-study-item"><div><strong lang="es-MX">${e(word)}</strong><span>${e(meaning.includes("no reviewed gloss")?"Not yet reviewed":meaning)}</span></div>${audio(word,e,action)}</div>`).join("")}</div>${hasUnknown?"<small>Unreviewed words are marked rather than guessed.</small>":""}<small class="word-study-foot">Tap any word or its speaker to hear it without selecting an answer. Javier when available; choose device voice only if needed.</small></details></div></details>`;
+ <details class="word-study-more word-study-words" ${showWords?"open":""}><summary>Word by word <span class="word-study-count">${b.tokens.length}</span></summary><div class="word-study-grid">${b.tokens.map(({word,meaning})=>`<div class="word-study-item"><div><strong lang="es-MX">${e(word)}</strong><span>${e(meaning.includes("no reviewed gloss")?"Not yet reviewed":meaning)}</span></div>${audio(word,e,action)}</div>`).join("")}</div>${hasUnknown?"<small>Unreviewed words are marked rather than guessed.</small>":""}<small class="word-study-foot">Tap any word or its speaker to hear it without selecting an answer. Javier recordings first; a Spanish device voice may be used when a recording is missing.</small></details></div></details>`;
+}
+// Add pronunciation to explicitly Spanish reading text, never answer controls.
+function enhanceAudio(root){
+ if(!root?.querySelectorAll||!root.ownerDocument)return;
+ const doc=root.ownerDocument, escape=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ for(const el of root.querySelectorAll('[lang="es-MX"],.spanish-example,[data-pronunciation]')){
+  if(el.closest('.tap-phrase,.word-study-item,.word-study-chunks,button,select,textarea,input,.answer-list,.question-card,.pilot-question,.imm-question,.path-question,.conj-question')||el.closest('[data-audio-enhanced]')||el.querySelector('button,a,input,select,textarea')||el.children.length)continue;
+  if(!/^(H[1-6]|P|SPAN|STRONG|TD|SMALL|DIV)$/.test(el.tagName))continue;
+  const text=el.textContent.trim();if(!text||text.length>600||!/\p{L}/u.test(text))continue;
+  const template=doc.createElement("template");template.innerHTML=phrase(text,escape);
+  const line=template.content.querySelector(".tap-phrase-line");
+  if(!line)continue;
+  el.dataset.audioEnhanced="true";
+  el.replaceChildren(...line.childNodes);
+ }
 }
 function audioWords(text,e,action="study-word"){
  const unique=[...new Map(words(text).map(w=>[norm(w),w])).values()];
@@ -396,5 +411,5 @@ function repair(value,expected,a){
  const target=words(c.answer).map(w=>norm(w)===norm(x.to)?"___":w).join(" ");
  return {prompt:"Recall the missing word: "+target,choices:[x.from,x.to],answer:x.to,why:c.tips[0]};
 }
-window.FacilStudy={words,lookup,breakdown,panel,audio,audioWords,spanishModel,repair,conceptQuestion,cleanConcepts,contextualize,contextPrompts,intermediatePrompts,phrase,newWords};
+window.FacilStudy={enhanceAudio,words,lookup,breakdown,panel,audio,audioWords,spanishModel,repair,conceptQuestion,cleanConcepts,contextualize,contextPrompts,intermediatePrompts,phrase,newWords};
 })();
