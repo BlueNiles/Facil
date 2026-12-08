@@ -33,3 +33,6 @@ Repair branch only; no new audio generated or production deployment during audit
 Prioritize audio inventory and exact queue source, home and tile browser verification, foundation/dynamic clue audit, then cache bump and integrated release tests. Keep backup and learner progress intact.
 
 User clarification: only new mascot behavior is expanded sayings, including ¡Oye!; do not alter existing animation, appearance, timing or position.
+
+## Current scope supersedes older checklist items
+Preserve build 318 mascot movement, appearance and compact green backgrounds; regression-test only, do not redesign. Actual outstanding changes: missing audio, five sayings, homepage controls, optional yo, conversational accents, matching clues/positioning, and word text fitting. User requests batching implementation rather than repeated approvals. No new layout or animation changes without a reproduced defect.
