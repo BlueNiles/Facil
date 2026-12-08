@@ -30,6 +30,7 @@ assert.equal((phrase.match(/class="phrase-word phrase-new"/g)||[]).length,1);
 assert.ok(phrase.includes('data-text="suéter"'));
 assert.ok(phrase.includes('data-text="Hola, ¿dónde está mi suéter?"'));
 assert.ok(!S.phrase('Hola',e).includes('New vocabulary'));
+assert.equal((S.phrase('uno uno dos tres cuatro cinco',e,{fresh:['uno','dos','tres','cuatro','cinco']}).match(/class="phrase-word phrase-new"/g)||[]).length,3);
 assert.ok(!S.phrase('<script>',e).includes('<script>'));
 console.log('PASS: new vocabulary highlights, punctuation preservation, independent word and phrase controls, safe HTML');
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');

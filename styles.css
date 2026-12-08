@@ -497,3 +497,46 @@ body[data-facil-page] .page :is(.card,.teaching-card,.question-card,.lesson-card
 @media(prefers-reduced-motion:reduce){.home-stage .teacher-motion-canvas{display:none!important}.home-stage .facil-teacher>img{visibility:visible!important}}
 html[data-facil-motion=reduce] .teacher-motion-canvas{display:none!important}
 html[data-facil-motion=reduce] .facil-teacher>img{visibility:visible!important;animation:none!important;transform:none!important}
+
+/* 3.09 — clearer actions, high-contrast Spanish, and a live Javier stage. */
+:root { --spanish-ink:#17241e; --novel-bg:#fff1bd; --novel-ink:#533b06; --novel-border:#b48a15; }
+html[data-facil-theme="dark"] { --spanish-ink:#f2faf5; --novel-bg:#524219; --novel-ink:#ffecad; --novel-border:#dfbb60; }
+.home-heading { margin-bottom:14px; }
+.home-next { gap:16px; }
+.home-next .path-panel { display:grid; gap:9px; background:transparent; }
+.home-next .path-panel .primary-button { width:100%; min-height:54px; font-size:1.03rem; margin:5px 0; }
+.home-next .path-panel .hero-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:6px 0 0; }
+.home-next .path-panel .hero-actions .primary-button { grid-column:1/-1; }
+.home-next .path-panel .hero-actions button { min-height:48px; width:100%; text-align:center; padding:10px; }
+.home-next .home-course-link { width:100%; display:flex; justify-content:space-between; min-height:48px; }
+.home-greeting-actions { display:flex; justify-content:center; margin-top:9px; }
+.home-greeting-audio { min-height:46px; padding:10px 18px; }
+.home-tutor { padding:18px 16px; }
+.home-stage { min-height:205px; padding:8px 0; }
+.home-stage .facil-teacher { width:min(52%,190px); transform:translateX(var(--walk-x,0%)); padding:0; border:0; background:transparent; cursor:pointer; overflow:visible; }
+.home-stage .facil-teacher:focus-visible { outline:3px solid var(--green); border-radius:16px; outline-offset:4px; }
+.home-stage .facil-teacher:hover { filter:drop-shadow(0 4px 5px #194e3925); }
+.home-stage .facil-teacher img { pointer-events:none; }
+.home-stage .facil-teacher .teacher-motion-canvas { animation:none!important; }
+.home-stage .javier-reaction { position:absolute; inset-inline-end:10px; top:5px; border-radius:12px 12px 12px 0; padding:5px 10px; font-size:.95rem; font-weight:800; color:var(--spanish-ink); background:var(--white); border:1px solid var(--border); pointer-events:none; }
+.sidebar-teacher .sidebar-javier { width:62px; height:69px; border-radius:10px; object-fit:contain; background:transparent; flex:none; }
+.sidebar-teacher { gap:9px; }
+.page :is(.tap-phrase-text,.spanish-example,[lang="es-MX"],.reading-passage,.imm-prompt,.pilot-phrase,.tutor-spanish) { color:var(--spanish-ink); }
+.page :is(.question-card,.pilot-question,.imm-question,.path-question,.conj-question) :is(h1,h2,h3,.clean-instruction) { color:var(--spanish-ink); opacity:1; }
+.page :is(.question-card,.pilot-question,.imm-question,.path-question,.conj-question) :is(.answer-option,.pilot-choice,.word-tile,.match-choice):not([data-correct=true]):not([data-wrong=true]):not(.imm-correct):not(.imm-wrong):not(.pilot-right):not(.pilot-wrong) { color:var(--spanish-ink); opacity:1; }
+.page .tap-phrase-text .phrase-word { color:var(--spanish-ink); background:none; font-weight:inherit; text-decoration:none; border-bottom:0; opacity:1; padding:2px 1px; min-height:36px; }
+.page .tap-phrase-text .phrase-word:hover,.page .tap-phrase-text .phrase-word:focus-visible { background:var(--green-light); color:var(--spanish-ink); text-decoration:underline; border-radius:4px; }
+.page .tap-phrase-text .phrase-word.phrase-new { color:var(--novel-ink); background:var(--novel-bg); border-bottom:2px solid var(--novel-border); padding:2px 4px; border-radius:5px; font-weight:800; }
+.page .phrase-new-label { color:var(--novel-ink); font-size:.75rem; font-weight:750; }
+html[data-facil-theme="dark"] .pilot-question,html[data-facil-theme="dark"] .clean-classroom .clean-text-answer { background:var(--white); }
+@media(max-width:760px) {
+ .home-tutor { display:flex; text-align:center; }
+ .home-stage { min-height:156px; }
+ .home-stage .facil-teacher { width:min(50%,148px); }
+ .home-greeting { width:100%; }
+ .home-greeting-actions { justify-content:center; }
+ .home-next { gap:12px; padding:18px; }
+}
+@media(max-width:400px){.home-next .path-panel .hero-actions{grid-template-columns:1fr}.home-next .path-panel .hero-actions .primary-button{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.home-stage .facil-teacher{transform:none!important}}
+html[data-facil-motion=reduce] .home-stage .facil-teacher{transform:none!important}

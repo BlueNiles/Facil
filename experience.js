@@ -45,9 +45,9 @@ const teacherMedia="javier-mascot.png?v=220";
 let teacherSpeaking=false, teacherVoice=null, teacherFrame=0, teacherTarget=null, teacherMotion=null, lastTeacherFrame=0;
 const reducedMotion=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true||document.documentElement?.dataset?.facilMotion==="reduce";
 const clock=()=>window.performance?.now?.()??Date.now();
-function teacher(mood="welcome",small=false){
+function teacher(mood="welcome",small=false,interactive=false){
  const m=["welcome","celebrate","encourage","thinking"].includes(mood)?mood:"welcome";
- return `<div class="facil-teacher ${small?"teacher-small":""} teacher-mood-${m}" data-teacher-mood="${m}" aria-hidden="true"><img width="1199" height="1312" alt="" decoding="async" src="${teacherMedia}"></div>`;
+ return `<${interactive?"button":"div"} class="facil-teacher ${small?"teacher-small":""} teacher-mood-${m}" data-teacher-mood="${m}" ${interactive?'type="button" data-action="javier-tap" aria-label="Tap Javier"':'aria-hidden="true"'}><img width="1199" height="1312" alt="" decoding="async" src="${teacherMedia}"></${interactive?"button":"div"}>`;
 }
 function activeTeacher(){
  return document.querySelector(".teacher-question .facil-teacher")||
@@ -115,7 +115,7 @@ function gestureAmount(elapsed,mood,energy=0){
  if(mood==="encourage")return Math.sin(Math.PI*Math.min(1,elapsed/.95))*.45;
  return Math.sin(elapsed*2.4)*Math.min(.75,energy*.9);
 }
-let teacherIdleTimer=0,teacherIdleUntil=0,teacherIdleStart=0,teacherIdleReaction=false,teacherWalkUntil=0,teacherWalkStart=0; 
+let teacherIdleTimer=0,teacherIdleUntil=0,teacherIdleStart=0,teacherIdleReaction=false,teacherWalkUntil=0,teacherWalkStart=0,walkFrom=0,walkTo=0; 
 function resetTeacherMotion(){
  if(teacherFrame)window.cancelAnimationFrame?.(teacherFrame);
  teacherFrame=0;
@@ -125,14 +125,28 @@ function resetTeacherMotion(){
  teacherTarget=null;teacherMotion=null;lastTeacherFrame=0;
 }
 function idleTeacher(){return document.querySelector(".teacher-question .facil-teacher,.tutor-intro .facil-teacher,.teacher-result .facil-teacher,.pilot-celebration .facil-teacher,.home-stage .facil-teacher");}
+function homeWalk(target=idleTeacher()){
+ if(!target?.closest(".home-stage")||reducedMotion()||document.hidden||!window.requestAnimationFrame)return;
+ const position=Number(target.dataset.walkPosition||0),next=position>=0?-1:1;
+ walkFrom=position;walkTo=next;teacherWalkStart=clock();teacherWalkUntil=teacherWalkStart+2300;
+ target.dataset.walkDestination=String(next);
+ if(teacherIdleTimer){window.clearTimeout(teacherIdleTimer);teacherIdleTimer=0;}
+ if(!teacherFrame)teacherFrame=window.requestAnimationFrame(animateTeacher);
+}
+function reactTeacher(){
+ const target=document.querySelector(".home-stage .facil-teacher");if(!target)return;
+ const stage=target.closest(".home-stage");stage.querySelector(".javier-reaction")?.remove();
+ const bubble=document.createElement("span");bubble.className="javier-reaction";bubble.textContent="¡Ay!";bubble.setAttribute("role","status");stage.append(bubble);
+ window.setTimeout(()=>bubble.remove(),1800);homeWalk(target);
+}
 function scheduleIdle(){
  if(teacherSpeaking||reducedMotion()||!window.requestAnimationFrame||!idleTeacher()||teacherIdleTimer||teacherFrame)return;
  teacherIdleTimer=window.setTimeout(()=>{
   teacherIdleTimer=0;teacherIdleReaction=false;
   if(teacherSpeaking||reducedMotion()||!idleTeacher()||document.hidden)return;
-  teacherIdleStart=clock();teacherIdleUntil=teacherIdleStart+240;
+  if(idleTeacher()?.closest(".home-stage")){homeWalk();return;}teacherIdleStart=clock();teacherIdleUntil=teacherIdleStart+240;
   teacherFrame=window.requestAnimationFrame(animateTeacher);
- },3000+Math.random()*2200);
+ },idleTeacher()?.closest(".home-stage")?8000+Math.random()*5000:3000+Math.random()*2200);
 }
 function maskPatch(pc,w,h){
  pc.globalCompositeOperation="destination-in";
@@ -186,8 +200,9 @@ function drawWalk(ctx,img,scale,pose){
 }
 function animateTeacher(now){
  teacherFrame=0;
- const walking=!teacherSpeaking&&teacherWalkUntil>now;
+ const walking=teacherWalkUntil>now&&!!document.querySelector(".home-stage .facil-teacher");
  const active=teacherSpeaking||walking||teacherIdleUntil>now;
+ if(!walking&&teacherWalkUntil&&now>=teacherWalkUntil){const home=document.querySelector(".home-stage .facil-teacher");if(home){home.dataset.walkPosition=String(walkTo);home.style.setProperty("--walk-x",`${walkTo*40}%`);}teacherWalkUntil=0;}
  if(!active||reducedMotion()||document.hidden){resetTeacherMotion();scheduleIdle();return;}
  const target=teacherSpeaking?activeTeacher():idleTeacher();
  if(target!==teacherTarget){
@@ -214,7 +229,7 @@ function animateTeacher(now){
     const expression=mood==="celebrate"?Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.85))):mood==="encourage"?-.4*Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.95))):m.energy*.45;
     const gesture=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?gestureAmount(elapsed,mood,m.energy):0;
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    if(walking){const gait=walkPose((now-teacherWalkStart)/(teacherWalkUntil-teacherWalkStart));drawWalk(ctx,img,scale,gait);canvas.dataset.walking="true";target.dataset.walkFrames=String(Number(target.dataset.walkFrames||0)+1);canvas.style.transform=`translateX(${gait.travel}%)`;}else{delete canvas.dataset.walking;drawArm(ctx,img,scale,gesture);}
+    if(walking&&target.closest(".home-stage")){const p=Math.max(0,Math.min(1,(now-teacherWalkStart)/(teacherWalkUntil-teacherWalkStart))),gait=walkPose(p);drawWalk(ctx,img,scale,gait);canvas.dataset.walking="true";target.dataset.walkFrames=String(Number(target.dataset.walkFrames||0)+1);const pos=walkFrom+(walkTo-walkFrom)*(p*p*(3-2*p));target.dataset.walkPosition=String(pos);target.style.setProperty("--walk-x",`${pos*40}%`);canvas.style.transform="";}else{delete canvas.dataset.walking;drawArm(ctx,img,scale,gesture);}
     if(teacherSpeaking){
      patch.width=146;patch.height=73;
      const center=73,inner=51,half=inner*m.width;
@@ -242,10 +257,10 @@ function animateTeacher(now){
  if(teacherSpeaking||teacherWalkUntil>now||teacherIdleUntil>now)teacherFrame=window.requestAnimationFrame(animateTeacher);else{resetTeacherMotion();scheduleIdle();}
 }
 function setSpeaking(on){
- teacherSpeaking=!!on;if(teacherSpeaking)teacherWalkUntil=0;
+ teacherSpeaking=!!on;
  const active=teacherSpeaking?activeTeacher():null;
  for(const el of document.querySelectorAll(".facil-teacher"))el.classList.toggle("teacher-speaking",el===active);
- if(!teacherSpeaking||reducedMotion()){resetTeacherMotion();scheduleIdle();return;}
+ if(reducedMotion()||(!teacherSpeaking&&teacherWalkUntil<=clock())){resetTeacherMotion();scheduleIdle();return;}
  if(teacherIdleTimer){window.clearTimeout(teacherIdleTimer);teacherIdleTimer=0;}
  if(!teacherFrame&&window.requestAnimationFrame)teacherFrame=window.requestAnimationFrame(animateTeacher);
 }
@@ -318,43 +333,18 @@ function stopDeviceSpeech(){
  stopTeacherVoice();
 }
 function hasSpanishDeviceVoice(){try{return (window.speechSynthesis?.getVoices?.()||[]).some(v=>/^es(?:[-_]|$)/i.test(v.lang));}catch{return false;}}
-function deviceSpeak(text,rate,report){
- stopDeviceSpeech();
- const system=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance;
- if(!system||!Utterance){report("error","Device speech is unavailable in this browser.");return;}
- const fail=(message)=>{stopDeviceSpeech();report("error",message);};
- try{
-  const u=new Utterance(text);deviceUtterance=u;u.lang="es-MX";u.rate=rate;u.volume=1;
-  const voices=system.getVoices?.()||[],spanish=voices.filter(v=>/^es(?:[-_]|$)/i.test(v.lang));
-  const voice=spanish.find(v=>/^es[-_]mx$/i.test(v.lang))||spanish.find(v=>/^es[-_]us$/i.test(v.lang))||spanish[0];
-  if(voice){u.voice=voice;u.lang=voice.lang;}
-  system.cancel();system.resume?.();
-  u.onstart=()=>{if(deviceUtterance!==u)return;window.clearTimeout?.(deviceTimer);deviceTimer=null;teacherVoice={text,cues:speechCues(text),started:clock(),boundary:null,rate};setSpeaking(true);report("playing","Playing device voice.");};
-  u.onboundary=event=>{if(deviceUtterance===u&&teacherVoice){teacherVoice.boundary=clock();teacherVoice.boundaryChar=event.charIndex;}};
-  u.onpause=()=>{if(deviceUtterance===u)setSpeaking(false);};
-  u.onresume=()=>{if(deviceUtterance===u)setSpeaking(true);};
-  u.onend=()=>{if(deviceUtterance!==u)return;stopDeviceSpeech();report("done","Playback finished.");};
-  u.onerror=event=>{if(deviceUtterance!==u)return;fail("Device audio failed ("+(event.error||"speech unavailable")+"). Check your Spanish voice and sound settings.");};
-  report("loading","Starting device voice…");
-  deviceTimer=window.setTimeout?.(()=>{if(deviceUtterance===u)fail("No device speech started. Check your Spanish voice and sound settings, then retry.");},4500)??null;
-  system.speak(u);
- }catch{fail("Device audio could not play. Check your Spanish voice and sound settings.");}
+function deviceSpeak(_text,_rate,report){
+ stopDeviceSpeech();report("error","Only Javier recordings are enabled.");
 }
-try{window.speechSynthesis?.getVoices();}catch{}
+
 // Keep the original portrait intact on every GPU; CSS provides gentle motion.
 try{document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(teacherSpeaking)setSpeaking(true);else scheduleIdle();}});}catch{}
 function mountTeachers(){
  const home=document.querySelector(".home-stage .facil-teacher");
- if(home&&!home.dataset.entered){
-  home.dataset.entered="true";
-  if(!teacherSpeaking&&!reducedMotion()&&window.requestAnimationFrame){
-   const startWalk=()=>{if(!home.isConnected||teacherSpeaking||reducedMotion())return;resetTeacherMotion();teacherWalkStart=clock();teacherWalkUntil=teacherWalkStart+1800;teacherFrame=window.requestAnimationFrame(animateTeacher);};
-   const img=home.querySelector("img");
-   if(img?.complete&&img.naturalWidth)startWalk();else img?.addEventListener("load",startWalk,{once:true});
-   return;
-  }
+ if(home){
+  if(!home.dataset.entered){home.dataset.entered="true";teacherWalkUntil=0;resetTeacherMotion();scheduleIdle();}
+  return;
  }
- if(home&&teacherWalkUntil>clock()&&!teacherSpeaking&&teacherFrame)return;
  teacherWalkUntil=0;setSpeaking(teacherSpeaking);
  if(!teacherSpeaking){const target=idleTeacher();if(target&&["celebrate","encourage"].includes(target.dataset.teacherMood)&&!reducedMotion()&&window.requestAnimationFrame){resetTeacherMotion();teacherIdleReaction=true;teacherIdleStart=clock();teacherIdleUntil=teacherIdleStart+1000;teacherFrame=window.requestAnimationFrame(animateTeacher);}}
 }
@@ -478,10 +468,16 @@ async function resolveRecording(phrase,{wordStudy=false,forceRefresh=false}={}){
   await loadShared(forceRefresh);hit=matchRecording(local,remoteCourse,phrase,{wordStudy});
  }
  if(!hit)return null;
- const meta={recordedText:hit.recordedText,kind:hit.kind};
- if(hit.local)return {...meta,url:"audio/"+hit.file};
- const blob=await publicClip(hit.file,window.navigator?.onLine!==false);
- if(blob)return {...meta,blob};
+ const attempted=new Set();
+ for(let retry=0;hit&&retry<3;retry++){
+  const meta={recordedText:hit.recordedText,kind:hit.kind};
+  if(hit.local)return {...meta,url:"audio/"+hit.file};
+  const blob=await publicClip(hit.file,window.navigator?.onLine!==false);
+  if(blob)return {...meta,blob};
+  attempted.add(hit.file);
+  const remaining=Object.fromEntries(Object.entries(remoteCourse).filter(([,file])=>!attempted.has(file)));
+  hit=matchRecording(local,remaining,phrase,{wordStudy});
+ }
  return null;
 }
 void loadShared();
@@ -539,9 +535,9 @@ function create(api){
    el.hidden=false;
    if(!el.querySelector(".lesson-voice-copy"))el.innerHTML=`<div class="lesson-voice-copy"></div>`;
    el.querySelector(".lesson-voice-copy").innerHTML=lessonAudioPanel();mountTeachers();
-   if(st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady&&!lessonAutoDevice)el.scrollIntoView?.({block:"nearest"});}
+   if(st.voiceRetry!=="¡Ay!"&&st.voiceRetry&&!st.voiceLoading&&!st.voicePlaying&&!st.voiceReady&&!lessonAutoDevice)el.scrollIntoView?.({block:"nearest"});}
  }};
- function lessonAudioPanel(){return `<p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`${lessonForceRecorded?"":'<button class="secondary-button" data-action="exp-lesson-device">Use device voice</button>'}<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
+ function lessonAudioPanel(){return `<p role="status">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
  function speakLesson(text,rate=1,allowLive=true,forceRecorded=false,autoDevice=false,forceRefresh=false){
   const page=getPage(),phrase=String(text||"").trim().slice(0,600);
   if(!forceRefresh&&st.voiceLoading&&page===lessonVoicePage&&phrase===st.voiceRetry
@@ -553,8 +549,8 @@ function create(api){
   stopVoice();claimPlayback(st,()=>{stopVoice("Stopped.");refresh();});st.voiceRetry=String(text||"").trim().slice(0,600);
   if(!st.voiceRetry)return;
   const phrase=st.voiceRetry.normalize("NFC"),id=voiceId;
-  if(st.voiceMode==="browser"&&!forceRecorded){browserSpeak(phrase,"Device voice selected.",rate);return;}
-  if(typeof window.Audio!=="function"){st.voiceStatus=forceRecorded?"Recorded audio is unsupported in this browser.":"Recorded audio is unsupported in this browser. You can choose device voice.";refresh();return;}
+  
+  if(typeof window.Audio!=="function"){st.voiceStatus=forceRecorded?"Recorded audio is unsupported in this browser.":"Recorded audio is unsupported in this browser.";refresh();return;}
   st.voiceLoading=true;st.voiceStatus="Loading audio…";refresh();
   const clip=await resolveRecording(phrase,{wordStudy:!forceRecorded&&/^\p{L}+(?:-\p{L}+)*$/u.test(wordKey(phrase)),forceRefresh}).catch(()=>null);
   if(id!==voiceId||!voiceVisible())return;
@@ -574,10 +570,10 @@ function create(api){
    }
   }
   
-  if(lesson&&autoDevice&&!forceRecorded&&hasSpanishDeviceVoice()){browserSpeak(phrase,"No Javier recording matched.",rate);return;}
+  
   if(allowLive&&!lesson&&st.token&&st.aiEndpoint){void speakText(phrase,false,lesson,true);return;}
   st.voiceLoading=false;
-  st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect or choose device voice.":remoteLoaded?"Javier audio isn’t ready yet.":"Javier audio is unavailable.");
+  st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":remoteLoaded?"Javier audio isn’t ready yet.":"Javier audio is unavailable.");
   refresh();
  }
  function playRecordedLesson(url,text,rate,blob=null,label="Playing Javier · shared course recording.",recordedText=text){
@@ -588,9 +584,9 @@ function create(api){
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
    audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
-   audio.onerror=()=>{if(id!==voiceId)return;if(lessonAutoDevice&&!lessonForceRecorded&&hasSpanishDeviceVoice()){browserSpeak(text,"Javier recording could not play.",rate);return;}stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier or choose device voice.");st.voiceRetry=text;refresh();};
+   audio.onerror=()=>{if(id!==voiceId)return;stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier.");st.voiceRetry=text;refresh();};
    st.voiceLoading=false;st.voiceReady=true;st.voiceStatus="Loading shared Javier recording…";void resumeAudio();refresh();
-  }catch{stopVoice(lessonForceRecorded?"Shared audio unavailable. Retry Javier.":"Shared audio unavailable. Try device voice.");st.voiceRetry=text;refresh();}
+  }catch{stopVoice(lessonForceRecorded?"Shared audio unavailable. Retry Javier.":"Shared audio unavailable. Retry Javier.");st.voiceRetry=text;refresh();}
  }
  function leavePage(){stopVoice();st.voiceRetry="";st.voiceStatus="";lessonVoicePage=null;}
 
@@ -605,7 +601,7 @@ function create(api){
   if(target.id==="facil-ai-level"){st.aiLevel=target.value;return true;}
   if(target.id==="facil-ai-task"){st.aiTask=target.value;return true;}
   if(target.id==="facil-voice-speed"){st.voiceSpeed=target.value==="0.8"?.8:1;return true;}
-  if(target.id==="facil-voice-mode"){st.voiceMode=target.value==="browser"?"browser":"neural";return true;}
+  if(target.id==="facil-voice-mode"){st.voiceMode="neural";return true;}
   if(target.id==="facil-voice-auto"){st.autoRead=!!target.checked;return true;}
   return false;
  }
@@ -667,16 +663,16 @@ function create(api){
  }
  async function resumeAudio(){
   if(!audio)return;const id=voiceId;try{await audio.play(); /* onplaying drives status and movement */}
-  catch(err){if(id===voiceId){st.voicePlaying=false;if(err?.name==="NotSupportedError"||audio?.error){stopVoice("Audio format could not play. Try device voice.");}else{st.voiceReady=true;st.voiceStatus="Tap Play audio to hear the prepared recording.";}refresh();}}
+  catch(err){if(id===voiceId){st.voicePlaying=false;if(err?.name==="NotSupportedError"||audio?.error){stopVoice("Audio format could not play. Retry Javier.");}else{st.voiceReady=true;st.voiceStatus="Tap Play audio to hear the prepared recording.";}refresh();}}
  }
  async function speakText(text,forceBrowser=false,lesson=false,sharedChecked=false){
   captureTutorControls();stopRecognition();text=String(text||"").trim().slice(0,600);
   if(!text){st.voiceStatus="No Spanish speech excerpt is available.";refresh();return;}
   if(!voiceVisible())return;
 
-  if(forceBrowser||st.voiceMode==="browser"){browserSpeak(text,"",lesson?lessonRate:st.voiceSpeed);return;}
+  
   if(!sharedChecked)return speakShared(text,lesson?lessonRate:st.voiceSpeed,true,lesson);
-  if(!st.token||!st.aiEndpoint||typeof window.Audio!=="function"||!window.URL?.createObjectURL){st.voiceLoading=false;st.voiceStatus="Live Javier is unavailable. Choose device voice if needed.";refresh();return;}
+  if(!st.token||!st.aiEndpoint||typeof window.Audio!=="function"||!window.URL?.createObjectURL){st.voiceLoading=false;st.voiceStatus="Live Javier is unavailable. Connect the tutor to enable live Javier.";refresh();return;}
   stopVoice();claimPlayback(st,()=>{stopVoice("Stopped.");refresh();});playingLabel="Playing Javier · Mexican Spanish.";st.voiceRetry=text;const id=voiceId,speaker="javier",endpoint=new URL("/voice",st.aiEndpoint).href,key=endpoint+"|"+speaker+"|"+text;
   st.voiceLoading=true;st.voiceStatus="Preparing Javier’s voice…";refresh();
   try{
@@ -703,9 +699,9 @@ function create(api){
    audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
    audio.onended=()=>{if(id!==voiceId)return;stopVoice("Playback finished.");st.voiceRetry="";refresh();};
-   audio.onerror=()=>{if(id===voiceId){voiceCache.delete(key);if(lesson)void removeCourseAudio(endpoint,text);stopVoice("AI audio could not play. Try device voice.");st.voiceRetry=text;refresh();}};
+   audio.onerror=()=>{if(id===voiceId){voiceCache.delete(key);if(lesson)void removeCourseAudio(endpoint,text);stopVoice("AI audio could not play. Retry Javier.");st.voiceRetry=text;refresh();}};
    st.voiceLoading=false;st.voiceReady=true;await resumeAudio();
-  }catch(err){if(id===voiceId&&voiceVisible()){stopVoice((err.message||"AI voice unavailable.")+" Try device voice.");st.voiceRetry=text;refresh();}}
+  }catch(err){if(id===voiceId&&voiceVisible()){stopVoice((err.message||"AI voice unavailable.")+" Retry Javier.");st.voiceRetry=text;refresh();}}
   finally{if(id===voiceId){st.voiceLoading=false;voiceAbort=null;refresh();}}
  }
  function libraryPanel(){
@@ -715,7 +711,7 @@ function create(api){
   return `<div class="voice-library"><div><strong>Javier voice library</strong><p>${count}${d?.total?" / "+d.total:""} distinct phrases recorded ${remoteLoaded?"":"· last available data"}</p>${d?.total?`<progress aria-label="Recorded phrases" value="${count}" max="${d.total}"></progress>`:""}<small>${e(label)} Shared recordings use no AI allowance. Recently played public clips can be saved offline (up to 60).</small></div><button class="secondary-button" data-action="exp-library-status">Check library</button></div>`;
  }
  function voicePanel(){
-  return `<div class="voice-studio">${libraryPanel()}<div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-device-retry">▶ Use device voice</button> <button class="secondary-button" data-action="exp-voice-retry">Retry Javier</button>`:""}${st.voiceSettings?`<div class="voice-settings"><label>Playback<select id="facil-voice-mode"><option value="neural" ${st.voiceMode==="neural"?"selected":""}>Javier · Mexican Spanish</option><option value="browser" ${st.voiceMode==="browser"?"selected":""}>Device voice</option></select></label><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Shared Javier recordings play without a token or AI allowance. New live recordings require a private tutor connection and share its daily allowance. If a recording is missing, choose device voice explicitly. Shared course recordings and previously saved lesson audio can replay without new requests. Device voice uses no AI quota. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
+  return `<div class="voice-studio">${libraryPanel()}<div class="voice-toolbar"><button class="text-button" data-action="exp-voice-preview">▶ Test Javier</button><button class="text-button" data-action="exp-voice-settings" aria-expanded="${st.voiceSettings}">⚙ Voice settings</button>${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume">▶ Play audio</button>':""}${st.voicePlaying||st.voiceLoading||st.voiceReady?'<button class="text-button" data-action="exp-voice-stop">■ Stop</button>':""}</div>${st.voiceStatus?`<p class="voice-status" role="status">${e(st.voiceStatus)}</p>`:""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading?`<button class="secondary-button" data-action="exp-voice-retry">Retry Javier</button>`:""}${st.voiceSettings?`<div class="voice-settings"><p><strong>Voice:</strong> Javier · Mexican Spanish</p><label>Speed<select id="facil-voice-speed"><option value="1" ${st.voiceSpeed===1?"selected":""}>Natural</option><option value="0.8" ${st.voiceSpeed===.8?"selected":""}>Slow</option></select></label></div><label class="voice-auto"><input id="facil-voice-auto" type="checkbox" ${st.autoRead?"checked":""}> Automatically play replies</label><small>Shared Javier recordings play without a token or AI allowance. New live recordings require a private tutor connection and share its daily allowance. If a recording is missing, retry Javier. Shared course recordings and previously saved lesson audio can replay without new requests. Microphone recognition may use your browser's speech service.</small>`:""}</div>`;
  }
  function plainReply(value){return String(value||"").replace(/\\([*#>!._-])/g,"$1").replace(/(^|\n)\s*#{1,6}\s*/g,"$1").replace(/^\s*[*_-]{3,}\s*$/gm,"").replace(/^\s*[*-]\s+/gm,"• ").replace(/>!([\s\S]*?)!</g,"$1").replace(/\*{1,3}|__|\`/g,"").replace(/\n{3,}/g,"\n\n").trim();}
  function replyMarkup(m){
@@ -729,7 +725,7 @@ function create(api){
   st.mode="ai";st.aiLevel=level;st.aiTask="exercise";st.draft=String(prompt).slice(0,1200);st.error="";return true;
  }
  function tutorPage(){const connected=st.mode==="ai"&&st.aiEndpoint&&st.token;
- return `<section class="page tutor-page"><p class="eyebrow">YOUR SPANISH TEACHER</p><h1>Fácil tutor</h1><div class="tutor-intro">${teacher(st.busy?"thinking":"welcome",true)}<div><h2>¡Hola! ¿En qué te ayudo?</h2><p>Practice Spanish, ask a question, or get a quick correction.</p><span class="skill-tag">${connected?(st.aiVerified?"AI backend connected":"AI backend configured · not verified"):st.mode==="ai"?"AI backend not connected":"Offline reference mode · not AI"}</span></div></div><div class="hero-actions"><button class="secondary-button ${st.mode==="reference"?"selected-filter":""}" data-action="exp-tutor-mode" data-value="reference">Reference tutor (free)</button><button class="secondary-button ${st.mode==="ai"?"selected-filter":""}" data-action="exp-tutor-mode" data-value="ai">AI tutor (private beta)</button></div>${st.mode==="reference"?`<article class="card"><h2>Find an explanation</h2><p>Search the bundled teaching library. Results are written reference entries, not generated answers.</p><label for="facil-reference">Grammar question or topic</label><textarea id="facil-reference" rows="3" placeholder="Why do we use estar?">${e(st.query)}</textarea><div class="hero-actions"><button class="primary-button" data-action="exp-ref-search">Find relevant lessons</button>${examples.map(q=>`<button class="secondary-button" data-action="exp-ref-example" data-value="${e(q)}">${e(q)}</button>`).join("")}</div></article>${st.matches===null?"":st.matches.length?st.matches.map(x=>`<article class="card"><span class="level-tag">${e(x.level||"Reference")}</span><h2>${e(x.title)}</h2><p>${e(x.body)}</p></article>`).join(""):'<article class="card"><p>No close reference entry. Try a shorter topic like “subjunctive” or “preterite”.</p><button class="secondary-button" data-page="library">Browse all references</button></article>'}`:`<article class="card tutor-connection"><button class="text-button" data-action="exp-connection-settings" aria-expanded="${!connected||st.connectionOpen}">${connected?"⚙ Connection settings":"Connect to your AI tutor"}</button>${!connected||st.connectionOpen?`<p>Use your private tutor token. Never enter a provider API key.</p><label for="facil-endpoint">Tutor backend URL</label><input id="facil-endpoint" type="url" placeholder="https://your-worker.workers.dev/tutor" value="${e(st.aiEndpoint||"https://facil-tutor.tygaman.workers.dev/tutor")}"><label for="facil-token">Private beta access token</label><input id="facil-token" type="password" autocomplete="off" placeholder="${st.token?"Token held in memory":"Enter your private beta token"}"><button class="secondary-button" data-action="exp-ai-connect" ${st.busy?"disabled":""}>Connect</button>${connected?'<button class="text-button" data-action="exp-ai-disconnect">Disconnect and clear chat</button>':""}<p class="muted">Messages and relevant references go to the AI service. Do not share sensitive information.</p>`:""}</article>${connected?`<article class="card tutor-chat"><h2>Talk with your tutor</h2>${st.backendVersion==="older"?'<div class="note" role="status">Older AI backend detected. Deploy the 0.9.1 Worker to get short, formatted replies and live voice.</div>':""}<div class="tutor-settings"><label for="facil-ai-level">Learning level<select id="facil-ai-level">${["A1","A2","B1","B2","C1","C2"].map(l=>`<option ${l===st.aiLevel?"selected":""}>${l}</option>`).join("")}</select></label><label for="facil-ai-task">Goal<select id="facil-ai-task">${[["grammar","Grammar help"],["correction","Correct my Spanish"],["conversation","Conversation practice"],["exercise","Generate practice"]].map(([v,n])=>`<option value="${v}" ${v===st.aiTask?"selected":""}>${n}</option>`).join("")}</select></label></div><div class="tutor-messages" aria-live="polite">${st.messages.map((m,i)=>`<div class="tutor-message ${m.role}"><strong>${m.role==="user"?"You":"AI tutor"}</strong>${replyMarkup(m)}${m.role==="assistant"?(m.speech?`<button class="text-button voice-listen" data-action="exp-voice-listen" data-value="${i}" ${st.voiceLoading?"disabled":""}>🔊 Listen to Spanish</button>${plainReply(m.content).includes(m.speech)?"":`<details class="voice-transcript"><summary>Spoken Spanish</summary><p lang="es-MX">${e(m.speech)}</p></details>`}`:`<button class="secondary-button voice-listen" data-action="exp-voice-read" data-value="${i}" ${st.voiceLoading?"disabled":""}>🔊 Read reply</button>`):""}</div>`).join("")||"<p>Ask me anything about Spanish.</p>"}${st.busy?'<p class="muted">Waiting for AI tutor…</p>':""}</div><label for="facil-ai-message">Your message</label><textarea id="facil-ai-message" rows="2" maxlength="1200" placeholder="Escribe tu pregunta..." ${st.busy?"disabled":""}>${e(st.draft)}</textarea><div class="hero-actions"><button class="secondary-button mic-button" data-action="exp-voice-mic" ${st.busy?"disabled":""}>${st.micActive?"■ Stop microphone":"🎙 Speak"}</button><button class="primary-button" data-action="exp-ai-send" ${st.busy?"disabled":""}>Send</button><button class="text-button" data-action="exp-ai-clear" ${st.busy?"disabled":""}>Clear chat</button></div><p class="voice-status" role="status">${e(st.micStatus||(!supportedMic()?"Microphone may be unsupported in this browser; typing always works.":""))}</p>${voicePanel()}</article>`:'<article class="note">AI is not connected. The free reference tutor is fully usable while the owner sets up the backend.</article>'}`}${(!connected||st.mode==="reference")?voicePanel():""}${st.error?`<div class="note" role="alert">${e(st.error)}</div>`:""}</section>`;
+ return `<section class="page tutor-page"><p class="eyebrow">YOUR SPANISH TEACHER</p><h1>Fácil tutor</h1><div class="tutor-intro">${teacher(st.busy?"thinking":"welcome",true)}<div><h2>¡Hola! ¿En qué te ayudo?</h2><p>Practice Spanish, ask a question, or get a quick correction.</p><span class="skill-tag">${connected?(st.aiVerified?"AI backend connected":"AI backend configured · not verified"):st.mode==="ai"?"AI backend not connected":"Offline reference mode · not AI"}</span></div></div><div class="hero-actions"><button class="secondary-button ${st.mode==="reference"?"selected-filter":""}" data-action="exp-tutor-mode" data-value="reference">Reference tutor (free)</button><button class="secondary-button ${st.mode==="ai"?"selected-filter":""}" data-action="exp-tutor-mode" data-value="ai">AI tutor (private beta)</button></div>${st.mode==="reference"?`<article class="card"><h2>Find an explanation</h2><p>Search the bundled teaching library. Results are written reference entries, not generated answers.</p><label for="facil-reference">Grammar question or topic</label><textarea id="facil-reference" rows="3" placeholder="Why do we use estar?">${e(st.query)}</textarea><div class="hero-actions"><button class="primary-button" data-action="exp-ref-search">Find relevant lessons</button>${examples.map(q=>`<button class="secondary-button" data-action="exp-ref-example" data-value="${e(q)}">${e(q)}</button>`).join("")}</div></article>${st.matches===null?"":st.matches.length?st.matches.map(x=>`<article class="card"><span class="level-tag">${e(x.level||"Reference")}</span><h2>${e(x.title)}</h2><p>${e(x.body)}</p></article>`).join(""):'<article class="card"><p>No close reference entry. Try a shorter topic like “subjunctive” or “preterite”.</p><button class="secondary-button" data-page="library">Browse all references</button></article>'}`:`<article class="card tutor-connection"><button class="text-button" data-action="exp-connection-settings" aria-expanded="${!connected||st.connectionOpen}">${connected?"⚙ Connection settings":"Connect to your AI tutor"}</button>${!connected||st.connectionOpen?`<p>Use your private tutor token. Never enter a provider API key.</p><label for="facil-endpoint">Tutor backend URL</label><input id="facil-endpoint" type="url" placeholder="https://your-worker.workers.dev/tutor" value="${e(st.aiEndpoint||"https://facil-tutor.tygaman.workers.dev/tutor")}"><label for="facil-token">Private beta access token</label><input id="facil-token" type="password" autocomplete="off" placeholder="${st.token?"Token held in memory":"Enter your private beta token"}"><button class="secondary-button" data-action="exp-ai-connect" ${st.busy?"disabled":""}>Connect</button>${connected?'<button class="text-button" data-action="exp-ai-disconnect">Disconnect and clear chat</button>':""}<p class="muted">Messages and relevant references go to the AI service. Do not share sensitive information.</p>`:""}</article>${connected?`<article class="card tutor-chat"><h2>Talk with your tutor</h2>${st.backendVersion==="older"?'<div class="note" role="status">Older AI backend detected. Deploy the 0.9.1 Worker to get short, formatted replies and live voice.</div>':""}<div class="tutor-settings"><label for="facil-ai-level">Learning level<select id="facil-ai-level">${["A1","A2","B1","B2","C1","C2"].map(l=>`<option ${l===st.aiLevel?"selected":""}>${l}</option>`).join("")}</select></label><label for="facil-ai-task">Goal<select id="facil-ai-task">${[["grammar","Grammar help"],["correction","Correct my Spanish"],["conversation","Conversation practice"],["exercise","Generate practice"]].map(([v,n])=>`<option value="${v}" ${v===st.aiTask?"selected":""}>${n}</option>`).join("")}</select></label></div><div class="tutor-messages" aria-live="polite">${st.messages.map((m,i)=>`<div class="tutor-message ${m.role}"><strong>${m.role==="user"?"You":"AI tutor"}</strong>${replyMarkup(m)}${m.role==="assistant"?(m.speech?`<button class="text-button voice-listen" data-action="exp-voice-listen" data-value="${i}" ${st.voiceLoading?"disabled":""}>🔊 Listen to Spanish</button>${plainReply(m.content).includes(m.speech)?"":`<details class="voice-transcript"><summary>Spoken Spanish</summary><p lang="es-MX">${e(m.speech)}</p></details>`}`:``):""}</div>`).join("")||"<p>Ask me anything about Spanish.</p>"}${st.busy?'<p class="muted">Waiting for AI tutor…</p>':""}</div><label for="facil-ai-message">Your message</label><textarea id="facil-ai-message" rows="2" maxlength="1200" placeholder="Escribe tu pregunta..." ${st.busy?"disabled":""}>${e(st.draft)}</textarea><div class="hero-actions"><button class="secondary-button mic-button" data-action="exp-voice-mic" ${st.busy?"disabled":""}>${st.micActive?"■ Stop microphone":"🎙 Speak"}</button><button class="primary-button" data-action="exp-ai-send" ${st.busy?"disabled":""}>Send</button><button class="text-button" data-action="exp-ai-clear" ${st.busy?"disabled":""}>Clear chat</button></div><p class="voice-status" role="status">${e(st.micStatus||(!supportedMic()?"Microphone may be unsupported in this browser; typing always works.":""))}</p>${voicePanel()}</article>`:'<article class="note">AI is not connected. The free reference tutor is fully usable while the owner sets up the backend.</article>'}`}${(!connected||st.mode==="reference")?voicePanel():""}${st.error?`<div class="note" role="alert">${e(st.error)}</div>`:""}</section>`;
  }
  async function sendAI(){
  if(st.busy||!st.token||!st.aiEndpoint)return;
@@ -764,14 +760,14 @@ function create(api){
  case "exp-ai-send":void sendAI();return true;
  case "exp-connection-settings":st.connectionOpen=!st.connectionOpen;break;
  case "exp-voice-settings":st.voiceSettings=!st.voiceSettings;break;
- case "exp-lesson-device":if(st.voiceRetry&&!lessonForceRecorded)browserSpeak(st.voiceRetry,"",lessonRate);return true;
+ 
  case "exp-lesson-neural":if(st.voiceRetry){st.voiceMode="neural";void speakLesson(st.voiceRetry,lessonRate,lessonAllowLive,lessonForceRecorded,lessonAutoDevice,true);}return true;
  case "exp-library-status":captureTutorControls();void loadShared(true).then(()=>{if(getPage()==="tutor"){captureTutorControls();render();}});return true;
  case "exp-voice-retry":if(st.voiceRetry){st.voiceMode="neural";void speakText(st.voiceRetry);}return true;
- case "exp-voice-device-retry":if(st.voiceRetry)browserSpeak(st.voiceRetry);return true;
+ 
  case "exp-voice-preview":st.voiceMode="neural";void speakText(sample);return true;
  case "exp-voice-listen":{const m=st.messages[Number(d.value)];if(m?.role==="assistant")void speakText(m.speech);return true;}
- case "exp-voice-read":{const m=st.messages[Number(d.value)];if(m?.role==="assistant")void speakText(m.content,true);return true;}
+ 
  case "exp-voice-stop":captureTutorControls();stopVoice("Playback stopped.");st.voiceRetry="";refresh();return true;
  case "exp-voice-resume":captureTutorControls();void resumeAudio();return true;
  case "exp-voice-mic":startRecognition();return true;
@@ -780,5 +776,5 @@ function create(api){
  }
  return {prepareExercise,visualPage,achievementsPage,tutorPage,speakLesson,leavePage,lessonAudioPanel,handle,tutorChange,leaveTutor,unlockBadges,teacher,reference,cards,badges,state:st,reset(){leaveTutor();voiceCache.clear();st.draft="";st.requestId++;st.busy=false;st.token="";st.aiEndpoint="";st.aiVerified=false;st.backendVersion="";st.messages=[];st.error="";st.visualQuiz=null;st.matches=null;st.query="";st.mode="reference";}};
 }
-window.FacilExperience={motionModel:{walkPose,speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,validAudioBlob,claimPlayback,releasePlayback,teacher,setSpeaking,mountTeachers,prepareTeacherAudio,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
+window.FacilExperience={motionModel:{walkPose,speechCues,cueAt,voicedTimeline,mouthPosition,blinkAmount,gestureAmount},create,resolveRecording,matchRecording,validAudioBlob,claimPlayback,releasePlayback,teacher,setSpeaking,mountTeachers,reactTeacher,prepareTeacherAudio,deviceSpeak,stopDeviceSpeech,recordedKeys:()=>new Set([...Object.keys(window.FacilJavierLibrary||{}),...Object.keys(remoteCourse)].map(audioKey)),refreshLibrary:loadShared};
 })();

@@ -70,8 +70,8 @@ const server=http.createServer((req,res)=>{
    await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+'d'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¡Ay!':'a'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'d'.repeat(64)+'.mp3'||url===remoteBase+'a'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+wordClip)return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     return url.startsWith(base)?route.continue():route.abort();
    });
@@ -81,7 +81,17 @@ const server=http.createServer((req,res)=>{
    await page.locator('.home-stage .facil-teacher img').waitFor();
    await page.locator('.home-hero').waitFor();
    assert.equal(await page.locator('.home-shortcuts button').count(),3);
-   await page.waitForFunction(()=>Number(document.querySelector('.home-stage .facil-teacher')?.dataset.walkFrames||0)>3);
+   await page.getByRole('button',{name:'Browse all lessons'}).waitFor();
+   assert.equal(await page.locator('.sidebar-javier').count(),1);
+   const mascot=page.getByRole('button',{name:'Tap Javier',exact:true});
+   await page.waitForFunction(()=>Number(document.querySelector('.home-stage .facil-teacher')?.dataset.walkFrames||0)>3,undefined,{timeout:18000});
+   await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
+   const before=Number(await mascot.getAttribute('data-walk-position'));
+   await mascot.click();
+   assert.equal(await page.locator('.javier-reaction').innerText(),'¡Ay!');
+   assert.equal(Number(await mascot.getAttribute('data-walk-destination')),-before);
+   await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
+   await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const click=async action=>page.locator('[data-action="'+action+'"]').first().click();
    await click('path-pilot-home');
@@ -356,17 +366,17 @@ const server=http.createServer((req,res)=>{
    assert.match(await breakdown.locator('.word-study-grid').innerText(),/taza/i);
    await page.evaluate(()=>Object.defineProperty(window.speechSynthesis,'getVoices',{configurable:true,value:()=>[]}));
    await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
-   await page.locator('#facil-lesson-audio').getByRole('button',{name:'Use device voice',exact:true}).waitFor();
+   await page.locator('#facil-lesson-audio').getByRole('button',{name:'Retry Javier',exact:true}).waitFor();
    await page.evaluate(()=>{
     Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
      getVoices:()=>[{lang:'es-MX',name:'Test Spanish voice'}],cancel(){},resume(){},
-     speak(u){setTimeout(()=>u.onstart?.(),0);setTimeout(()=>u.onend?.(),2000);}
+     speak(){window.robotVoiceCalled=true;}
     }});
     Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:function(text){this.text=text;}});
    });
    await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
-   await page.locator('#facil-lesson-audio').getByText('No Javier recording matched. Playing device voice.',{exact:true}).waitFor();
-   await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
+   await page.locator('#facil-lesson-audio').getByRole('button',{name:'Retry Javier',exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>!!window.robotVoiceCalled),false,'Missing clips never play robotic narration');
 
    await page.getByRole('searchbox').fill('mexico');
    await page.getByRole('button',{name:'Search',exact:true}).click();
