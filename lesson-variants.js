@@ -88,7 +88,7 @@ const text=(prompt,answers,explain,type="translation")=>({type,prompt,answers:[a
 const build=(p)=>({type:"build",prompt:"Build: "+p[1],words:p[0].split(" "),answer:p[0],explain:p[0]+" = "+p[1]});
 const listen=p=>({type:"listening",prompt:"Listen and write what you hear.",audio:p[0],answers:[p[0]],meaning:p[1],explain:p[0]+" = "+p[1]});
 const translate=p=>text("Translate into Spanish: "+p[1],p[0],p[0]+" = "+p[1]);
-const meaning=(p,others)=>{const a={type:"mcq",prompt:"What does this mean?",passage:p[0],answer:p[1],options:[p[1],...others.map(x=>x[1])],explain:p[0]+" = "+p[1]};a.options=window.FacilQuality?.options(a)||a.options;if(p[0]==="Abel y Isaiah viven cerca.")a.explain+=" We use y when Isaiah begins with the English eye sound. Use e before a Spanish i sound, as in Abel e Isabel.";return a;};
+const meaning=(p,others)=>{const a={type:"mcq",prompt:"What does this mean?",passage:p[0],answer:p[1],options:[p[1],...others.map(x=>x[1])],explain:p[0]+" = "+p[1]};a.options=window.FacilQuality?.options(a)||a.options;if(p[0]==="Abel y Isaiah viven cerca.")a.explain+=" Both forms can be correct: Abel y Isaiah viven cerca if Isaiah begins with the English eye sound; Abel e Isaiah viven cerca if Isaiah begins with the Spanish ee (/i/) sound. The rule depends on pronunciation, not spelling. Compare Abel e Isabel and padre e hijo.";return a;};
 const match=ps=>({type:"matching",prompt:"Match the expressions.",pairs:ps,explain:ps.map(p=>p.join(" = ")).join("; ")});
 const uniquePairs=ps=>ps.filter((p,i)=>ps.findIndex(x=>x[0]===p[0]||x[1]===p[1])===i);
 function variants(l){
