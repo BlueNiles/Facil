@@ -22,7 +22,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=319-repair",
+ "experience.js?v=319-audio-hotfix",
  "quality.js?v=319-repair",
  "study-tools.js?v=319-repair",
  "lesson-variants.js?v=319-repair",
