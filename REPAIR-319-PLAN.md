@@ -12,7 +12,7 @@ Production: redesign build 318. Rollback: backup-318-before-regression-repairs. 
 - [ ] Center Continue Learning above Change my study plan and Find my Spanish level; retain existing visual design.
 - [ ] Remove name-based matching cues, avoid duplicate distractors, retain adaptive improvements.
 - [ ] Fix tappable individual words and sentence icons; no robotic fallback or redundant bottom Hear Javier button. Compact errors, no page movement, test repeated taps.
-- [ ] Preserve mascot appearance and movement; alternate Ay and Oye; return to center; fix oversized green backgrounds on all standing-Javier screens.
+- [ ] Preserve mascot appearance and movement; rotate all five reactions: ¿Mande?, ¿Qué onda?, ¡Ay, ay!, ¡Ay!, ¡Oye! without consecutive repeats; return to center; fix oversized green backgrounds on all standing-Javier screens.
 - [ ] Build reproducible inventory from authored Spanish content including examples, questions, answers, stories, roleplays, immersion, vocabulary, audio lab, placement, conjugations, adaptive variants. Preserve accents and punctuation, deduplicate against local/live recordings and valid aliases. Do not generate English or arbitrary strings.
 - [ ] Verify worker queue source, owner status and remaining character cap. Append only confirmed gaps, preserve existing queue order, cursor, storage and recordings. Prioritize homepage/Pre-A1/A1. No unnecessary paid generation.
 - [ ] Verify each batch public manifest, clip HTTP/decode, actual UI playback. Add automated coverage and regression tests, mobile and desktop.
