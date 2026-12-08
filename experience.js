@@ -406,7 +406,7 @@ function matchRecording(local,remote,phrase,{wordStudy=false,allowArticle=wordSt
 function acceptManifest(m,live=false){
  if(m?.version!==1||!m.recordings||typeof m.recordings!=="object"||Array.isArray(m.recordings))return false;
  const entries=Object.entries(m.recordings);
- if(entries.length>15000||entries.some(([phrase,file])=>!phrase.trim()||phrase.length>600||!validFile(file))||(!entries.length&&Object.keys(remoteCourse).length))return false;
+ if(entries.length>25000||entries.some(([phrase,file])=>!phrase.trim()||phrase.length>600||!validFile(file))||(!entries.length&&Object.keys(remoteCourse).length))return false;
  const next=Object.create(null);
  for(const [phrase,file] of entries)if(phrase.length<=600&&validFile(file))next[phrase]=file;
  remoteCourse=Object.assign(Object.create(null),verifiedR2Index,next);remoteLoaded=live;
