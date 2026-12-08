@@ -214,7 +214,7 @@ function animateTeacher(now){
     const expression=mood==="celebrate"?Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.85))):mood==="encourage"?-.4*Math.max(0,Math.sin(Math.PI*Math.min(1,elapsed/.95))):m.energy*.45;
     const gesture=target.closest(".teacher-question,.teacher-result,.pilot-celebration")?gestureAmount(elapsed,mood,m.energy):0;
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    if(walking){const gait=walkPose((now-teacherWalkStart)/(teacherWalkUntil-teacherWalkStart));drawWalk(ctx,img,scale,gait);canvas.dataset.walking="true";canvas.style.transform=`translateX(${gait.travel}%)`;}else{delete canvas.dataset.walking;drawArm(ctx,img,scale,gesture);}
+    if(walking){const gait=walkPose((now-teacherWalkStart)/(teacherWalkUntil-teacherWalkStart));drawWalk(ctx,img,scale,gait);canvas.dataset.walking="true";target.dataset.walkFrames=String(Number(target.dataset.walkFrames||0)+1);canvas.style.transform=`translateX(${gait.travel}%)`;}else{delete canvas.dataset.walking;drawArm(ctx,img,scale,gesture);}
     if(teacherSpeaking){
      patch.width=146;patch.height=73;
      const center=73,inner=51,half=inner*m.width;
@@ -348,8 +348,10 @@ function mountTeachers(){
  if(home&&!home.dataset.entered){
   home.dataset.entered="true";
   if(!teacherSpeaking&&!reducedMotion()&&window.requestAnimationFrame){
-   resetTeacherMotion();teacherWalkStart=clock();teacherWalkUntil=teacherWalkStart+1600;
-   teacherFrame=window.requestAnimationFrame(animateTeacher);return;
+   const startWalk=()=>{if(!home.isConnected||teacherSpeaking||reducedMotion())return;resetTeacherMotion();teacherWalkStart=clock();teacherWalkUntil=teacherWalkStart+1800;teacherFrame=window.requestAnimationFrame(animateTeacher);};
+   const img=home.querySelector("img");
+   if(img?.complete&&img.naturalWidth)startWalk();else img?.addEventListener("load",startWalk,{once:true});
+   return;
   }
  }
  if(home&&teacherWalkUntil>clock()&&!teacherSpeaking&&teacherFrame)return;

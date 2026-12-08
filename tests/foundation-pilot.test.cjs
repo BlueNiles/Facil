@@ -81,7 +81,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('.home-stage .facil-teacher img').waitFor();
    await page.locator('.home-hero').waitFor();
    assert.equal(await page.locator('.home-shortcuts button').count(),3);
-   await page.waitForFunction(()=>document.querySelector('.home-stage canvas')?.dataset.walking==='true');
+   await page.waitForFunction(()=>Number(document.querySelector('.home-stage .facil-teacher')?.dataset.walkFrames||0)>3);
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const click=async action=>page.locator('[data-action="'+action+'"]').first().click();
    await click('path-pilot-home');
