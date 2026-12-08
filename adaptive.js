@@ -45,7 +45,8 @@
   const add=w=>{if(w&&!used.has(clean(w))){used.add(clean(w));pool.push(w);}};
   const confusions={soy:["estoy","es","son"],estoy:["soy","está","están"],es:["está","son","soy"],está:["es","están","estoy"],el:["la","los","un"],la:["el","las","una"],los:["las","el","unos"],las:["los","la","unas"],un:["una","el","unos"],una:["un","la","unas"],mi:["mis","tu","su"],me:["te","se","le"],te:["me","se","lo"],de:["a","en","por"],por:["para","con","a"],para:["por","con","de"],a:["en","de","por"],en:["a","con","de"],y:["o","pero","ni"],no:["sí","nunca"],ayer:["mañana","hoy"]};
   for(const w of words){const k=clean(w);for(const v of confusions[k]||[])add(v);}
-  const near=shuffle(pool),extra=shuffle(filler.filter(w=>!used.has(clean(w))));
+  const near=shuffle(pool),extra=[];
+  for(const w of shuffle(filler.slice())){const k=clean(w);if(k&&!used.has(k)){used.add(k);extra.push(w);}}
   const amount=[1,3,6,9][Math.max(0,Math.min(3,tier))];
   return [...near,...extra].slice(0,amount);
  }
