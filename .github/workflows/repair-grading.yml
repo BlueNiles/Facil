@@ -10,11 +10,15 @@ jobs:
   grading:
     runs-on: ubuntu-latest
     steps:
-      - name: Initialize compatible Git repository
-        run: git init --object-format=sha256 .
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
+      - name: Fetch exact test sources through GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p tests
+          gh api --method GET "repos/${GITHUB_REPOSITORY}/contents/quality.js" -f ref="$SOURCE_REF" --jq .content | base64 -d > quality.js
+          gh api --method GET "repos/${GITHUB_REPOSITORY}/contents/tests/repair-319-grading.test.cjs" -f ref="$SOURCE_REF" --jq .content | base64 -d > tests/repair-319-grading.test.cjs
+          test -s quality.js && test -s tests/repair-319-grading.test.cjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
