@@ -29,7 +29,8 @@
    if(mode==="supported")tier=Math.max(0,base-1);
    else if(mode==="challenge")tier=Math.min(3,base+1);
    else if(e.n>=5){
-    if(e.accuracy>=.85)tier=Math.min(3,base+1);
+    if(e.n>=8&&e.accuracy>=.92)tier=Math.min(3,base+2);
+    else if(e.accuracy>=.85)tier=Math.min(3,base+1);
     else if(e.accuracy<=.60)tier=Math.max(0,base-1);
    }
   }
@@ -43,7 +44,7 @@
   const confusions={soy:["estoy","es","son"],estoy:["soy","está","están"],es:["está","son","soy"],está:["es","están","estoy"],el:["la","los","un"],la:["el","las","una"],los:["las","el","unos"],las:["los","la","unas"],un:["una","el","unos"],una:["un","la","unas"],mi:["mis","tu","su"],me:["te","se","le"],te:["me","se","lo"],de:["a","en","por"],por:["para","con","a"],para:["por","con","de"],a:["en","de","por"],en:["a","con","de"],y:["o","pero","ni"],no:["sí","nunca"],ayer:["mañana","hoy"]};
   for(const w of words){const k=clean(w);for(const v of confusions[k]||[])add(v);}
   const near=shuffle(pool),extra=shuffle(filler.filter(w=>!used.has(clean(w))));
-  const amount=[1,2,4,7][Math.max(0,Math.min(3,tier))];
+  const amount=[1,3,6,9][Math.max(0,Math.min(3,tier))];
   return [...near,...extra].slice(0,amount);
  }
  function sentenceBank(words,tier,shuffle){return [...words,...distractors(words,tier,shuffle)];}
