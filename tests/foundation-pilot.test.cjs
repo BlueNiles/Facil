@@ -70,7 +70,7 @@ const server=http.createServer((req,res)=>{
    await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¡Ay!':'a'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'el zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¿Mande?':'a'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+'d'.repeat(64)+'.mp3'||url===remoteBase+'a'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+wordClip)return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     return url.startsWith(base)?route.continue():route.abort();
@@ -88,7 +88,7 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const before=Number(await mascot.getAttribute('data-walk-position'));
    await mascot.click();
-   assert.equal(await page.locator('.javier-reaction').innerText(),'¡Ay!');
+   assert.equal(await page.locator('.javier-reaction').innerText(),'¿Mande?');
    assert.equal(Number(await mascot.getAttribute('data-walk-destination')),-before);
    await page.locator('#facil-lesson-audio').getByText('Playing Javier · shared course recording.',{exact:true}).waitFor();
    await page.locator('#facil-lesson-audio').getByRole('button',{name:'■ Stop'}).click();
