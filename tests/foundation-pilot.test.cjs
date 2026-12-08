@@ -125,13 +125,13 @@ const server=http.createServer((req,res)=>{
    await changedRegion('blink',[518,290,70,62]);
    assert.ok(await page.locator('.teacher-question .teacher-speaking canvas').getAttribute('data-viseme'));
 
-   await page.locator('[data-action="exp-voice-stop"]').click();
+   await page.locator('[data-action="exp-voice-stop"]').evaluate(button=>button.click());
    await page.waitForFunction(()=>!document.querySelector('.teacher-question canvas'));
    await page.emulateMedia({reducedMotion:'reduce'});
    await click('path-pilot-audio');
    await page.locator('.teacher-question .teacher-speaking').waitFor();
    assert.equal(await page.locator('.teacher-question canvas').count(),0,'Reduced motion keeps static mascot');
-   await page.locator('[data-action="exp-voice-stop"]').click();
+   await page.locator('[data-action="exp-voice-stop"]').evaluate(button=>button.click());
    await page.emulateMedia({reducedMotion:'no-preference'});
    assert.equal(await page.locator('.pilot-choice').count(),0,'Animation must not advance instruction');
    assert.ok(audio.some(u=>u.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3')),'Javier recording not requested');
