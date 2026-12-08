@@ -540,3 +540,8 @@ html[data-facil-theme="dark"] .pilot-question,html[data-facil-theme="dark"] .cle
 @media(max-width:400px){.home-next .path-panel .hero-actions{grid-template-columns:1fr}.home-next .path-panel .hero-actions .primary-button{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.home-stage .facil-teacher{transform:none!important}}
 html[data-facil-motion=reduce] .home-stage .facil-teacher{transform:none!important}
+
+/* Compact, centered home study controls; wrap on narrow screens. */
+.home-next .path-panel .hero-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.home-next .path-panel .hero-actions button { width:auto; max-width:100%; flex:0 1 auto; }
+.home-next .path-panel .hero-actions .primary-button { flex:0 0 100%; }
