@@ -45,3 +45,7 @@ Preserve build 318 mascot movement, appearance and compact green backgrounds; re
 - Commit a8c71c498ff0c0f1891773d6714460030e680fd5c536542376449853254702f2 appends 30 targets to the 10,024 existing queue rows, preserving their order. Targets: ¡Oye!, Buenos, días, cómo, estás, soy, aprendiendo, español, quiero, estoy, me, llamo, Ana, María, hasta, mucho, luego, por, favor, tacos, agua, un, llamas, de, estudiante, no, entiendo, puede, repetir, repita.
 - Before Worker publication verify latest live manifest and local aliases, remaining cap, queue prefix integrity and actual Worker source compatibility. Do not overwrite live bindings or reset cursor. Verify public manifest and playback after generation.
 - Remaining release gates: tappable words and inline sentence audio, no robotic fallback or redundant button; broad matching clue coverage; original word tile layout; centered homepage controls; five mascot sayings with unchanged movement; compact green backgrounds; course-wide coverage; exact-commit CI and desktop/mobile tests; mergeability and deployment; live smoke test and rollback readiness.
+
+## Production queue extension verified
+- Cloudflare content-only deployment 9a2de38c76a846e8baa5980f7f3847d9 succeeded; all 10,024 existing queue keys matched in order before append. All 14 binding names, 400,000 cap, background flag and minute cron preserved.
+- All 30 new R2 objects clips/319a...001 through ...01e exist with nonzero sizes. Generation complete for this batch. Public manifest and actual playback still require verification. Frontend not deployed.
