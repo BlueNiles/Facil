@@ -108,11 +108,16 @@ function grade(value,expected,activity={},mode="balanced"){
  if(targets.includes(given))return {correct:true,accent:false};
  const strict=mode==="strict"||activity.strict===true||/\b(accent|accents|accentuation|spelling|spell|stress|conjugate|conjugation|tilde|preterite|subjunctive|imperfect|past tense|present tense|future tense|imperative)\b/i.test(activity.prompt||"")||activity.type==="correction"||activity.type==="build"||activity.type==="conjugation";
  if(strict)return {correct:false,accent:false};
+ if(activity.type==="translation"&&!/subject pronoun|female group|male group|\bformal\b/i.test(activity.prompt||"")){
+  const firstPerson=/^(?:yo )?(?:quiero|puedo|necesito|tengo|soy|estoy|hablo|vivo|trabajo|estudio|aprendo|como|bebo|escribo|leo|voy|hago|prefiero|me llamo|me gusta|no quiero|no puedo|no entiendo)\b/;
+  if(targets.some(t=>firstPerson.test(t)&&t.replace(/^yo /,"")===given.replace(/^yo /,"")))return {correct:true,accent:false};
+ }
  for(const target of targets){
   const gt=given.split(" "),tt=target.split(" ");if(gt.length!==tt.length)continue;
   let changes=0,accent=false,typo=false;
   const ok=tt.every((t,i)=>{
    const g=gt[i];if(t===g)return true;
+   if(acute(t)===g&&((t==="cómo"&&tt[i+1]==="estás")||(t==="estás"&&tt[i-1]==="cómo"))){changes++;accent=true;return true;}
    if(acute(t)===g&&(optionalAcute.has(t)||(t==="tú"&&(tt.length>1||/informal|pronoun|you/i.test(activity.prompt||"")))||(["está","estás","están"].includes(t)&&i===1&&["cómo","dónde"].includes(tt[0])&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||(["qué","cuál","cuáles","quién","quiénes","cómo","dónde","adónde","cuándo","cuánto","cuánta","cuántos","cuántas"].includes(t)&&i===0&&String(expected[targets.indexOf(target)]).trim().startsWith("¿"))||mode==="relaxed"&&((t==="habló"&&tt.some(w=>["ayer","anoche"].includes(w)))||(t==="sí"&&i===0&&tt.length>1&&["gracias","claro","por"].includes(tt[1]))))){changes++;accent=true;return true;}
    if(optionalEnye.has(t)&&t.replace(/ñ/g,"n")===g){changes++;typo=true;return true;}
    if(duplicate(g,t)){changes++;typo=true;return true;}
