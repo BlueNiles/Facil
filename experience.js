@@ -555,7 +555,7 @@ function create(api){
   
   if(typeof window.Audio!=="function"){st.voiceStatus=forceRecorded?"Recorded audio is unsupported in this browser.":"Recorded audio is unsupported in this browser.";refresh();return;}
   const direct=matchRecording(window.FacilJavierLibrary||{},remoteCourse,phrase,{wordStudy:false});
-  if(direct&&window.navigator?.onLine!==false&&lesson){playRecordedLesson(direct.local?"audio/"+direct.file:sharedCourseRoot+direct.file,phrase,rate,null,"Playing Javier · shared course recording.",direct.recordedText);return;}
+  if(direct?.local&&lesson){playRecordedLesson("audio/"+direct.file,phrase,rate,null,"Playing Javier · shared course recording.",direct.recordedText);return;}
   st.voiceLoading=true;st.voiceStatus="Loading audio…";refresh();
   const clip=await resolveRecording(phrase,{wordStudy:!forceRecorded&&/^\p{L}+(?:-\p{L}+)*$/u.test(wordKey(phrase)),forceRefresh}).catch(()=>null);
   if(id!==voiceId||!voiceVisible())return;
