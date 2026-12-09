@@ -377,7 +377,7 @@ function recordingIndex(library){
  }
  const index={normal,words,articles};indexCache.set(library,index);return index;
 }
-function matchRecording(local,remote,phrase,{wordStudy=false,allowArticle=wordStudy}={}){
+function matchRecording(local,remote,phrase,{wordStudy=false,allowArticle=false}={}){
  const libraries=[[local,true],[remote,false]];
  // Exact recordings win over any alias, regardless of where they are stored.
  for(const [library,isLocal] of libraries){
