@@ -509,6 +509,14 @@ const server=http.createServer((req,res)=>{
   await offlinePage.locator('.adventure-pin[data-value="market"]').click();
   await offlinePage.locator('[data-action="adventure-answer"][data-value="1"]').click();
   await offlinePage.locator(".adventure-feedback.good").waitFor();
+  await offlinePage.locator('[data-action="adventure-map"]').click();
+  await offlinePage.locator('[data-page="world"]:visible').first().click();
+  await offlinePage.evaluate(async()=>{const img=new Image();img.src="mexico-atlas.webp";await img.decode();if(img.naturalWidth!==1536)throw Error("Offline map atlas failed");});
+  await offlinePage.locator('[data-action="world-visit"][data-value="chihuahua"]').click();
+  await offlinePage.locator('[data-action="world-branch"][data-value="plaza"]').click();
+  const choice=await offlinePage.evaluate(()=>FacilWorld.current(Facil.progress).correct);
+  await offlinePage.locator('[data-action="world-answer"][data-value="'+choice+'"]').click();
+  await offlinePage.locator(".adventure-feedback.good").waitFor();
   await offline.close();
   console.log('PASS: actual service worker installs, serves byte-range audio offline and reloads the app without network');
  }finally{await browser.close();server.close();}

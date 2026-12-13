@@ -1,7 +1,7 @@
 name: Audio regression checks
 on:
   push:
-    branches: [facil-3.0, redesign, audit-325, audit-326, audit-327, audit-327-player, arcade-400, adventure-410]
+    branches: [facil-3.0, redesign, audit-325, audit-326, audit-327, audit-327-player, arcade-400, adventure-410, immersion-420]
   pull_request:
     branches: [redesign]
 permissions:
@@ -78,6 +78,15 @@ jobs:
           name: adventure-audio-audit
           path: adventure-audio-audit.json
           if-no-files-found: warn
+      - run: node --test tests/world.test.mjs
+      - run: node tests/world-audio-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-audio-audit
+          path: world-audio-audit.json
+          if-no-files-found: warn
+      - run: node tests/world-browser.test.cjs
       - run: node tests/adventure-browser.test.cjs
       - run: node tests/arcade-browser.test.cjs
       - run: node tests/foundation-pilot.test.cjs
