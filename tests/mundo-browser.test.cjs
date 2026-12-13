@@ -29,7 +29,7 @@ function wave(){const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);b.write
  await p.waitForFunction(()=>document.querySelector('[data-cast="maria"] [data-character-turn]').getAnimations().some(a=>a.effect?.getKeyframes().some(k=>k.rotate?.includes("360deg"))));
  await p.waitForFunction(()=>/^(?:y )?0deg$/.test(document.querySelector('[data-cast="maria"] [data-character-turn]').style.rotate));
  await maria.focus();await maria.press("ArrowRight");assert.match(await maria.evaluate(n=>n.style.rotate),/30deg/);await maria.press("Home");
- const bounds=await maria.boundingBox();await p.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await p.mouse.down();await p.mouse.move(bounds.x+bounds.width/2+35,bounds.y+bounds.height/2,{steps:5});await p.mouse.up();assert.ok(!/^(?:y )?0deg$/.test(await maria.evaluate(n=>n.style.rotate)));await maria.press("Home");
+ const bounds=await maria.boundingBox();await p.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2);await p.mouse.down();await p.mouse.move(bounds.x+bounds.width/2+35,bounds.y+bounds.height/2,{steps:5});await p.mouse.up();assert.ok(!/^(?:y )?0deg$/.test(await maria.evaluate(n=>n.style.rotate)));await p.getByRole("button",{name:"Spin Maria 360 degrees"}).click();await p.waitForFunction(()=>/^(?:y )?0deg$/.test(document.querySelector('[data-cast="maria"] [data-character-turn]').style.rotate)&&document.querySelector('[data-cast="maria"] [data-character-turn]').getAnimations().length===0);
  let barkCount=await p.evaluate(()=>audioTest.started);
  await p.getByRole("button",{name:"Hear Chico bark"}).click();await p.waitForFunction(n=>audioTest.started>n,barkCount);
  await p.getByRole("button",{name:"Hear Perro bark"}).click();await p.waitForFunction(n=>audioTest.started>n+1,barkCount);
@@ -39,7 +39,15 @@ function wave(){const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);b.write
  const saved=await p.evaluate(()=>Facil.progress.mundo.session);await p.reload();await click("resume");assert.deepEqual(await p.evaluate(()=>Facil.progress.mundo.session),saved);await p.locator(".adventure-feedback.good").waitFor();
  async function solve(){let i=0;while(await p.locator(".world-mission-top").count()){assert.ok(++i<6);const s=await p.evaluate(()=>Facil.progress.mundo.session);if(!s.pending){if(await loc("answer","0").isDisabled())await click("transcript");await click("answer","0");await p.locator(".adventure-feedback.good").waitFor();}await click("next");}await p.getByRole("heading",{name:"Adventure complete!"}).waitFor();await noOverflow();await click("town");}
  await solve();await click("difficulty","challenge");await click("start","l");assert.equal(await loc("answer","0").isDisabled(),true);let n=await p.evaluate(()=>audioTest.started);await click("audio");await p.waitForFunction(n=>audioTest.started>n,n);await p.waitForFunction(()=>!document.querySelector('[data-action="mundo-answer"]').disabled);await click("audio");await p.waitForFunction(n=>audioTest.started>n+1,n);assert.equal(await p.evaluate(()=>audioTest.overlap),false);await solve();
- await click("difficulty","starter");const ids=await p.evaluate(()=>FacilMundo.people.map(x=>x.id));for(const id of ids.filter(id=>!["lupe","l"].includes(id))){await click("start",id);await solve();}
+ await click("difficulty","starter");const ids=await p.evaluate(()=>FacilMundo.people.map(x=>x.id));for(const id of ids.filter(id=>!["lupe","l"].includes(id))){await click("start",id);
+ if(id==="perro"){
+  const prior=await p.evaluate(()=>audioTest.started);
+  await click("audio");await p.waitForFunction(v=>audioTest.started>v,prior);
+  await click("bark",id);await p.waitForFunction(v=>audioTest.started>v+1,prior);
+  await click("audio");await p.waitForFunction(v=>audioTest.started>v+2,prior);
+  assert.equal(await p.evaluate(()=>audioTest.overlap),false);
+ }
+ await solve();}
  assert.equal(await p.evaluate(()=>Object.keys(Facil.progress.mundo.records).length),12);assert.equal(await p.evaluate(()=>Facil.progress.adventure.coins),wallet+144);await click("start","lupe");if(await loc("answer","1").isDisabled())await click("transcript");await click("answer","1");await p.locator(".adventure-feedback.miss").waitFor();assert.equal(await p.locator(".mood-encourage").count(),1);await solve();assert.equal(await p.evaluate(()=>Facil.progress.adventure.coins),wallet+144);assert.deepEqual(await course(),before);
  await click("week");await p.getByText("¡Excelente! Weekly star earned.").waitFor();
  // Only synthetic artwork is loaded by this test; private photos and artwork are never committed.
