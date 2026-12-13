@@ -41,3 +41,18 @@ Local: content-check, audit-check, backend-audit, word-study, correction test an
 
 ## Remaining limitations
 Live Worker health endpoint responded normally with Javier and compact-v1 enabled. The production 3.06 browser also verified full bundled sentence Soy de México. playback. No destructive data or infrastructure action. Full native-device, cross-browser, every-card linguistic/recording review, complete supply-chain assessment, remote object-by-object integrity and live Worker deployment are not complete. Playwright upstream advisory page was checked; this is not a complete dependency audit. Prior adaptive grading, retention, lesson checkpoint, shared playback and animation tests remain enabled. The audio queue is preserved, not regenerated.
+
+
+## 325 — release gate and audio regression follow-up (2026-12-12)
+
+Baseline: redesign `83ebea74cc044ae116e03618475d68fea39f931cc4479f6320ae6b570edfe431`. The older facil-3.0 branch diverges and is not merged. Candidate branch: audit-325. No changes to existing audio objects, generation limits/queue, user progress, or visual design.
+
+| Severity | Finding / root cause | Affected files | Repair | Verification / deployment |
+| --- | --- | --- | --- | --- |
+| High | The HTML advertised 319-repair while the service worker required 324-audio-integrity. Worker installation rejected the HTML, and run 48242491288 failed before audio checks. | index.html, service-worker.js | Set a single new release identifier in both; retain existing asset fingerprints. | Candidate regression and actual worker offline install required before production promotion. |
+| High | Newly added production-matcher, reuse-planner and grading tests were not executed in the release gate. | .github/workflows/audio-checks.yml | Include all three suites. | Candidate CI required. |
+| High | Worker auto deployment could succeed even when regression tests failed (run 48242491401). | .github/workflows/deploy-tutor.yml | Production-only manual deployment, with backend, audio safety and static audit before deploy. | No worker deployment requested or triggered by this frontend repair. |
+| Medium | Stale tests expected pronunciation of an article+noun when tapping a standalone word; mascot fixture expected five reactions instead of four. | tests/word-study.test.cjs, tests/foundation-pilot.test.cjs | Require exact isolated word; align fixture to actual four existing reactions. | Desktop/mobile candidate regression required. |
+| Medium | Old live playback check ran against existing production during the candidate's deployment and required an obsolete three-reaction cycle. | .github/workflows/audio-checks.yml | Read-only recording decoding before promotion; separate live-site verification after promotion. | Candidate checks pending; no audio generation. |
+
+Remaining limitations: a representative audio sample is not an exhaustive listening audit. Actual pronunciation and all individual recordings require further verification; unavailable recordings must never silently substitute a different word or robot voice.
