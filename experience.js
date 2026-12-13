@@ -550,28 +550,28 @@ function create(api){
    /* Keep the learner in place when a recording is unavailable. */}
  }};
  function lessonAudioPanel(){return `<p role="status" class="${/^(Playing Javier|Playback finished|Loading|Stopped|Ready)/.test(st.voiceStatus||"Ready")?"audio-normal-status":""}">${e(st.voiceStatus||"Ready")}</p><div class="voice-toolbar">${st.voiceReady?'<button class="primary-button" data-action="exp-voice-resume" aria-label="Play audio">▶</button>':""}${st.voicePlaying||st.voiceLoading?'<button class="text-button" data-action="exp-voice-stop" aria-label="Stop audio">■</button>':""}${st.voiceRetry&&!st.voicePlaying&&!st.voiceLoading&&!st.voiceReady?`<button class="secondary-button" data-action="exp-lesson-neural">Retry Javier</button>`:""}</div>`;}
- function speakLesson(text,rate=1,allowLive=true,forceRecorded=false,autoDevice=false,forceRefresh=false){
+ function speakLesson(text,rate=1,allowLive=true,forceRecorded=false,autoDevice=false,forceRefresh=false,onStarted=null){
   const page=getPage(),phrase=String(text||"").trim().slice(0,600);
   if(!forceRefresh&&st.voiceLoading&&page===lessonVoicePage&&phrase===st.voiceRetry
    &&rate===lessonRate&&allowLive===lessonAllowLive&&forceRecorded===lessonForceRecorded&&autoDevice===lessonAutoDevice)return;
   lessonVoicePage=page;lessonRate=rate;lessonAllowLive=allowLive;lessonForceRecorded=forceRecorded;lessonAutoDevice=autoDevice;
-  return speakShared(text,rate,allowLive,true,forceRecorded,autoDevice,forceRefresh);
+  return speakShared(text,rate,allowLive,true,forceRecorded,autoDevice,forceRefresh,onStarted);
  }
- async function speakShared(text,rate,allowLive,lesson,forceRecorded=false,autoDevice=false,forceRefresh=false){
+ async function speakShared(text,rate,allowLive,lesson,forceRecorded=false,autoDevice=false,forceRefresh=false,onStarted=null){
   stopVoice();claimPlayback(st,()=>{stopVoice("Stopped.");refresh();});st.voiceRetry=String(text||"").trim().slice(0,600);
   if(!st.voiceRetry)return;
   const phrase=st.voiceRetry.normalize("NFC"),id=voiceId;
   
   if(typeof window.Audio!=="function"){st.voiceStatus=forceRecorded?"Recorded audio is unsupported in this browser.":"Recorded audio is unsupported in this browser.";refresh();return;}
   const direct=matchRecording(window.FacilJavierLibrary||{},remoteCourse,phrase,{wordStudy:false});
-  if(direct?.local&&lesson){playRecordedLesson("audio/"+direct.file,phrase,rate,null,"Playing Javier · shared course recording.",direct.recordedText);return;}
+  if(direct?.local&&lesson){playRecordedLesson("audio/"+direct.file,phrase,rate,null,"Playing Javier · shared course recording.",direct.recordedText,onStarted);return;}
   st.voiceLoading=true;st.voiceStatus="Loading audio…";refresh();
   const clip=await resolveRecording(phrase,{wordStudy:!forceRecorded&&/^\p{L}+(?:-\p{L}+)*$/u.test(wordKey(phrase)),forceRefresh}).catch(()=>null);
   if(id!==voiceId||!voiceVisible())return;
   if(clip){
    const label=clip.kind==="article"?"Playing Javier · "+clip.recordedText+" (with article).":"Playing Javier · shared course recording.";
-   if(clip.blob){objectUrl=window.URL.createObjectURL(clip.blob);playRecordedLesson(objectUrl,phrase,rate,clip.blob,label,clip.recordedText);}
-   else playRecordedLesson(clip.url,phrase,rate,null,label,clip.recordedText);
+   if(clip.blob){objectUrl=window.URL.createObjectURL(clip.blob);playRecordedLesson(objectUrl,phrase,rate,clip.blob,label,clip.recordedText,onStarted);}
+   else playRecordedLesson(clip.url,phrase,rate,null,label,clip.recordedText,onStarted);
    return;
   }
   // Reuse previously saved course speech without a new billable request.
@@ -580,7 +580,7 @@ function create(api){
    const saved=await readCourseAudio(new URL("/voice",st.aiEndpoint).href,phrase);
    if(id!==voiceId||!voiceVisible())return;
    if(saved?.size&&saved.type.startsWith("audio/")){
-    objectUrl=window.URL.createObjectURL(saved);playRecordedLesson(objectUrl,phrase,rate,saved,"Playing Javier · saved course recording.");return;
+    objectUrl=window.URL.createObjectURL(saved);playRecordedLesson(objectUrl,phrase,rate,saved,"Playing Javier · saved course recording.",phrase,onStarted);return;
    }
   }
   
@@ -590,12 +590,12 @@ function create(api){
   st.voiceStatus=forceRecorded?(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":"The shared Javier recording is not available right now. Retry Javier."):(window.navigator?.onLine===false?"This Javier recording is not saved for offline use. Reconnect to play it.":remoteLoaded?"Javier audio isn’t ready yet.":"Javier audio is unavailable.");
   refresh();
  }
- function playRecordedLesson(url,text,rate,blob=null,label="Playing Javier · shared course recording.",recordedText=text){
-  const id=voiceId;playingLabel=label;
+ function playRecordedLesson(url,text,rate,blob=null,label="Playing Javier · shared course recording.",recordedText=text,onStarted=null){
+  const id=voiceId;playingLabel=label;let notified=false;
   try{
    audio=new window.Audio(url);audio.playbackRate=rate;audio.volume=1;audio.muted=false;prepareTeacherAudio(audio,recordedText,blob,url);
    if("preservesPitch" in audio)audio.preservesPitch=true;
-   audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();};
+   audio.onplaying=()=>{if(id!==voiceId)return;st.voicePlaying=true;st.voiceReady=false;st.voiceLoading=false;st.voiceStatus=playingLabel;setSpeaking(true);refresh();if(!notified){notified=true;onStarted?.();}};
    audio.onpause=audio.onwaiting=audio.onseeking=()=>{if(id===voiceId)setSpeaking(false);};
    audio.onended=()=>{if(id!==voiceId)return;stopVoice();st.voiceStatus="";st.voiceRetry="";refresh();};
    audio.onerror=()=>{if(id!==voiceId)return;stopVoice(lessonForceRecorded?"Shared Javier recording could not load. Retry Javier.":"Shared Javier recording could not load. Retry Javier.");st.voiceRetry=text;refresh();};
