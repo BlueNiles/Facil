@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="326-foundations-audit";
+const VERSION="327-verified-javier-repairs";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,7 +22,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=326-foundations-audit",
+ "experience.js?v=327-verified-javier-repairs",
  "quality.js?v=319-repair",
  "study-tools.js?v=319-repair",
  "lesson-variants.js?v=319-repair",
