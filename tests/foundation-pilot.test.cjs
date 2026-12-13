@@ -71,12 +71,14 @@ const server=http.createServer((req,res)=>{
     window.Audio=function(...args){const a=new Native(...args);a.addEventListener('playing',()=>{if(!probe.seen.has(a)){probe.started++;probe.seen.add(a);}probe.last=a;for(const old of probe.active){if(old.paused||old.ended)probe.active.delete(old);}probe.active.add(a);if(probe.active.size>1)probe.overlap=true;});for(const type of ['pause','ended','error','emptied'])a.addEventListener(type,()=>probe.active.delete(a));return a;};
     window.Audio.prototype=Native.prototype;
    });
-   const wordClip='c'.repeat(64)+'.mp3',remoteBase='https://facil-tutor.tygaman.workers.dev/course-audio/';
+   const wordClip='c'.repeat(64)+'.mp3',placeClip='8'.repeat(64)+'.mp3',remoteBase='https://facil-tutor.tygaman.workers.dev/course-audio/';
    await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
-    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¿Mande?':'a'.repeat(64)+'.mp3','¿Qué onda?':'e'.repeat(64)+'.mp3','¡Ay, ay!':'f'.repeat(64)+'.mp3','¡Ay!':'b'.repeat(64)+'.mp3','¡Oye!':'9'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url.includes('4a92e554fcadbb47bd37f8d7512017db305e1fd0fecc37bb862f4ddd4a321121.mp3'))return mobile?route.fulfill({status:404,body:'test missing clip'}):route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav'});
+    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'¿Dónde está el baño?':placeClip,'zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¿Mande?':'a'.repeat(64)+'.mp3','¿Qué onda?':'e'.repeat(64)+'.mp3','¡Ay, ay!':'f'.repeat(64)+'.mp3','¡Ay!':'b'.repeat(64)+'.mp3','¡Oye!':'9'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+'b'.repeat(64)+'.mp3'||url===remoteBase+'9'.repeat(64)+'.mp3'||url===remoteBase+'d'.repeat(64)+'.mp3'||url===remoteBase+'a'.repeat(64)+'.mp3'||url===remoteBase+'e'.repeat(64)+'.mp3'||url===remoteBase+'f'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+placeClip)return mobile?route.fulfill({status:404,body:'test placement clip unavailable',headers:{'Access-Control-Allow-Origin':'*'}}):route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+wordClip)return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     return url.startsWith(base)?route.continue():route.abort();
    });
@@ -158,7 +160,9 @@ const server=http.createServer((req,res)=>{
    await click('path-pilot-practice');
    await page.getByRole('button',{name:mobile?'Hasta luego.':'Buenos días.',exact:true}).click();
    await page.getByRole('status').filter({hasText:mobile?'Not quite':'Muy bien'}).waitFor();
-   await click('path-pilot-next');
+   // Refresh during feedback, not after Continue: XP/history and resume cursor must agree.
+   const checkpoint=await page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('facil-progress-v2'));return {step:p.pathway.pilot.step,answered:p.totalAnswered,xp:p.xp};});
+   assert.deepEqual(checkpoint,{step:1,answered:1,xp:mobile?0:10});
    await page.reload();
    await click('path-pilot-home');
    await page.locator('.pilot-phrase strong').filter({hasText:'Me llamo Ana.'}).waitFor();
@@ -176,7 +180,18 @@ const server=http.createServer((req,res)=>{
    }
    await click('path-pilot-next');await click('path-pilot-practice');
    assert.equal(await page.locator('.pilot-choice:not([disabled])').count(),0,'Listening must start or be assisted');
-   await click('path-pilot-transcript');await page.getByRole('button',{name:'My name is Ana.',exact:true}).click();await click('path-pilot-next');
+   const heardBefore=await countPlayed();
+   if(mobile){
+    await Promise.all([page.waitForResponse(r=>r.url().includes('4a92e554fcadbb47bd37f8d7512017db305e1fd0fecc37bb862f4ddd4a321121.mp3')&&r.status()===404),click('path-pilot-audio')]);
+    await page.waitForTimeout(400);
+    assert.equal(await countPlayed(),heardBefore,'Missing recording cannot start audio');
+    assert.equal(await page.locator('.pilot-choice:not([disabled])').count(),0,'Failed media must not unlock listening answers');
+    await click('path-pilot-transcript');
+   }else{
+    await click('path-pilot-audio');await waitPlayed(heardBefore);
+    await page.locator('.pilot-choice:not([disabled])').first().waitFor();
+   }
+   await page.getByRole('button',{name:'My name is Ana.',exact:true}).click();await click('path-pilot-next');
    if(mobile){await page.getByRole('button',{name:'Buenos días.',exact:true}).click();}
    else {await page.locator('#pilot-answer').fill('Buenos días.');await page.locator('#pilot-answer').press('Enter');}
    await click('path-pilot-next');await click('path-pilot-practice');await page.getByRole('button',{name:'Hasta luego.',exact:true}).click();await click('path-pilot-next');
@@ -210,6 +225,10 @@ const server=http.createServer((req,res)=>{
       await Promise.all([page.waitForRequest(r=>r.url()===remoteBase+wordClip),page.locator('.pilot-phrase .phrase-word').filter({hasText:'zapato'}).click()]);
       assert.equal((await saved()).foundationSessions[i].step,before,'Word playback cannot advance the question');
      }
+     for(const rel of unit.stages[j].related||[]){
+      const control=page.locator('.pilot-teach').getByRole('button',{name:'Hear '+rel.phrase,exact:true});
+      assert.equal(await control.count(),1,'Related number is introduced with independent pronunciation');
+     }
      if(unit.stages[j].phrase)await click('path-pilot-practice');
      const q=P.current(state,'auto');
      assert.equal(await page.locator('.pilot-question h2').textContent(),q.prompt);
@@ -221,6 +240,7 @@ const server=http.createServer((req,res)=>{
       await click('path-pilot-submit-build');
      }else{await page.locator('#pilot-answer').fill(q.answers[0]);await click('path-pilot-submit');}
      await page.getByRole('status').filter({hasText:wrong?'Not quite':'Muy bien'}).waitFor();
+     assert.equal(await page.locator('.pilot-feedback .word-study-model .word-audio').first().getAttribute('data-text'),P.modelSpanish(q),'Feedback uses authored Spanish audio, not English or numeric answers');
      await click('path-pilot-next');state=P.advance(state,!wrong);
      if(j===0){
       await click('path-foundation-list');
@@ -252,7 +272,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(p.xp,410);
    assert.equal(p.streak,1);
    assert.ok(p.history.some(h=>h.activityId.startsWith('foundation-')&&h.practiceSkill==='Reading'));
-   assert.equal(p.history.filter(h=>h.practiceSkill==='Listening').length,0,'Transcript-assisted questions should not count as listening');
+   assert.equal(p.history.filter(h=>h.practiceSkill==='Listening').length,mobile?0:1,'Only actually started audio may earn listening credit; reading assistance stays Reading');
    await page.locator('[data-page="dashboard"]:visible').first().click();
    assert.match(await page.locator('.daily-focus').innerText(),/\+410 XP/);
    assert.match(await page.locator('.daily-focus').innerText(),/Daily goal complete/);
@@ -421,6 +441,23 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'Search',exact:true}).click();
    await page.getByText('Conjugations',{exact:true}).last().click();
    await page.getByText('he traído',{exact:true}).waitFor();
+   // Placement must not award a listening score on a click with no recording.
+   await page.evaluate(()=>window.Facil.navigate('placement'));await click('path-test');
+   for(let i=0;i<9;i++)await click('path-unknown');
+   const heard=page.locator('[data-action="path-heard"]');
+   await heard.waitFor();assert.equal(await heard.isEnabled(),false);
+   const placementBefore=await countPlayed();
+   if(mobile){
+    await Promise.all([page.waitForResponse(r=>r.url()===remoteBase+placeClip&&r.status()===404),click('path-listen')]);
+    await page.waitForTimeout(350);
+    assert.equal(await heard.isEnabled(),false,'Placement cannot claim a failed recording was heard');
+    assert.equal(await countPlayed(),placementBefore);
+   }else{
+    await click('path-listen');await waitPlayed(placementBefore);assert.equal(await heard.isEnabled(),true);
+    await heard.click();await page.getByRole('button',{name:'Where is the bathroom?',exact:true}).click();
+   }
+   await click('path-skip-listen');
+   console.log('PASS: placement audio starts before self-confirmation; unavailable listening may be skipped without score');
    const pages=['dashboard','course','practice','display','explorer','progress','tutor','immersion','simulator','audio-lab','patterns','stories','coach','notebook','visual','achievements','workshops','sentences','vocabulary','review','library','conversation','roleplays','listening','writing','grammar','analysis','speaking','placement','pathway','foundations','conjugations'];
    await page.evaluate(()=>window.Facil.navigate('display'));
    await page.locator('[data-key="theme"][data-value="dark"]').click();
