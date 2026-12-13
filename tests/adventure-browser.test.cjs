@@ -25,7 +25,7 @@ function wave(){const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);b.write
    const n=await p.evaluate(()=>audioTest.started);await click("audio");await p.waitForFunction(n=>audioTest.started>n,n);await click("audio");await p.waitForFunction(n=>audioTest.started>n+1,n);assert.equal(await p.evaluate(()=>audioTest.overlap),false);
    await p.waitForFunction(()=>!!document.querySelector(".adventure-javier .teacher-speaking"));
   }
-  await click("answer",wrong?(q.answer+1)%q.options.length:q.answer);await p.locator(".adventure-feedback").waitFor();assert.equal(await p.locator(".adventure-feedback").evaluate(el=>el.classList.contains(wrong?"miss":"good")),true);await click("next");
+  await click("answer",wrong?(q.answer+1)%q.options.length:q.answer);await p.locator(".adventure-feedback").waitFor();assert.equal(await p.locator(".adventure-feedback").evaluate((el,cls)=>el.classList.contains(cls),wrong?"miss":"good"),true);await click("next");
   }await p.getByRole("heading",{name:wrong?"Mission complete":"Passport stamp earned!"}).waitFor();await noOverflow();};
   await click("start","plaza");await click("branch","market");await solve(["bag","chair","keys"],false,true);await click("map");
   await click("start","market");await click("answer",0);assert.match(await p.locator(".adventure-budget").innerText(),/50 \/ 50 pesos left/);await click("next");await click("answer",2);assert.match(await p.locator(".adventure-budget").innerText(),/35 \/ 50 pesos left/);await click("next");await click("answer",0);await click("next");await p.getByRole("heading",{name:"Mission complete"}).waitFor();await click("map");
