@@ -2,7 +2,6 @@
 // No generator, credentials, or paid endpoints are used.
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
-import {spawnSync} from 'node:child_process';
 import vm from 'node:vm';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8');
@@ -50,6 +49,7 @@ const rows=[...targets.values()].map(t=>{
  return {...t,where:[...t.where],match:!hit?'missing':hit.recordedText===t.phrase?'exact':strict?'normalized':'word-alias',hit,availability:hit?'indexed':'missing'};
 });
 const audible=new Map();
+let decoder;
 async function verify(hit){
  const key=(hit.local?'local:':'remote:')+hit.file;
  if(audible.has(key))return audible.get(key);
@@ -58,18 +58,25 @@ async function verify(hit){
   if(hit.local)bytes=readFileSync(new URL('audio/'+hit.file,root));
   else {const r=await fetch(endpoint+hit.file,{signal:AbortSignal.timeout(20000)});if(!r.ok)return 'HTTP '+r.status;bytes=Buffer.from(await r.arrayBuffer());}
   if(bytes.length<128||bytes.length>2*1024*1024)return 'invalid size';
-  const pcm=spawnSync('ffmpeg',['-v','error','-i','pipe:0','-f','s16le','-ac','1','-ar','16000','pipe:1'],{input:bytes,maxBuffer:16*1024*1024,timeout:15000});
-  if(pcm.error||pcm.status!==0||pcm.stdout.length<3200)return 'decode failed';
-  let peak=0,sum=0,n=0;
-  for(let i=0;i+1<pcm.stdout.length;i+=2){const v=pcm.stdout.readInt16LE(i)/32768;peak=Math.max(peak,Math.abs(v));sum+=v*v;n++;}
-  return peak>.03&&Math.sqrt(sum/n)>.005?'decoded audible':'near-silent';
+  const signal=await decoder.evaluate(async bytes=>{
+   const ctx=new OfflineAudioContext(1,16000,16000);
+   const decoded=await ctx.decodeAudioData(Uint8Array.from(bytes).buffer);
+   let peak=0,sum=0,n=0;
+   for(let ch=0;ch<decoded.numberOfChannels;ch++)for(const v of decoded.getChannelData(ch)){peak=Math.max(peak,Math.abs(v));sum+=v*v;n++;}
+   return {duration:decoded.duration,peak,rms:Math.sqrt(sum/n)};
+  },Array.from(bytes));
+  return signal.duration>=.1&&signal.peak>.03&&signal.rms>.005?'decoded audible':'near-silent or too short';
  }catch(err){return 'read failed: '+String(err.message).slice(0,100);}})();
  audible.set(key,result);return result;
 }
 if(live){
- assert.equal(spawnSync('ffmpeg',['-version']).status,0,'ffmpeg is required for the live audio audit');
- let cursor=0;
- await Promise.all(Array.from({length:5},async()=>{while(cursor<rows.length){const row=rows[cursor++];if(row.hit)row.availability=await verify(row.hit);}}));
+ const {chromium}=await import('playwright');
+ const browser=await chromium.launch({headless:true});
+ try{
+  decoder=await browser.newPage();
+  let cursor=0;
+  await Promise.all(Array.from({length:5},async()=>{while(cursor<rows.length){const row=rows[cursor++];if(row.hit)row.availability=await verify(row.hit);}}));
+ }finally{await browser.close();}
 }
 const count=(key,value)=>rows.filter(r=>r[key]===value).length;
 const result={live,totalTargets:rows.length,uniqueFiles:live?audible.size:new Set(rows.filter(r=>r.hit).map(r=>r.hit.file)).size,inventoryKeys:Object.keys(inventory).length,exact:count('match','exact'),normalized:count('match','normalized'),wordAlias:count('match','word-alias'),unindexed:count('match','missing'),decoded:count('availability','decoded audible'),unavailable:rows.filter(r=>live?r.availability!=='decoded audible':r.availability==='missing').map(({phrase,wordStudy,where,required,availability})=>({phrase,wordStudy,where,required,availability}))};
