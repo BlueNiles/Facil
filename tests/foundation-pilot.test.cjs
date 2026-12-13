@@ -519,6 +519,8 @@ const server=http.createServer((req,res)=>{
   await offlinePage.locator(".adventure-feedback.good").waitFor();
   await offlinePage.locator('[data-page="mundo"]:visible').first().click();
   await offlinePage.evaluate(async()=>{for(let i=0;i<3;i++){const img=new Image();img.src="mundo-character-"+i+".webp";await img.decode();if(img.naturalWidth!==1536||img.naturalHeight!==1024)throw Error("Offline Mi Mundo artwork failed");}if(document.querySelectorAll(".mundo-approved").length!==11)throw Error("Approved cast not active offline");});
+  // Dog audio and interactive turntable are part of the offline shell.
+  await offlinePage.evaluate(async()=>{for(const dog of ["chico","perro"]){const r=await fetch("audio/"+dog+"-bark.mp3");if(!r.ok||(await r.arrayBuffer()).byteLength<1000)throw Error("Offline bark missing: "+dog);}if(document.querySelectorAll("[data-character-spin]").length!==11)throw Error("Offline turn controls missing");});
   await offlinePage.locator('[data-action="mundo-difficulty"][data-value="starter"]').click();
   await offlinePage.locator('[data-action="mundo-start"][data-value="lupe"]').first().click();
   await offlinePage.locator('[data-action="mundo-answer"][data-value="0"]').click();

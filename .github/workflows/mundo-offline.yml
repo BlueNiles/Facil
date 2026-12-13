@@ -1,7 +1,7 @@
 name: Mi Mundo offline checks
 on:
   push:
-    branches: [mundo-500, mundo-501]
+    branches: [mundo-500, mundo-501, mundo-502]
 permissions:
   contents: read
 jobs:

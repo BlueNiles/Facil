@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="501-approved-cast";
+const VERSION="502-living-cast";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -36,30 +36,33 @@ const FILES=[
  "pathway-data.js?v=2210-expressive-javier",
  "foundation-pilot.js?v=326-foundations-audit",
  "pathway.js?v=326-foundations-audit",
- "adventure.js?v=501-approved-cast",
- "world.js?v=501-approved-cast",
- "mundo.js?v=501-approved-cast",
- "arcade.js?v=501-approved-cast",
- "progress-tools.js?v=501-approved-cast",
+ "adventure.js?v=502-living-cast",
+ "world.js?v=502-living-cast",
+ "mundo.js?v=502-living-cast",
+ "character-motion.js?v=502-living-cast",
+ "audio/chico-bark.mp3",
+ "audio/perro-bark.mp3",
+ "arcade.js?v=502-living-cast",
+ "progress-tools.js?v=502-living-cast",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
  "experience-210.js?v=319-repair",
  "immersion-data.js?v=2111",
  "immersion.js?v=319-repair",
  "explorer.js?v=319-repair",
- "app.js?v=501-approved-cast",
+ "app.js?v=502-living-cast",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
  "styles.css?v=324-audio-integrity",
- "arcade.css?v=501-approved-cast",
- "adventure.css?v=501-approved-cast",
+ "arcade.css?v=502-living-cast",
+ "adventure.css?v=502-living-cast",
  "villa-facil.webp",
- "world.css?v=501-approved-cast",
+ "world.css?v=502-living-cast",
  "mexico-atlas.webp",
- "mundo.css?v=501-approved-cast",
+ "mundo.css?v=502-living-cast",
  "mundo-character-0.webp",
  "mundo-character-1.webp",
  "mundo-character-2.webp"
@@ -91,11 +94,12 @@ async function cleanResponse(res,kind){
  if(kind==="manifest")return /json|manifest/.test(content);
  return content.includes("text/html");
 }
-function kind(path){const name=path.split("?")[0];return name.endsWith(".js")?"js":name.endsWith(".css")?"css":name.endsWith(".png")?"png":name.endsWith(".webp")?"webp":name.endsWith(".webmanifest")?"manifest":"html";}
+function kind(path){const name=path.split("?")[0];return name.endsWith(".js")?"js":name.endsWith(".css")?"css":name.endsWith(".png")?"png":name.endsWith(".webp")?"webp":name.endsWith(".webmanifest")?"manifest":name.endsWith(".mp3")?"audio":"html";}
 async function fetchStatic(path){
  const url=new URL(path,ROOT).href;
  const res=await fetch(url,{cache:"reload",credentials:"same-origin"});
  if(!await cleanResponse(res,kind(path)))throw Error("Offline asset unavailable: "+path);
+ if(kind(path)==="audio"&&!validAudioBytes(await res.clone().arrayBuffer()))throw Error("Offline sound effect invalid: "+path);
  if(path==="index.html"&&!(await res.clone().text()).includes('<meta name="facil-build" content="'+VERSION+'">'))throw Error("The deployment is not yet ready.");
  return [url,res];
 }
@@ -198,6 +202,6 @@ self.addEventListener("fetch",event=>{
  if(path===null)return;
  if(req.mode==="navigate"&&(path===""||path==="index.html")){event.respondWith(staticAsset(req,shellURL));return;}
  if(path==="audio/javier-manifest.js"&&!url.search){event.respondWith(publicManifest(req));return;}
- if(staticURLs.has(url.href)){event.respondWith(staticAsset(req,url.href));return;}
+ if(staticURLs.has(url.href)){event.respondWith(path.endsWith("-bark.mp3")?staticAsset(req,url.href).then(res=>res.status===200?rangeResponse(req,res):res):staticAsset(req,url.href));return;}
  if(/^audio\/[a-f0-9]{64}\.mp3$/.test(path)&&!url.search)event.respondWith(publicAudio(req,url.href));
 });
