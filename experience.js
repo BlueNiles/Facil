@@ -464,12 +464,18 @@ async function readPublicClip(file,allowNetwork){
 async function resolveRecording(phrase,{wordStudy=false,forceRefresh=false}={}){
  const local=window.FacilJavierLibrary||{};
  let hit=matchRecording(local,remoteCourse,phrase,{wordStudy});
- // A newer inventory may contain the exact isolated word, so refresh before
- // choosing an article fallback; never regenerate existing public recordings.
- if((forceRefresh||!hit||hit.kind==="article")&&window.navigator?.onLine!==false){
-  await loadShared(forceRefresh);hit=matchRecording(local,remoteCourse,phrase,{wordStudy});
+ // A missing or stale recording should use the current shared inventory once.
+ // Normal taps respect the manifest cooldown; only an explicit retry can
+ // bypass it. Concurrent lookups share the same in-flight request.
+ let checkedManifest=false;
+ async function checkManifest(force=false){
+  if(checkedManifest||window.navigator?.onLine===false)return;
+  checkedManifest=true;await loadShared(force);
  }
- if(!hit&&window.navigator?.onLine!==false&&!forceRefresh){await loadShared(true);hit=matchRecording(local,remoteCourse,phrase,{wordStudy});}
+ if(forceRefresh||!hit){
+  await checkManifest(forceRefresh);
+  hit=matchRecording(local,remoteCourse,phrase,{wordStudy});
+ }
  if(!hit)return null;
  const attempted=new Set();
  for(let retry=0;hit&&retry<3;retry++){
@@ -478,6 +484,9 @@ async function resolveRecording(phrase,{wordStudy=false,forceRefresh=false}={}){
   const blob=await publicClip(hit.file,window.navigator?.onLine!==false);
   if(blob)return {...meta,blob};
   attempted.add(hit.file);
+  // A stale cached inventory can reference an unavailable object while a
+  // newer inventory contains the correct recording. Recheck before giving up.
+  await checkManifest();
   const remaining=Object.fromEntries(Object.entries(remoteCourse).filter(([,file])=>!attempted.has(file)));
   hit=matchRecording(local,remaining,phrase,{wordStudy});
  }
