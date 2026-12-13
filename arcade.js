@@ -82,7 +82,7 @@ const wordChoices=(q,pool,shuffle,count)=>shuffle([q,...shuffle(pool.filter(x=>x
 function normalize(s){return String(s).normalize("NFC").toLowerCase().replace(/^[¿¡]+|[?.!,;:]+$/gu,"").replace(/\s+/g," ").trim();}
 function acceptedSentence(q,answer){return normalize(answer)===normalize(q.es);}
 function audioTargets(){return [...new Set(ALL.map(x=>x.es))];}
-function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experience}){
+function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experience,adventure,todayKey}){
  let mode="arcade",session=null,last=null,setup=false,levelOverride=null,timed=false,clock=null,started=0,audioToken=0,audioTimer=null;
  document.addEventListener?.("visibilitychange",()=>{if(clock!==null)started=Date.now();});
  const stats=()=>{const p=getProgress();return p.arcade??=blank();};
@@ -98,16 +98,16 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
  const attr=(action,value)=>`data-action="arcade-${action}"${value==null?"":` data-value="${e(value)}"`}`;
  const btn=(label,action,value,cls="secondary-button",extra="")=>`<button type="button" class="${cls}" ${attr(action,value)} ${extra}>${label}</button>`;
  const listen=es=>btn("🔊","audio",es,"arcade-audio",`aria-label="Hear Javier: ${e(es)}" lang="es-MX"`);
- function callout(){return `<button class="arcade-home" data-page="arcade"><span class="arcade-home-icon" aria-hidden="true">🎮</span><span><strong>Play &amp; explore</strong><small>Games, town missions and passport stamps</small></span><span aria-hidden="true">→</span></button>`;}
+ function callout(){return `<button class="arcade-home" data-page="arcade"><span class="arcade-home-icon" aria-hidden="true">🎮</span><span><strong>Play &amp; explore</strong><small>Six games, a town to explore and virtual rewards</small></span><span aria-hidden="true">→</span></button>`;}
  function catalog(){
   const p=stats(),resume=session&&!session.finished;
-  return `<section class="page arcade-page"><header class="arcade-heading"><div><p class="eyebrow">Fácil Play</p><h1>Ready to play?</h1><p>Build your Spanish with quick games and real-life missions.</p></div><div class="arcade-passport" aria-label="${p.stamps.length} of ${TOWN.length} passport stamps">✦ <strong>${p.stamps.length}/${TOWN.length}</strong><small>Passport stamps</small></div></header>
+  return `<section class="page arcade-page"><header class="arcade-heading"><div><p class="eyebrow">Fácil Play</p><h1>Ready to play?</h1><p>Build your Spanish with quick games and real-life missions.</p></div><div class="arcade-passport" aria-label="${p.stamps.length} of ${TOWN.length} passport stamps">✦ <strong>${p.stamps.length}/${TOWN.length}</strong><small>Classic stamps</small></div></header>
   <div class="arcade-tabs" aria-label="Play area">${btn("Game arcade","tab","arcade",mode==="arcade"?"primary-button":"secondary-button",`aria-pressed="${mode==="arcade"}"`)}${btn("Explore town","tab","town",mode==="town"?"primary-button":"secondary-button",`aria-pressed="${mode==="town"}"`)}</div>
   ${resume?`<div class="arcade-resume"><div><strong>Continue ${e(game(session.id).title)}</strong><small>Your current round is paused.</small></div>${btn("Resume","resume",null,"primary-button")}</div>`:""}
-  ${mode==="town"?townPage():`<div class="arcade-settings"><div><strong>Game difficulty</strong><small>Missed items return in future rounds.</small></div><div class="arcade-levels">${["starter","challenge"].map(x=>btn(x==="starter"?"Starter":"Challenge","level",x,level()===x?"primary-button":"secondary-button",`aria-pressed="${level()===x}"`)).join("")}</div></div>
+  ${mode==="town"?(adventure?.map()||"")+townPage():`<div class="arcade-settings"><div><strong>Game difficulty</strong><small>Missed items return in future rounds.</small></div><div class="arcade-levels">${["starter","challenge"].map(x=>btn(x==="starter"?"Starter":"Challenge","level",x,level()===x?"primary-button":"secondary-button",`aria-pressed="${level()===x}"`)).join("")}</div></div>
   <div class="arcade-grid">${GAMES.map(g=>{const r=p.records[g.id];return `<article class="arcade-game arcade-${g.color}"><div class="arcade-art" aria-hidden="true"><span>${g.icon}</span></div><div class="arcade-game-info"><span class="arcade-skill">${e(g.skill)}</span><h2>${e(g.title)}</h2><p>${e(g.desc)}</p><small>${r?.played?`Best ${r.best}% · ${r.played} rounds${g.id==="rush"&&r.bestTimed?" · timed best "+r.bestTimed:""}`:"No rounds played yet"}</small>${btn("Play","start",g.id,"primary-button",`aria-label="Play ${e(g.title)}"`)}</div></article>`;}).join("")}</div>`}</section>`;
  }
- function townPage(){const stamp=stats().stamps;return `<div class="arcade-town"><header><div><h2>Villa Fácil</h2><p>Visit three places in your first Mexican town. Earn a stamp with 75% or better in each mission.</p></div><span aria-hidden="true">🇲🇽</span></header><div class="arcade-town-road">${TOWN.map((m,i)=>`<article class="arcade-stop ${stamp.includes(m.id)?"stamped":""}"><div class="arcade-stop-art" aria-hidden="true">${m.icon}</div><div><small>${stamp.includes(m.id)?"Stamp earned":unlock(m)?"Mission ready":"Finish the previous mission"}</small><h3 lang="es-MX">${e(m.es)}</h3><p>${e(m.desc)}</p></div>${btn(stamp.includes(m.id)?"Revisit":unlock(m)?"Visit":"Locked","mission",m.id,"secondary-button",unlock(m)?"":"disabled")}</article>`).join("")}</div></div>`;}
+ function townPage(){const stamp=stats().stamps;return `<div class="arcade-town"><header><div><h2>Classic town missions</h2><p>Visit three places in your first Mexican town. Earn a stamp with 75% or better in each mission.</p></div><span aria-hidden="true">🇲🇽</span></header><div class="arcade-town-road">${TOWN.map((m,i)=>`<article class="arcade-stop ${stamp.includes(m.id)?"stamped":""}"><div class="arcade-stop-art" aria-hidden="true">${m.icon}</div><div><small>${stamp.includes(m.id)?"Stamp earned":unlock(m)?"Mission ready":"Finish the previous mission"}</small><h3 lang="es-MX">${e(m.es)}</h3><p>${e(m.desc)}</p></div>${btn(stamp.includes(m.id)?"Revisit":unlock(m)?"Visit":"Locked","mission",m.id,"secondary-button",unlock(m)?"":"disabled")}</article>`).join("")}</div></div>`;}
  function start(id,missionID=null,retry=null){
   if(!gameIDs.has(id))return;
   if(missionID&&(!mission(missionID)||!unlock(mission(missionID))||mission(missionID).game!==id))return;
@@ -118,7 +118,7 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
   if(missionID)pool=base.filter(q=>!q.advanced);
   if(retry?.length)pool=retry.filter(q=>pool.some(p=>p.id===q.id));
   const count=id==="memory"?(challenge?6:4):id==="rush"?10:missionID?4:6;
-  const questions=prioritize(pool,s,shuffle).slice(0,count);
+  const ordered=prioritize(pool,s,shuffle);if(window.FacilAdventure&&adventure&&!retry)ordered.sort((a,b)=>window.FacilAdventure.priority(getProgress(),window.FacilAdventure.topicOf(b))-window.FacilAdventure.priority(getProgress(),window.FacilAdventure.topicOf(a)));const questions=ordered.slice(0,count);
   if(!questions.length)return;
   session={id,mission:missionID,questions,index:0,correct:0,attempts:0,missed:new Set(),feedback:null,finished:false,paused:false,selected:[],matched:new Set(),cards:[],wrongPair:false,remaining:id==="rush"&&timed?45:null,tiles:[],options:[],transcript:false};
   if(id==="memory")session.cards=shuffle(questions.flatMap(q=>[{q,kind:"picture"},{q,kind:"word"}]));
@@ -143,7 +143,7 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
   if(s.id==="rush"&&s.remaining!==null)r.bestTimed=Math.max(r.bestTimed||0,s.correct);r.bestTimed??=0;r.played=bump(r.played);r.best=Math.max(r.best,score);r.attempts=bump(r.attempts,s.attempts);r.correct=Math.min(r.attempts,bump(r.correct,s.correct));p.records[s.id]=r;
   const earned=!!(s.mission&&s.index>=s.questions.length&&score>=75&&!p.stamps.includes(s.mission)&&unlock(mission(s.mission)));if(earned)p.stamps.push(s.mission);
   last={id:s.id,mission:s.mission,correct:s.correct,attempts:s.attempts,score,earned,missed:s.questions.filter(q=>s.missed.has(q.id)),review:s.questions,completed:s.id==="memory"?s.matched.size===s.questions.length:s.index>=s.questions.length};
-  if(s.attempts)markStudyDay(false);save();render();focusHeading();
+  if(s.attempts)markStudyDay(false);if(adventure&&todayKey)window.FacilAdventure.recordGame(getProgress(),s.correct,todayKey());save();render();focusHeading();
  }
  function answer(value){
   const s=session;if(!s||s.feedback||s.finished||s.paused)return;const q=s.questions[s.index];let correct;

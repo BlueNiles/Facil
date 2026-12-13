@@ -1,0 +1,36 @@
+/* Villa Fácil: scoped, accessible town map, mission board and local rewards. */
+.adventure-page{max-width:950px;margin:0 auto;color:var(--ink)}
+.adventure-nav,.adventure-summary,.adventure-round,.adventure-top,.adventure-recommend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.adventure-nav{margin:0 0 18px;justify-content:flex-start}
+.adventure-nav button,.adventure-summary button{min-height:44px}
+.map-panel{margin:0 0 20px}
+.adventure-top{margin-bottom:12px;align-items:flex-start}.adventure-top h2{margin:0}.adventure-top p{margin:5px 0;color:var(--muted);line-height:1.4}
+.adventure-wallet{display:inline-flex;align-items:center;gap:7px;background:var(--facil-surface-fff,#fff);border:1px solid var(--border);border-radius:999px;padding:10px 14px;font-weight:900;white-space:nowrap}
+.adventure-map{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow);isolation:isolate;background:#d5b98f}
+.adventure-map img{width:100%;height:auto;display:block;aspect-ratio:3/2}
+.adventure-pin{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);border:2px solid #fff;background:#fff9e8;color:#382a1f;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:5px;font-weight:900;padding:7px 10px;min-height:44px;min-width:44px;font-size:clamp(.7rem,1.4vw,.95rem);box-shadow:0 3px 0 #705330,0 5px 14px #30220c55;white-space:nowrap;z-index:1}
+.adventure-pin:hover,.adventure-pin:focus-visible{background:#ffe1a3;outline:3px solid #244e43;z-index:3}
+.adventure-pin>span:first-child{font-size:1.25rem}.adventure-pin>span[aria-label]{color:#156b3c}
+.adventure-summary{padding:14px 0;justify-content:flex-start}.adventure-summary>strong{margin-right:auto}
+.adventure-recommend{background:var(--green-light);border-radius:13px;padding:10px 14px;margin:8px 0}
+.adventure-destinations,.adventure-passport{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:15px 0}
+.adventure-destinations article,.adventure-passport>div{min-width:0;border:1px solid var(--border);border-radius:17px;padding:15px;background:var(--facil-surface-fff,#fff);overflow-wrap:anywhere}
+.adventure-destinations article>span,.adventure-passport>div>span{font-size:25px}.adventure-destinations h3,.adventure-destinations h2{margin:4px 0}.adventure-destinations p{margin:6px 0 10px;font-size:.9rem;color:var(--muted)}.adventure-destinations button{width:100%;min-height:44px}
+.adventure-passport>div{display:grid;gap:5px;text-align:center;opacity:.78}.adventure-passport>div.earned{background:var(--green-light);border-color:var(--green);opacity:1}.adventure-passport small{color:var(--muted)}
+.adventure-shop-head{display:flex;align-items:center;gap:16px}
+.adventure-board{max-width:720px;margin:auto;padding:clamp(16px,3vw,28px);border:1px solid var(--border);border-radius:22px;background:var(--facil-surface-fff,#fff);box-shadow:var(--shadow)}
+.adventure-board h1{font-size:clamp(1.3rem,3.5vw,1.8rem);line-height:1.3;margin:15px 0}.adventure-board p{line-height:1.45;margin:7px 0 12px}
+.adventure-board progress,.adventure-destinations progress{width:100%;height:10px;border:0;border-radius:10px;accent-color:var(--green);overflow:hidden;margin:8px 0}
+.adventure-dialog{display:flex;gap:12px;align-items:center;margin:12px 0 18px}
+.adventure-javier{position:relative;width:100px;flex:0 0 100px}.adventure-javier .facil-teacher{width:100%;max-width:100%;margin:0}.adventure-javier img{display:block;max-width:100%;height:auto}
+.adventure-accessory{position:absolute;right:-4px;bottom:3px;font-size:25px;background:#fff4d4;border:2px solid #d7a455;border-radius:100%;padding:4px;pointer-events:none;z-index:2}
+.adventure-speech{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1;min-width:0;background:var(--green-light);padding:14px;border:1px solid var(--border);border-radius:15px;font-size:clamp(1.05rem,2.5vw,1.35rem);font-weight:800;overflow-wrap:anywhere}
+.adventure-audio{min-width:44px;min-height:44px;border-radius:11px;border:1px solid var(--border);background:var(--facil-surface-fff,#fff);color:var(--ink);flex-shrink:0}
+.adventure-options{display:grid;gap:10px;margin:15px 0}.adventure-option{padding:14px;min-height:48px;border:2px solid var(--border);border-radius:13px;text-align:left;color:var(--ink);background:var(--facil-surface-fff,#fff);font-weight:800;box-shadow:0 3px 0 var(--border);overflow-wrap:anywhere}.adventure-option:hover:not(:disabled){border-color:var(--green)}.adventure-option:disabled{opacity:1}.adventure-option.right{background:var(--green-light);border-color:var(--green)}.adventure-option.wrong{background:var(--facil-surface-fff0ed,#fff0ed);border-color:#bc5b50}
+.adventure-budget,.adventure-feedback{border:1px solid var(--border);background:var(--green-light);border-radius:13px;padding:12px}.adventure-budget{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.adventure-budget p{width:100%;margin:0;font-size:.85rem}.adventure-feedback{border-left:4px solid var(--green)}.adventure-feedback.miss{background:var(--facil-surface-fff0ed,#fff0ed);border-left-color:#bc5b50}.adventure-feedback p{font-size:.9rem}.adventure-feedback button{width:100%}
+.adventure-review{padding:12px;border-bottom:1px solid var(--border)}.adventure-review>span{font-weight:800;margin-right:10px}.adventure-review p{font-size:.9rem}.adventure-audio-note{font-size:.85rem;color:var(--muted)}.adventure-audio-note:empty{display:none}
+.adventure-page button:focus-visible,.map-panel button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.adventure-pin-list{display:none}
+@media(max-width:700px){.adventure-map{border-radius:14px}.adventure-pin{padding:4px;min-width:44px;min-height:44px;border-radius:50%}.adventure-pin>span:nth-child(2){display:none}.adventure-pin>span[aria-label]{position:absolute;right:-4px;top:-8px;background:#e8ffe7;border-radius:50%;padding:1px 4px}.adventure-pin-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.adventure-pin-list button{font-size:.75rem;padding:7px 4px;min-height:48px;white-space:normal}.adventure-summary{gap:7px}.adventure-summary>strong{width:100%}.adventure-summary button{flex:1}.adventure-nav{gap:5px}.adventure-nav button{font-size:.8rem;padding:8px}.adventure-javier{width:75px;flex-basis:75px}.adventure-accessory{font-size:18px}.adventure-speech{padding:10px}.adventure-destinations,.adventure-passport{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adventure-destinations article,.adventure-passport>div{padding:10px}}
+@media(max-width:350px){.adventure-destinations{grid-template-columns:1fr}.adventure-dialog{gap:6px}.adventure-javier{width:60px;flex-basis:60px}}
+@media(prefers-reduced-motion:reduce){.adventure-page *,.map-panel *{animation:none!important;transition:none!important}}

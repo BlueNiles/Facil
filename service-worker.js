@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="400-play-explore";
+const VERSION="410-town-adventure";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -36,22 +36,25 @@ const FILES=[
  "pathway-data.js?v=2210-expressive-javier",
  "foundation-pilot.js?v=326-foundations-audit",
  "pathway.js?v=326-foundations-audit",
- "arcade.js?v=400-play-explore",
- "progress-tools.js?v=400-play-explore",
+ "adventure.js?v=410-town-adventure",
+ "arcade.js?v=410-town-adventure",
+ "progress-tools.js?v=410-town-adventure",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
  "experience-210.js?v=319-repair",
  "immersion-data.js?v=2111",
  "immersion.js?v=319-repair",
  "explorer.js?v=319-repair",
- "app.js?v=400-play-explore",
+ "app.js?v=410-town-adventure",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
  "styles.css?v=324-audio-integrity",
- "arcade.css?v=400-play-explore"
+ "arcade.css?v=410-town-adventure",
+ "adventure.css?v=410-town-adventure",
+ "villa-facil.webp"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",
@@ -76,10 +79,11 @@ async function cleanResponse(res,kind){
  if(kind==="js")return /javascript|ecmascript/.test(content);
  if(kind==="css")return content.includes("text/css");
  if(kind==="png")return content.includes("image/png");
+ if(kind==="webp")return content.includes("image/webp");
  if(kind==="manifest")return /json|manifest/.test(content);
  return content.includes("text/html");
 }
-function kind(path){const name=path.split("?")[0];return name.endsWith(".js")?"js":name.endsWith(".css")?"css":name.endsWith(".png")?"png":name.endsWith(".webmanifest")?"manifest":"html";}
+function kind(path){const name=path.split("?")[0];return name.endsWith(".js")?"js":name.endsWith(".css")?"css":name.endsWith(".png")?"png":name.endsWith(".webp")?"webp":name.endsWith(".webmanifest")?"manifest":"html";}
 async function fetchStatic(path){
  const url=new URL(path,ROOT).href;
  const res=await fetch(url,{cache:"reload",credentials:"same-origin"});

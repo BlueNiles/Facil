@@ -57,7 +57,7 @@ const server=http.createServer((req,res)=>{
  if(name.endsWith('.mp3')&&!fs.existsSync(file)){res.writeHead(200,{'Content-Type':'audio/mpeg'});return res.end(Buffer.from('ID3')); }
  if(name.endsWith('.png')&&!fs.existsSync(file)){res.writeHead(200,{'Content-Type':'image/png'});return res.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64'));}
  if(!fs.existsSync(file)){res.writeHead(404);return res.end('Not found');}
- const ext=path.extname(file);res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'application/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.mp3':'audio/mpeg'}[ext]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
+ const ext=path.extname(file);res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'application/javascript','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg'}[ext]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
 });
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -503,6 +503,12 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(cached,[206,128]);
   await offlinePage.reload({waitUntil:'domcontentloaded'});
   assert.equal(await offlinePage.locator('meta[name="facil-build"]').getAttribute('content'),build);
+  await offlinePage.locator('[data-page="arcade"]:visible').first().click();
+  await offlinePage.locator('[data-action="arcade-tab"][data-value="town"]').click();
+  await offlinePage.locator(".adventure-map img").evaluate(el=>el.decode());
+  await offlinePage.locator('.adventure-pin[data-value="market"]').click();
+  await offlinePage.locator('[data-action="adventure-answer"][data-value="1"]').click();
+  await offlinePage.locator(".adventure-feedback.good").waitFor();
   await offline.close();
   console.log('PASS: actual service worker installs, serves byte-range audio offline and reloads the app without network');
  }finally{await browser.close();server.close();}
