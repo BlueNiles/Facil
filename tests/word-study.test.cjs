@@ -52,11 +52,10 @@ assert.equal(M({'¡Hola!': 'a'.repeat(64)+'.mp3'}, {'hola': 'b'.repeat(64)+'.mp3
 const clip=n=>n.repeat(64)+'.mp3';
 const local={'Buenos días.':clip('a'),'la taza':clip('b')};
 const remote={'el zapato':clip('c'),'taza':clip('d'),'sí':clip('e'),'si':clip('f'),'¿Dónde está?':clip('1'),'el capital':clip('2'),'la capital':clip('3'),'las tazas':clip('4'),'Hasta luego, amigo.':clip('5')};
-assert.equal(M(local,remote,'Zapato',{wordStudy:true}).file,clip('c'));
-assert.equal(M(local,remote,'Zapato',{wordStudy:true}).recordedText,'el zapato');
-assert.equal(M(local,remote,'Zapato',{wordStudy:true}).kind,'article');
+assert.equal(M(local,remote,'Zapato',{wordStudy:true}),null,'isolated word may not use article recording');
+assert.equal(M(local,{...remote,zapato:clip('0')},'Zapato',{wordStudy:true}).file,clip('0'),'standalone word wins');
 assert.equal(M(local,remote,'taza',{wordStudy:true}).file,clip('d'),'exact standalone preferred over local article');
-assert.equal(M(local,remote,'tazas',{wordStudy:true}).file,clip('4'));
+assert.equal(M(local,remote,'tazas',{wordStudy:true}),null,'plural word may not silently include an article');
 assert.equal(M(local,remote,'Zapato'),null,'strict listening must not use article fallback');
 assert.equal(M(local,remote,'capital',{wordStudy:true}),null,'ambiguous article rejected');
 assert.equal(M(local,remote,'SÍ!',{wordStudy:true}).file,clip('e'));
@@ -71,7 +70,7 @@ assert.equal(M(local,remote,'Hasta luego,amigo').file,clip('5'));
 assert.equal(M(local,remote,'zapatos',{wordStudy:true}),null,'plural must not use singular');
 assert.equal(M(local,remote,'El zapato está aquí',{wordStudy:true}),null,'no unrelated sentence substitute');
 assert.equal(M({}, {zapato:'malicious.mp3'},'zapato',{wordStudy:true}),null);
-console.log('PASS: shared Javier resolution prioritizes an exact clip, finds noun-with-article vocabulary, handles display punctuation, preserves accents and conjugation, and keeps listening assessments strict.');
+console.log('PASS: shared Javier resolution prioritizes an exact clip, rejects noun-with-article substitution, handles display punctuation, preserves accents and conjugation, and keeps listening assessments strict.');
 
 const transfer=S.repair('estan es in casa',f.answers,f);
 assert.equal(transfer.concept,'estar-plural');assert.match(transfer.prompt,/biblioteca/);
