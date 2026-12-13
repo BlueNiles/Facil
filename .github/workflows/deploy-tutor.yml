@@ -46,7 +46,7 @@ jobs:
       - name: Verify backend and audio safety before deployment
         run: |
           node tests/backend-audit.mjs
-          node --test backend/audio-prevention.test.mjs backend/audio-reuse-planner.test.mjs
+          node --test backend/audio-prevention.test.mjs backend/audio-reuse-planner.test.mjs backend/audio-repair-batch.test.mjs
           node tests/audit-check.mjs
       - name: Deploy AI backend
         uses: cloudflare/wrangler-action@v4
