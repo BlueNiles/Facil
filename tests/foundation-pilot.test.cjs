@@ -518,7 +518,7 @@ const server=http.createServer((req,res)=>{
   await offlinePage.locator('[data-action="world-answer"][data-value="'+choice+'"]').click();
   await offlinePage.locator(".adventure-feedback.good").waitFor();
   await offlinePage.locator('[data-page="mundo"]:visible').first().click();
-  await offlinePage.evaluate(async()=>{const img=new Image();img.src="mundo-cast.webp";await img.decode();if(img.naturalWidth!==1448)throw Error("Offline Mi Mundo artwork failed");});
+  await offlinePage.evaluate(async()=>{for(let i=0;i<3;i++){const img=new Image();img.src="mundo-character-"+i+".webp";await img.decode();if(img.naturalWidth!==1536||img.naturalHeight!==1024)throw Error("Offline Mi Mundo artwork failed");}if(document.querySelectorAll(".mundo-approved").length!==11)throw Error("Approved cast not active offline");});
   await offlinePage.locator('[data-action="mundo-difficulty"][data-value="starter"]').click();
   await offlinePage.locator('[data-action="mundo-start"][data-value="lupe"]').first().click();
   await offlinePage.locator('[data-action="mundo-answer"][data-value="0"]').click();
