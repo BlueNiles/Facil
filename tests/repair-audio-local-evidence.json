@@ -1,0 +1,211 @@
+[
+  {
+    "phrase": "días",
+    "file": "c4ff04cd3b0ada545918f62d4ffc6c68f6c80e2b0bcb5b04420d72f79b8ca2ba.mp3",
+    "bytes": 8784,
+    "sha256": "b7ed631fa5158132a8444e47cd884b6b922fffca8a81f818f57925332be7cc31",
+    "duration": 1.464,
+    "peak": 0.31111156940460205,
+    "rms": 0.04513198509812355,
+    "active": 0.37,
+    "passed": true
+  },
+  {
+    "phrase": "me",
+    "file": "7de82707b8ccebdc08139582e74550b255dbad4ca910fa69a82b2ed173384f5e.mp3",
+    "bytes": 7488,
+    "sha256": "843d3bb86087f6aa764b80a55c1a645535955ac8834ab009a4e4c817ea600c29",
+    "duration": 1.248,
+    "peak": 0.32725054025650024,
+    "rms": 0.0305030457675457,
+    "active": 0.22,
+    "passed": true
+  },
+  {
+    "phrase": "Ana",
+    "file": "0e2d354fde003018d3ec508aebb6e115e4bf3ae5b97e27ab8303d4ef6aee4b14.mp3",
+    "bytes": 9216,
+    "sha256": "1e4182d6fbeb41faee4de46372f14630ecbdd0c96c3e9159da2267b8e6462d1f",
+    "duration": 1.536,
+    "peak": 0.27140140533447266,
+    "rms": 0.024088624864816666,
+    "active": 0.34,
+    "passed": true
+  },
+  {
+    "phrase": "me llamo",
+    "file": "794e8d9df8dee82844d7a3b55b66a54f4480d4d0ccf00ea7ad2363e38b03532e.mp3",
+    "bytes": 9936,
+    "sha256": "b7944253f6aac43a3cf850098891f508aede3b029864fa49cb280258fa7e0c7d",
+    "duration": 1.656,
+    "peak": 0.46468526124954224,
+    "rms": 0.045239150524139404,
+    "active": 0.52,
+    "passed": true
+  },
+  {
+    "phrase": "Me llamo María.",
+    "file": "0e0d16ecd14b6d8c0a003170268280ba3a3da17945c1e1aca6937851cc6d3dcd.mp3",
+    "bytes": 10944,
+    "sha256": "d2f8bdca15303b1414e955a979935cb68afdeb12da62cd13cf07621d2ebe5e51",
+    "duration": 1.824,
+    "peak": 0.6467692255973816,
+    "rms": 0.05994192883372307,
+    "active": 0.8,
+    "passed": true
+  },
+  {
+    "phrase": "Me llamo Abel.",
+    "file": "029aa19d9f569f0b6b90a2134ed28817de92c277d127763a1ba901d302df5038.mp3",
+    "bytes": 9936,
+    "sha256": "ea122576112088913539953809292212e013f34b19fed6f45c6840c16644b669",
+    "duration": 1.656,
+    "peak": 0.38908669352531433,
+    "rms": 0.05429331958293915,
+    "active": 0.73,
+    "passed": true
+  },
+  {
+    "phrase": "Abel",
+    "file": "326e4fc1e5b7946d94e3450e3b2131f8b903ffe8b7bc3d8330bf9662f9620861.mp3",
+    "bytes": 10656,
+    "sha256": "918da0be175237b6faa0c397c8df04eea8725cc4fe60681a4a49498f924dc569",
+    "duration": 1.776,
+    "peak": 0.7162555456161499,
+    "rms": 0.05354021117091179,
+    "active": 0.32,
+    "passed": true
+  },
+  {
+    "phrase": "luego",
+    "file": "c96ac7b16687519e0bb83289c5576fc93fb12fd038ca3c1717a61cfd5779f6d2.mp3",
+    "bytes": 5616,
+    "sha256": "6b5651fa873aa5a7f1320e126d443a63c3a7cb4b7e7be9774568ce953e17f1a5",
+    "duration": 0.936,
+    "peak": 0.010470235720276833,
+    "rms": 0.0012899436987936497,
+    "active": 0.0,
+    "passed": false
+  },
+  {
+    "phrase": "cómo",
+    "file": "9867c2cfa05a73cb380a15eec3a3d09f6c7845b8d9877e605723a2520a820f80.mp3",
+    "bytes": 7344,
+    "sha256": "8485211b0a0d1585bc16007d2a5d2f9f90a315488a297a4ad9b1b0271fd745b8",
+    "duration": 1.224,
+    "peak": 0.2817034125328064,
+    "rms": 0.03690505027770996,
+    "active": 0.32,
+    "passed": true
+  },
+  {
+    "phrase": "Un taco",
+    "file": "47eceaba94aff7da23ae0f40688db793fea84974a856ffc024f5f6209a384d09.mp3",
+    "bytes": 8928,
+    "sha256": "9faf3b39537ea3dc921e5fa98654740a6cb2bc14e7e81e1f077b38a1c1135468",
+    "duration": 1.488,
+    "peak": 0.2758060097694397,
+    "rms": 0.043820109218358994,
+    "active": 0.39,
+    "passed": true
+  },
+  {
+    "phrase": "taco",
+    "file": "67b7909c242a9c3ba768b2574538f355e575fe15b3a84a583b3eacd061d52da0.mp3",
+    "bytes": 7776,
+    "sha256": "4c6b402f391e232db1418177dcc81495ef96885022e3a834a11b3308d0ec6596",
+    "duration": 1.296,
+    "peak": 0.37129053473472595,
+    "rms": 0.03879106417298317,
+    "active": 0.31,
+    "passed": true
+  },
+  {
+    "phrase": "Tres tacos",
+    "file": "b91e4f061b7e91c614afee1dfc9534998195f4900c0092bc06db46c0e83690ba.mp3",
+    "bytes": 9648,
+    "sha256": "c75405341dfee94f3a1ede16792c52533f5ddf3a9804ecafecf653bfcb56b774",
+    "duration": 1.608,
+    "peak": 0.44175344705581665,
+    "rms": 0.042601436376571655,
+    "active": 0.4,
+    "passed": true
+  },
+  {
+    "phrase": "Me llamo Lupe.",
+    "file": "3e76d5c607221342d07e1a3aee577b04ee3b0dc1997ee79a035a119c1c53f98e.mp3",
+    "bytes": 11088,
+    "sha256": "02a93688bbfd4da56ff14579d7a3f1ad4f54200db36255f9bf182905d35097cb",
+    "duration": 1.848,
+    "peak": 0.5532875657081604,
+    "rms": 0.06277089565992355,
+    "active": 0.65,
+    "passed": true
+  },
+  {
+    "phrase": "Lupe",
+    "file": "6f1caa20aae3011250d36ce6bc635b822362765a8f7ad2ddfbc8e2a42674d939.mp3",
+    "bytes": 9504,
+    "sha256": "e1d896a86fca4ec2325baf9326426cdbf600a66aa3a0a2d6cdf796f3f460b0d0",
+    "duration": 1.584,
+    "peak": 0.5311899185180664,
+    "rms": 0.04548647627234459,
+    "active": 0.24,
+    "passed": true
+  },
+  {
+    "phrase": "soy",
+    "file": "cd0157e69608a5bf8368c44cc8f4737798eaf9991f3ff3f5fd57a84b98306bd9.mp3",
+    "bytes": 9216,
+    "sha256": "daced9700461a07f1248281038649ab131be88c2c780b343a4284d7e0cc27a09",
+    "duration": 1.536,
+    "peak": 0.23136091232299805,
+    "rms": 0.02342930994927883,
+    "active": 0.23,
+    "passed": true
+  },
+  {
+    "phrase": "Quiero dos tacos.",
+    "file": "91048e4594e1c3fcdd34a97eceaefbc6a6e2791d32bb288d51436872bedfad42.mp3",
+    "bytes": 11664,
+    "sha256": "f1b6ea241f9b5799e01b7723324e7509086a070baa36b002cbefacf743933d56",
+    "duration": 1.944,
+    "peak": 0.3774910569190979,
+    "rms": 0.04738137125968933,
+    "active": 0.64,
+    "passed": true
+  },
+  {
+    "phrase": "no",
+    "file": "2e1cb0505e370ec1925a0a07a08463782b064fca9dec38a9b304f2b29821f04f.mp3",
+    "bytes": 7056,
+    "sha256": "32ffb6cf329913518f2f1dc1c0ac1d518486eac844e9ea909f2ff7c51ad6d421",
+    "duration": 1.176,
+    "peak": 0.21692316234111786,
+    "rms": 0.03144875913858414,
+    "active": 0.24,
+    "passed": true
+  },
+  {
+    "phrase": "más",
+    "file": "2f4b7a0f4f2af7d9ba9a6e6b5c11374c439129aef9b55dfc68ac75c46a42e5b2.mp3",
+    "bytes": 5616,
+    "sha256": "2363080c5cda908b577a8202905a485e4fcad545aa9d2846747db055cd120246",
+    "duration": 0.936,
+    "peak": 0.017485622316598892,
+    "rms": 0.002827209187671542,
+    "active": 0.04,
+    "passed": false
+  },
+  {
+    "phrase": "más despacio",
+    "file": "b702e1b5cb7b234e5e23bc378e55d71201f1cf3602ef1447fe4d33193099cf1b.mp3",
+    "bytes": 11376,
+    "sha256": "bf178a6e23ca9f6d1700c94426497081c6155789e0b36fc42e6edc9cb53793a9",
+    "duration": 1.896,
+    "peak": 0.34967732429504395,
+    "rms": 0.03728362172842026,
+    "active": 0.76,
+    "passed": true
+  }
+]
