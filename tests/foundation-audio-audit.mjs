@@ -11,7 +11,7 @@ const {FacilFoundationPilot:P,FacilStudy:S,FacilExperience:E,FacilJavierLibrary:
 const source=read('experience.js');
 const start=source.indexOf('const verifiedR2Index='),end=source.indexOf('let remoteCourse=',start);
 assert.ok(start>=0&&end>start);
-const staticRemote=vm.runInNewContext(source.slice(start,end)+';Object.assign(Object.create(null),verifiedR2Index,priorityRecordings)');
+
 const args=process.argv.slice(2),live=args.includes('--live'),endpoint='https://facil-tutor.tygaman.workers.dev/course-audio/';
 let inventory={};
 if(live){
@@ -20,7 +20,8 @@ if(live){
  assert.ok(m.recordings&&typeof m.recordings==='object'&&!Array.isArray(m.recordings));
  inventory=m.recordings;
 }
-const remote=Object.assign(Object.create(null),staticRemote,inventory);
+// Use the production merge path, including stale-manifest-safe verified repairs.
+const remote=E.mergeRemoteCourse(inventory);
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,x=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[x]));
 const targets=new Map();
@@ -86,3 +87,12 @@ const failedRequired=result.unavailable.filter(x=>x.required);
 // Preserve pre-existing gaps for reporting; newly introduced related/model targets
 // and all actual listening buttons must have a usable existing recording.
 assert.equal(failedRequired.length,0,'Required foundation audio unavailable: '+failedRequired.map(x=>x.phrase+' ('+x.availability+')').join(', '));
+
+// No validated foundation recording may regress. Two known old signal failures
+// are tracked explicitly, not hidden behind a broad percentage threshold.
+if(live){
+ const remaining=new Set(['luego','más']);
+ const unexpected=result.unavailable.filter(x=>!remaining.has(x.phrase.normalize('NFC').toLocaleLowerCase('es-MX')));
+ assert.deepEqual(unexpected,[],'Repaired or previously working targets regressed');
+ assert.ok(result.decoded>=90,'Foundation audible coverage must be at least 90/92');
+}
