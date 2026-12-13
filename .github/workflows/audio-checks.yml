@@ -47,6 +47,8 @@ jobs:
       - run: node --check experience.js
       - run: node tests/word-study.test.cjs
       - run: node --test tests/foundation-quality.test.mjs tests/repair-319-grading.test.cjs tests/audio-manifest-refresh.test.mjs backend/audio-prevention.test.mjs backend/audio-reuse-planner.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
       - name: Audit actual foundation audio targets (read-only)
         run: node tests/foundation-audio-audit.mjs --live --output=foundation-audio-audit.json
       - uses: actions/upload-artifact@v4
@@ -55,8 +57,6 @@ jobs:
           name: foundation-audio-audit
           path: foundation-audio-audit.json
           if-no-files-found: warn
-      - run: npm install --no-save --package-lock=false playwright@1.58.2
-      - run: npx playwright install --with-deps chromium
       - run: node tests/foundation-pilot.test.cjs
 
       - name: Verify live Javier homepage recordings
