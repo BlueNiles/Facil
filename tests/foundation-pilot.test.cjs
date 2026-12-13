@@ -71,12 +71,14 @@ const server=http.createServer((req,res)=>{
     window.Audio=function(...args){const a=new Native(...args);a.addEventListener('playing',()=>{if(!probe.seen.has(a)){probe.started++;probe.seen.add(a);}probe.last=a;for(const old of probe.active){if(old.paused||old.ended)probe.active.delete(old);}probe.active.add(a);if(probe.active.size>1)probe.overlap=true;});for(const type of ['pause','ended','error','emptied'])a.addEventListener(type,()=>probe.active.delete(a));return a;};
     window.Audio.prototype=Native.prototype;
    });
+   const repairWordClip='7de82707b8ccebdc08139582e74550b255dbad4ca910fa69a82b2ed173384f5e.mp3',oldRepairWordClip='319a00000000000000000000000000000000000000000000000000000000000b.mp3';
    const wordClip='c'.repeat(64)+'.mp3',placeClip='8'.repeat(64)+'.mp3',remoteBase='https://facil-tutor.tygaman.workers.dev/course-audio/';
    await ctx.route('**/*',route=>{
     const url=route.request().url();
     if(url.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3'))return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url.includes('4a92e554fcadbb47bd37f8d7512017db305e1fd0fecc37bb862f4ddd4a321121.mp3'))return mobile?route.fulfill({status:404,body:'test missing clip'}):route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav'});
-    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'¿Dónde está el baño?':placeClip,'zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¿Mande?':'a'.repeat(64)+'.mp3','¿Qué onda?':'e'.repeat(64)+'.mp3','¡Ay, ay!':'f'.repeat(64)+'.mp3','¡Ay!':'b'.repeat(64)+'.mp3','¡Oye!':'9'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+repairWordClip)return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
+    if(url===remoteBase+'manifest')return route.fulfill({json:{version:1,total:10000,recordings:{'me':oldRepairWordClip,'¿Dónde está el baño?':placeClip,'zapato':wordClip,'antojo':'d'.repeat(64)+'.mp3','¿Mande?':'a'.repeat(64)+'.mp3','¿Qué onda?':'e'.repeat(64)+'.mp3','¡Ay, ay!':'f'.repeat(64)+'.mp3','¡Ay!':'b'.repeat(64)+'.mp3','¡Oye!':'9'.repeat(64)+'.mp3'}},headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+'b'.repeat(64)+'.mp3'||url===remoteBase+'9'.repeat(64)+'.mp3'||url===remoteBase+'d'.repeat(64)+'.mp3'||url===remoteBase+'a'.repeat(64)+'.mp3'||url===remoteBase+'e'.repeat(64)+'.mp3'||url===remoteBase+'f'.repeat(64)+'.mp3')return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+placeClip)return mobile?route.fulfill({status:404,body:'test placement clip unavailable',headers:{'Access-Control-Allow-Origin':'*'}}):route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
     if(url===remoteBase+wordClip)return route.fulfill({status:200,body:speechFixture(),contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'}});
@@ -166,6 +168,14 @@ const server=http.createServer((req,res)=>{
    await page.reload();
    await click('path-pilot-home');
    await page.locator('.pilot-phrase strong').filter({hasText:'Me llamo Ana.'}).waitFor();
+   // The repaired word remains independent from the full phrase and answer.
+   const repairBefore=await countPlayed();
+   const repairedWord=page.locator('.pilot-phrase .phrase-word').filter({hasText:/^Me$/});
+   await Promise.all([page.waitForRequest(r=>r.url()===remoteBase+repairWordClip),repairedWord.click()]);
+   await waitPlayed(repairBefore);await finishClip();
+   assert.ok(!audio.includes(remoteBase+oldRepairWordClip),'Stale manifest must not restore a quiet object');
+   assert.equal(await page.locator('.pilot-choice').count(),0,'Word pronunciation cannot submit or advance');
+
    await click('path-pilot-practice');
    assert.equal(await page.locator('body.lesson-focus').count(),1,'Focused lesson shell');
    assert.equal(await page.locator('.sidebar').isVisible(),false);
