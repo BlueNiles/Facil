@@ -19,7 +19,7 @@ const WORDS=[
  ["passport","el pasaporte","passport","🛂"],["onion","la cebolla","onion","🧅"],["chili","el chile","chili pepper","🌶️"],["chicken","el pollo","chicken","🍗"]
 ].map(([id,es,en,icon])=>({id:"w-"+id,es,en,icon}));
 const SENTENCES=[
- ["name","Me llamo María Martínez.","My name is María Martínez.","Start with Me llamo, then give the name."],
+ ["name","Me llamo Ana.","My name is Ana.","Start with Me llamo, then give the name."],
  ["coffee","Quisiera un café.","I would like a coffee.","Quisiera is a polite way to request something."],
  ["pencil","Necesito un lápiz.","I need a pencil.","Necesito + noun expresses what you need."],
  ["bathroom","¿Dónde está el baño?","Where is the bathroom?","Dónde asks where; use estar for location."],
@@ -84,6 +84,7 @@ function acceptedSentence(q,answer){return normalize(answer)===normalize(q.es);}
 function audioTargets(){return [...new Set(ALL.map(x=>x.es))];}
 function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experience}){
  let mode="arcade",session=null,last=null,setup=false,levelOverride=null,timed=false,clock=null,started=0,audioToken=0,audioTimer=null;
+ document.addEventListener?.("visibilitychange",()=>{if(clock!==null)started=Date.now();});
  const stats=()=>{const p=getProgress();return p.arcade??=blank();};
  const level=()=>levelOverride||(["B1","B2","C1","C2"].includes(getLevel())?"challenge":"starter");
  const stopAudio=()=>{audioToken++;if(audioTimer!==null)clearTimeout(audioTimer);audioTimer=null;experience.leavePage();};
@@ -141,7 +142,7 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
   const s=session;if(!s||s.finished)return;leave();s.finished=true;const p=stats(),score=percent(s.correct,s.attempts),r=p.records[s.id]||{played:0,best:0,correct:0,attempts:0};
   if(s.id==="rush"&&s.remaining!==null)r.bestTimed=Math.max(r.bestTimed||0,s.correct);r.bestTimed??=0;r.played=bump(r.played);r.best=Math.max(r.best,score);r.attempts=bump(r.attempts,s.attempts);r.correct=Math.min(r.attempts,bump(r.correct,s.correct));p.records[s.id]=r;
   const earned=!!(s.mission&&s.index>=s.questions.length&&score>=75&&!p.stamps.includes(s.mission)&&unlock(mission(s.mission)));if(earned)p.stamps.push(s.mission);
-  last={id:s.id,mission:s.mission,correct:s.correct,attempts:s.attempts,score,earned,missed:s.questions.filter(q=>s.missed.has(q.id)),completed:s.id==="memory"?s.matched.size===s.questions.length:s.index>=s.questions.length};
+  last={id:s.id,mission:s.mission,correct:s.correct,attempts:s.attempts,score,earned,missed:s.questions.filter(q=>s.missed.has(q.id)),review:s.questions,completed:s.id==="memory"?s.matched.size===s.questions.length:s.index>=s.questions.length};
   if(s.attempts)markStudyDay(false);save();render();focusHeading();
  }
  function answer(value){
@@ -152,11 +153,12 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
   stopAudio();record(q,correct);s.feedback={correct,choice:value};render();document.querySelector("#arcade-feedback")?.focus({preventScroll:true});
  }
  function next(){const s=session;if(!s?.feedback||s.finished)return;stopAudio();s.index++;if(s.index>=s.questions.length){finish();return;}prepareQuestion();render();focusHeading();}
+ function focusControl(selector){document.querySelector(selector)?.focus({preventScroll:true});}
  function flip(i){
   const s=session;if(s?.id!=="memory"||s.finished||s.paused||s.selected.length>=2||!Number.isInteger(i)||!s.cards[i]||s.selected.includes(i)||s.matched.has(s.cards[i].q.id))return;
   s.selected.push(i);
   if(s.selected.length===2){const [a,b]=s.selected.map(x=>s.cards[x]);const correct=a.q.id===b.q.id;s.wrongPair=!correct;record(a.q,correct);if(correct){s.matched.add(a.q.id);s.selected=[];s.index=s.matched.size;} }
-  render();if(s.matched.size===s.questions.length)finish();
+  render();if(s.matched.size===s.questions.length)finish();else focusControl(s.wrongPair?'[data-action="arcade-flip-back"]':'.arcade-flip:not(:disabled)');
  }
  function startClock(){
   stopClock();if(!session||session.remaining===null||session.finished||session.paused)return;started=Date.now();clock=setInterval(()=>{
@@ -179,7 +181,7 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
   ${feedback(q)}`;
  }
  function active(){const s=session,g=game(s.id);return `<section class="page arcade-page arcade-active"><header class="arcade-round-head">${btn("← Games","back",null,"text-button")}<strong>${e(g.title)}</strong>${s.remaining!==null?`<span id="arcade-clock" aria-label="Seconds remaining">${s.remaining}s</span>`:`<span>${s.index}/${s.questions.length}</span>`}</header><progress class="arcade-progress" value="${s.index}" max="${s.questions.length}" aria-label="Game progress"></progress><div class="arcade-board">${s.id==="memory"?memory():question()}<p id="arcade-audio-note" class="arcade-audio-note" role="status"></p></div></section>`;}
- function result(){return `<section class="page arcade-page arcade-results"><div class="arcade-result-art" aria-hidden="true">${last.earned?"✦":last.score>=75?"🏆":"🎮"}</div><h1 id="arcade-question" tabindex="-1">${last.earned?"Passport stamp earned!":last.completed?"Round complete!":"Time is up!"}</h1><p>${e(game(last.id).title)} · ${last.correct} correct of ${last.attempts} attempts</p><div class="arcade-score">${last.score}%</div>${last.missed.length?`<div class="arcade-review"><h2>Practice these again</h2>${last.missed.map(q=>`<div><span><strong lang="es-MX">${e(q.es)}</strong><small>${e(q.en)}</small></span>${listen(q.es)}</div>`).join("")}</div>`:"<p>Great work! Try another round to keep building recall.</p>"}<div class="arcade-result-actions">${btn("Play again","again",null,"primary-button")}${last.missed.length?btn("Practice missed items","retry"):""}${btn(last.mission?"Return to town":"All games","back")}</div><p id="arcade-audio-note" role="status" class="arcade-audio-note"></p></section>`;}
+ function result(){return `<section class="page arcade-page arcade-results"><div class="arcade-result-art" aria-hidden="true">${last.earned?"✦":last.score>=75?"🏆":"🎮"}</div><h1 id="arcade-question" tabindex="-1">${last.earned?"Passport stamp earned!":last.completed?"Round complete!":"Time is up!"}</h1><p>${e(game(last.id).title)} · ${last.correct} correct of ${last.attempts} attempts</p><div class="arcade-score">${last.score}%</div>${last.missed.length?`<div class="arcade-review"><h2>Practice these again</h2>${last.missed.map(q=>`<div><span><strong lang="es-MX">${e(q.es)}</strong><small>${e(q.en)}</small></span>${listen(q.es)}</div>`).join("")}</div>`:"<p>Great work! Try another round to keep building recall.</p>"}<details class="arcade-review"><summary>Review all Spanish from this round</summary>${last.review.map(q=>`<div><span><strong lang="es-MX">${e(q.es)}</strong><small>${e(q.en)}</small></span>${listen(q.es)}</div>`).join("")}</details><div class="arcade-result-actions">${btn("Play again","again",null,"primary-button")}${last.missed.length?btn("Practice missed items","retry"):""}${btn(last.mission?"Return to town":"All games","back")}</div><p id="arcade-audio-note" role="status" class="arcade-audio-note"></p></section>`;}
  function page(){return setup?rushSetup():last?result():session&&!session.paused&&!session.finished?active():catalog();}
  function playAudio(es){
   if(!audioTargets().includes(es))return;
@@ -195,7 +197,7 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
   if(a==="audio"){playAudio(v);return true;}
   if(a==="tab"){if(["arcade","town"].includes(v)){mode=v;last=null;render();}return true;}
   if(a==="level"){if(["starter","challenge"].includes(v)){levelOverride=v;render();}return true;}
-  if(a==="start"){if(!gameIDs.has(v))return true;if(s&&!s.finished&&!confirm("Start a new round? Your paused round will be replaced."))return true;if(v==="rush"){timed=false;session=null;last=null;setup=false;mode="arcade";renderRushSetup();}else start(v);return true;}
+  if(a==="start"){if(!gameIDs.has(v))return true;if(s&&!s.finished&&!confirm("Start a new round? Your paused round will be replaced."))return true;if(v==="rush"){leave();timed=false;session=null;last=null;setup=true;mode="arcade";render();}else start(v);return true;}
   if(a==="rush-timed"||a==="rush-untimed"){timed=a==="rush-timed";start("rush");return true;}
   if(a==="mission"){const m=mission(v);if(m&&unlock(m)){if(s&&!s.finished&&!confirm("Start this mission? Your paused round will be replaced."))return true;mode="town";start(m.game,m.id);}return true;}
   if(a==="resume"){resume();return true;}
@@ -204,11 +206,11 @@ function create({e,render,getProgress,save,markStudyDay,shuffle,getLevel,experie
   if(a==="retry"&&last){start(last.id,null,last.missed);return true;}
   if(!s||s.finished||s.paused)return true;
   if(a==="flip"){flip(Number(v));return true;}
-  if(a==="flip-back"&&s.wrongPair){s.selected=[];s.wrongPair=false;render();return true;}
+  if(a==="flip-back"&&s.wrongPair){s.selected=[];s.wrongPair=false;render();focusControl('.arcade-flip:not(:disabled)');return true;}
   if(a==="transcript"){s.transcript=true;render();return true;}
-  if(a==="tray-add"&&s.id==="taco"&&!s.feedback&&s.tray.length<4&&s.options.includes(v)){s.tray.push(v);render();return true;}
+  if(a==="tray-add"&&s.id==="taco"&&!s.feedback&&s.tray.length<4&&s.options.includes(v)){s.tray.push(v);render();focusControl('.arcade-menu button:not(:disabled), [data-action="arcade-answer"]:not(:disabled)');return true;}
   if(a==="tray-remove"&&s.id==="taco"&&!s.feedback&&Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<s.tray.length){s.tray.splice(Number(v),1);render();return true;}
-  if(a==="tile"&&!s.feedback&&s.id==="scramble"&&Number.isInteger(Number(v))&&s.tiles[Number(v)]&&!s.selected.includes(Number(v))){s.selected.push(Number(v));render();return true;}
+  if(a==="tile"&&!s.feedback&&s.id==="scramble"&&Number.isInteger(Number(v))&&s.tiles[Number(v)]&&!s.selected.includes(Number(v))){s.selected.push(Number(v));render();focusControl('.arcade-bank button:not(:disabled), [data-action="arcade-answer"]:not(:disabled)');return true;}
   if(a==="remove"&&!s.feedback&&s.id==="scramble"){s.selected=s.selected.filter(i=>i!==Number(v));render();return true;}
   if(a==="answer"){answer(v);return true;}
   if(a==="next"){next();return true;}

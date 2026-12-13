@@ -30,3 +30,13 @@ test("record sanitation, migration, valid backup and stamp sequence",()=>{
  assert.equal(backup.progress.arcade.stamps.length,2);
  assert.equal(ctx.window.FacilProgressTools.parse(JSON.stringify(backup)).progress.arcade.records.rush.bestTimed,4);
 });
+test("rush setup, memory flips, wrong-answer review and return-to-catalog state machine",()=>{
+ const p={arcade:A.blank()},fake={querySelector:()=>null,addEventListener:()=>{},hidden:false};
+ ctx.document=fake;ctx.confirm=()=>true;ctx.clearTimeout=()=>{};ctx.clearInterval=()=>{};ctx.setTimeout=()=>1;ctx.setInterval=()=>1;
+ const engine=A.create({e:s=>String(s),render:()=>{},getProgress:()=>p,save:()=>{},markStudyDay:()=>{},shuffle:a=>a,getLevel:()=>"Pre-A1",experience:{leavePage:()=>{},speakLesson:()=>{},teacher:()=>""}});
+ const act=(action,value)=>engine.handle("arcade-"+action,{value:String(value??"")});
+ act("start","rush");assert.match(engine.page(),/45-second challenge/);act("rush-untimed");assert.match(engine.page(),/Choose the meaning/);
+ act("answer","bread");assert.match(engine.page(),/Keep practicing/);act("next");act("back");assert.match(engine.page(),/Resume/);act("resume");assert.match(engine.page(),/Choose the meaning/);
+ act("back");act("start","memory");for(let i=0;i<8;i+=2){act("flip",i);act("flip",i+1);}
+ assert.match(engine.page(),/Round complete/);assert.equal(p.arcade.records.memory.best,100);act("back");assert.match(engine.page(),/Ready to play/);
+});

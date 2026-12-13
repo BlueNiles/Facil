@@ -13,7 +13,7 @@ function wave(){const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);b.write
   const c=await browser.newContext({viewport:mobile?{width:375,height:812}:{width:1280,height:900},serviceWorkers:"block"});
   await c.addInitScript(()=>{const Native=window.Audio,seen=new Set();window.audioTest={started:0,overlap:false};window.Audio=function(...args){const a=new Native(...args);a.addEventListener("playing",()=>{for(const b of seen)if(b.paused||b.ended)seen.delete(b);seen.add(a);window.audioTest.started++;if(seen.size>1)window.audioTest.overlap=true;});for(const name of ["pause","ended","error","emptied"])a.addEventListener(name,()=>seen.delete(a));return a;};window.Audio.prototype=Native.prototype;});
   const requests=[],errors=[];await c.route("**/*",r=>{const u=r.request().url();if(u.includes("/course-audio/manifest"))return r.fulfill({json:{version:1,recordings:{}},headers:{"Access-Control-Allow-Origin":"*"}});if(u.endsWith(".mp3"))return r.fulfill({contentType:"audio/wav",body:wave(),headers:{"Access-Control-Allow-Origin":"*"}});return u.startsWith(base)?r.continue():r.abort();});
-  const p=await c.newPage();p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>requests.push(r.url()));
+  const p=await c.newPage();p.on("pageerror",e=>{errors.push(e.message);console.error("PAGE ERROR",e.message)});p.on("request",r=>requests.push(r.url()));
   await p.goto(base);await p.locator(".arcade-home").click();await p.getByRole("heading",{name:"Ready to play?"}).waitFor();
   const before=await p.evaluate(()=>({completed:Facil.progress.completedLessons.slice(),mastered:Facil.progress.mastered.slice(),xp:Facil.progress.xp,answered:Facil.progress.totalAnswered}));
   const click=(a,v)=>p.locator('[data-action="arcade-'+a+'"]'+(v===undefined?"":'[data-value="'+v+'"]')).first().click();
@@ -23,7 +23,7 @@ function wave(){const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);b.write
   await noOverflow();await click("level","starter");
   await play("memory");assert.equal(await p.locator(".arcade-flip").count(),8);
   // Discover visible cards through actual flips; retain matching labels and finish.
-  const memory={};for(let i=0;i<8;i+=2){await click("flip",i);memory[i]=await p.locator(".arcade-flip").nth(i).getAttribute("aria-label");await click("flip",i+1);memory[i+1]=await p.locator(".arcade-flip").nth(i+1).getAttribute("aria-label");if(await p.locator('[data-action="arcade-flip-back"]').count())await click("flip-back");if(await p.locator(".arcade-results").count())break;}
+  const memory={};for(let i=0;i<8;i+=2){await click("flip",i);memory[i]=await p.locator(".arcade-flip").nth(i).getAttribute("aria-label");await click("flip",i+1);if(await p.locator(".arcade-results").count())break;memory[i+1]=await p.locator(".arcade-flip").nth(i+1).getAttribute("aria-label");if(await p.locator('[data-action="arcade-flip-back"]').count())await click("flip-back");if(await p.locator(".arcade-results").count())break;}
   while(await p.locator(".arcade-memory").count()){
    const cards=await p.locator(".arcade-flip").evaluateAll(els=>els.map((el,i)=>({i,matched:el.classList.contains("matched")})));
    const a=cards.find(x=>!x.matched);if(!a)break;
@@ -42,6 +42,7 @@ function wave(){const rate=16000,count=rate*3,b=Buffer.alloc(44+count*2);b.write
    await click("answer",q.en);await next();
   }
   await p.getByText("Practice these again",{exact:true}).waitFor();await back();
+  await p.clock.install();await play("rush");await click("rush-timed");await p.locator("#arcade-clock").waitFor();await p.clock.fastForward(46000);await p.getByRole("heading",{name:"Time is up!"}).waitFor();await back();
   async function solveClues(){while(await p.locator(".arcade-active").count()){
    await click("transcript");const es=await p.locator(".arcade-clue p").innerText();const q=bank.clues.find(x=>x.es===es);
    assert.ok(q);await click("answer",q.answer);await next();
