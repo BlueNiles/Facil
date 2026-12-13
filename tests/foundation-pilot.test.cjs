@@ -66,6 +66,11 @@ const server=http.createServer((req,res)=>{
  try{
   for(const mobile of [false,true]){
    const ctx=await browser.newContext({viewport:mobile?{width:375,height:812}:{width:1280,height:900},serviceWorkers:'block'});
+   await ctx.addInitScript(()=>{
+    const Native=window.Audio,probe=window.__audioProbe={started:0,active:new Set(),overlap:false,last:null};
+    window.Audio=function(...args){const a=new Native(...args);a.addEventListener('playing',()=>{probe.started++;probe.last=a;probe.active.add(a);if(probe.active.size>1)probe.overlap=true;});for(const type of ['pause','ended','error','emptied'])a.addEventListener(type,()=>probe.active.delete(a));return a;};
+    window.Audio.prototype=Native.prototype;
+   });
    const wordClip='c'.repeat(64)+'.mp3',remoteBase='https://facil-tutor.tygaman.workers.dev/course-audio/';
    await ctx.route('**/*',route=>{
     const url=route.request().url();
@@ -78,6 +83,9 @@ const server=http.createServer((req,res)=>{
    const page=await ctx.newPage(),errors=[],audio=[];
    page.on('pageerror',err=>errors.push(err.message));page.on('request',req=>{if(req.url().endsWith('.mp3'))audio.push(req.url());});
    await page.goto(base);
+   const countPlayed=()=>page.evaluate(()=>window.__audioProbe.started);
+   const waitPlayed=(before)=>page.waitForFunction(n=>window.__audioProbe.started>n,before,{timeout:15000});
+   const finishClip=async()=>{await page.evaluate(()=>{const a=window.__audioProbe.last;if(a&&Number.isFinite(a.duration)&&!a.paused)a.currentTime=Math.max(0,a.duration-.04);});await page.waitForFunction(()=>window.__audioProbe.active.size===0);};
    await page.locator('.home-stage .facil-teacher img').waitFor();
    await page.locator('.home-hero').waitFor();
    assert.equal(await page.locator('.home-shortcuts button').count(),3);
@@ -87,22 +95,23 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>Number(document.querySelector('.home-stage .facil-teacher')?.dataset.walkFrames||0)>3,undefined,{timeout:18000});
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    const before=Number(await mascot.getAttribute('data-walk-position'));
+   let lastPlayed=await countPlayed();
    await mascot.click();
    assert.ok(['¿Mande?','¿Qué onda?','¡Ay, ay!','¡Oye!'].includes(await page.locator('.javier-reaction').innerText()));
    assert.equal(before,0,'Idle walk returns to center');
    assert.equal(Math.abs(Number(await mascot.getAttribute('data-walk-destination'))),1);
-   await page.waitForFunction(()=>document.querySelector('#facil-lesson-audio [role=status]')?.textContent==='Playing Javier · shared course recording.');
+   await waitPlayed(lastPlayed); lastPlayed=await countPlayed();
    assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false);
-   await page.locator('#facil-lesson-audio [data-action=exp-voice-stop]').evaluate(button=>button.click());
+   await finishClip();
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
    // Verify the entire shuffled cycle, not just a single reaction.
    const seen=[await page.evaluate(()=>window.FacilLastReaction)];
    for(let n=0;n<3;n++){
     await mascot.click();
     seen.push(await page.locator('.javier-reaction').innerText());
-    await page.waitForFunction(()=>document.querySelector('#facil-lesson-audio [role=status]')?.textContent==='Playing Javier · shared course recording.');
+    await waitPlayed(lastPlayed); lastPlayed=await countPlayed();
    assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false);
-    await page.locator('#facil-lesson-audio [data-action=exp-voice-stop]').evaluate(button=>button.click());
+    await finishClip();
    }
    assert.equal(new Set(seen).size,4,'All four reactions must play before reshuffling');
    await page.waitForFunction(()=>!document.querySelector('.home-stage canvas[data-walking]'));
@@ -136,13 +145,13 @@ const server=http.createServer((req,res)=>{
    await changedRegion('blink',[518,290,70,62]);
    assert.ok(await page.locator('.teacher-question .teacher-speaking canvas').getAttribute('data-viseme'));
 
-   await page.locator('[data-action="exp-voice-stop"]').evaluate(button=>button.click());
+   await finishClip();
    await page.waitForFunction(()=>!document.querySelector('.teacher-question canvas'));
    await page.emulateMedia({reducedMotion:'reduce'});
    await click('path-pilot-audio');
    await page.locator('.teacher-question .teacher-speaking').waitFor();
    assert.equal(await page.locator('.teacher-question canvas').count(),0,'Reduced motion keeps static mascot');
-   await page.locator('[data-action="exp-voice-stop"]').evaluate(button=>button.click());
+   await finishClip();
    await page.emulateMedia({reducedMotion:'no-preference'});
    assert.equal(await page.locator('.pilot-choice').count(),0,'Animation must not advance instruction');
    assert.ok(audio.some(u=>u.includes('13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3')),'Javier recording not requested');
@@ -363,10 +372,11 @@ const server=http.createServer((req,res)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Explorer horizontal overflow');
    await page.getByRole('searchbox').fill('antojo');
    await page.getByRole('button',{name:'Search',exact:true}).click();
+   lastPlayed=await countPlayed();
    await page.locator('.word-study-model').getByRole('button',{name:'Hear antojo',exact:true}).first().click();
-   await page.waitForFunction(()=>document.querySelector('#facil-lesson-audio [role=status]')?.textContent==='Playing Javier · shared course recording.');
+   await waitPlayed(lastPlayed); lastPlayed=await countPlayed();
    assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false);
-   await page.locator('#facil-lesson-audio [data-action=exp-voice-stop]').evaluate(button=>button.click());
+   await finishClip();
    const beforeOffline=audio.filter(u=>u===remoteBase+'d'.repeat(64)+'.mp3').length;
    await ctx.setOffline(true);
    const cached=await page.evaluate(async()=>{const result=await window.FacilExperience.resolveRecording('antojo',{wordStudy:true});return !!result?.blob;});
@@ -379,8 +389,12 @@ const server=http.createServer((req,res)=>{
    await breakdown.getByRole('button',{name:'Hear La taza está cerca de la ventana.',exact:true}).waitFor();
    assert.match(await breakdown.locator('.word-study-grid').innerText(),/taza/i);
    await page.evaluate(()=>Object.defineProperty(window.speechSynthesis,'getVoices',{configurable:true,value:()=>[]}));
+   assert.equal(await page.evaluate(async()=>!!await window.FacilExperience.resolveRecording('ventana',{wordStudy:true})),false,'Mock library intentionally has no usable ventana clip');
+   lastPlayed=await countPlayed();
    await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
-   await page.locator('#facil-lesson-audio').getByRole('button',{name:'Retry Javier',exact:true}).waitFor();
+   await page.waitForTimeout(350);
+   assert.equal(await countPlayed(),lastPlayed,'A missing clip must not play a substitute');
+   assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false);
    await page.evaluate(()=>{
     Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
      getVoices:()=>[{lang:'es-MX',name:'Test Spanish voice'}],cancel(){},resume(){},
@@ -391,6 +405,7 @@ const server=http.createServer((req,res)=>{
    await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
    await page.locator('#facil-lesson-audio').getByRole('button',{name:'Retry Javier',exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>!!window.robotVoiceCalled),false,'Missing clips never play robotic narration');
+   assert.equal(await page.evaluate(()=>window.__audioProbe.overlap),false,'Javier recordings never overlap');
 
    await page.getByRole('searchbox').fill('mexico');
    await page.getByRole('button',{name:'Search',exact:true}).click();
