@@ -46,12 +46,13 @@ jobs:
       - run: node tests/backup-audit.mjs
       - run: node --check experience.js
       - run: node tests/word-study.test.cjs
-      - run: node --test tests/repair-319-grading.test.cjs backend/audio-prevention.test.mjs backend/audio-reuse-planner.test.mjs
+      - run: node --test tests/repair-319-grading.test.cjs tests/audio-manifest-refresh.test.mjs backend/audio-prevention.test.mjs backend/audio-reuse-planner.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: node tests/foundation-pilot.test.cjs
 
       - name: Verify live Javier homepage recordings
+        if: always() && !cancelled()
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';
