@@ -64,7 +64,7 @@ const server=http.createServer((req,res)=>{
  const base='http://127.0.0.1:'+server.address().port+'/Facil/';
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||chromium.executablePath(),args:['--no-sandbox']});
  try{
-  for(const mobile of [false,true]){
+  for(const mobile of (process.argv.includes("--offline-only")?[]:[false,true])){
    const ctx=await browser.newContext({viewport:mobile?{width:375,height:812}:{width:1280,height:900},serviceWorkers:'block'});
    await ctx.addInitScript(()=>{
     const Native=window.Audio,probe=window.__audioProbe={started:0,active:new Set(),seen:new WeakSet(),overlap:false,last:null};
@@ -517,7 +517,6 @@ const server=http.createServer((req,res)=>{
   const choice=await offlinePage.evaluate(()=>FacilWorld.current(Facil.progress).correct);
   await offlinePage.locator('[data-action="world-answer"][data-value="'+choice+'"]').click();
   await offlinePage.locator(".adventure-feedback.good").waitFor();
-  await offlinePage.locator('[data-page="world"]:visible').first().click();
   await offlinePage.locator('[data-page="mundo"]:visible').first().click();
   await offlinePage.evaluate(async()=>{const img=new Image();img.src="mundo-cast.webp";await img.decode();if(img.naturalWidth!==1448)throw Error("Offline Mi Mundo artwork failed");});
   await offlinePage.locator('[data-action="mundo-difficulty"][data-value="starter"]').click();
@@ -525,6 +524,6 @@ const server=http.createServer((req,res)=>{
   await offlinePage.locator('[data-action="mundo-answer"][data-value="0"]').click();
   await offlinePage.locator(".adventure-feedback.good").waitFor();
   await offline.close();
-  console.log('PASS: actual service worker installs, serves byte-range audio offline and reloads the app without network');
+  console.log('PASS: actual service worker installs, serves byte-range audio, reloads app, and opens Lupe’s Mi Mundo mission offline');
  }finally{await browser.close();server.close();}
 })().catch(err=>{console.error(err);server.close();process.exitCode=1;});
