@@ -13,6 +13,8 @@ COURSE_AUDIO_AUTO = "false"
 COURSE_BULK_ENABLED = "true"
 COURSE_BULK_MAX_CHARS = "400000"
 COURSE_BULK_BACKGROUND = "true"
+# One-time staged repair batch; uses the existing cumulative cap.
+COURSE_REPAIR_327_ENABLED = "true"
 
 [triggers]
 crons = ["* * * * *"]
