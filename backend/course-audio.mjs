@@ -25,6 +25,95 @@ const rows=p=>[...COURSE_QUEUE.slice(0,p.cursor||0),...(p.additional||[])];
 const completed=p=>new Set(rows(p).map(([phrase])=>keyFor(phrase)));
 const nextClip=p=>{const existing=completed(p);return [...distinct.entries()].find(([key])=>!existing.has(key))?.[1];};
 const bulkQueue=[...distinct.values()];
+// Explicitly approved, bounded repair batch. Kept separate from the historical
+// queue and public manifest until candidate recordings pass playback inspection.
+// The existing bulk character ledger and lock cover every generation attempt.
+const REPAIR_QUEUE=Object.freeze([
+ [
+  "días",
+  "c4ff04cd3b0ada545918f62d4ffc6c68f6c80e2b0bcb5b04420d72f79b8ca2ba.mp3"
+ ],
+ [
+  "me",
+  "7de82707b8ccebdc08139582e74550b255dbad4ca910fa69a82b2ed173384f5e.mp3"
+ ],
+ [
+  "Ana",
+  "0e2d354fde003018d3ec508aebb6e115e4bf3ae5b97e27ab8303d4ef6aee4b14.mp3"
+ ],
+ [
+  "me llamo",
+  "794e8d9df8dee82844d7a3b55b66a54f4480d4d0ccf00ea7ad2363e38b03532e.mp3"
+ ],
+ [
+  "Me llamo María.",
+  "0e0d16ecd14b6d8c0a003170268280ba3a3da17945c1e1aca6937851cc6d3dcd.mp3"
+ ],
+ [
+  "Me llamo Abel.",
+  "029aa19d9f569f0b6b90a2134ed28817de92c277d127763a1ba901d302df5038.mp3"
+ ],
+ [
+  "Abel",
+  "326e4fc1e5b7946d94e3450e3b2131f8b903ffe8b7bc3d8330bf9662f9620861.mp3"
+ ],
+ [
+  "luego",
+  "c96ac7b16687519e0bb83289c5576fc93fb12fd038ca3c1717a61cfd5779f6d2.mp3"
+ ],
+ [
+  "cómo",
+  "9867c2cfa05a73cb380a15eec3a3d09f6c7845b8d9877e605723a2520a820f80.mp3"
+ ],
+ [
+  "Un taco",
+  "47eceaba94aff7da23ae0f40688db793fea84974a856ffc024f5f6209a384d09.mp3"
+ ],
+ [
+  "taco",
+  "67b7909c242a9c3ba768b2574538f355e575fe15b3a84a583b3eacd061d52da0.mp3"
+ ],
+ [
+  "Tres tacos",
+  "b91e4f061b7e91c614afee1dfc9534998195f4900c0092bc06db46c0e83690ba.mp3"
+ ],
+ [
+  "Me llamo Lupe.",
+  "3e76d5c607221342d07e1a3aee577b04ee3b0dc1997ee79a035a119c1c53f98e.mp3"
+ ],
+ [
+  "Lupe",
+  "6f1caa20aae3011250d36ce6bc635b822362765a8f7ad2ddfbc8e2a42674d939.mp3"
+ ],
+ [
+  "soy",
+  "cd0157e69608a5bf8368c44cc8f4737798eaf9991f3ff3f5fd57a84b98306bd9.mp3"
+ ],
+ [
+  "Quiero dos tacos.",
+  "91048e4594e1c3fcdd34a97eceaefbc6a6e2791d32bb288d51436872bedfad42.mp3"
+ ],
+ [
+  "no",
+  "2e1cb0505e370ec1925a0a07a08463782b064fca9dec38a9b304f2b29821f04f.mp3"
+ ],
+ [
+  "más",
+  "2f4b7a0f4f2af7d9ba9a6e6b5c11374c439129aef9b55dfc68ac75c46a42e5b2.mp3"
+ ],
+ [
+  "más despacio",
+  "b702e1b5cb7b234e5e23bc378e55d71201f1cf3602ef1447fe4d33193099cf1b.mp3"
+ ]
+]);
+// A terminal period is a safe display normalization and gives the TTS
+// provider a natural utterance boundary for isolated words and expressions.
+const repairInput=phrase=>phrase.endsWith(".")?phrase:phrase+".";
+const REPAIR_CHAR_CAP=REPAIR_QUEUE.reduce((n,[phrase])=>n+repairInput(phrase).length,0);
+const repairEnabled=env=>env.COURSE_REPAIR_327_ENABLED==="true";
+const repairIndex=b=>Number.isSafeInteger(b.repairCursor)?Math.max(0,Math.min(REPAIR_QUEUE.length,b.repairCursor)):0;
+const pendingRepair=(b,env)=>repairEnabled(env)?REPAIR_QUEUE[repairIndex(b)]:null;
+
 const PAGE_SIZE=100;
 const bulkInitial=()=>({cursor:0,attempts:0,chars:0,bytes:0,lastResult:"ready",lock:null});
 const bulkKey=i=>"bulk:page:"+String(Math.floor(i/PAGE_SIZE)).padStart(4,"0");
@@ -34,8 +123,12 @@ const bulkEnabled=env=>env.COURSE_BULK_ENABLED==="true"&&bulkCap(env)>0&&!!env.C
 // the background flag are enabled. Keep the cumulative cap across deployments.
 const backgroundEnabled=env=>env.COURSE_BULK_BACKGROUND==="true"&&bulkEnabled(env)&&env.COURSE_AUDIO_AUTO!=="true";
 function backgroundCanRun(b,env){
- if(!backgroundEnabled(env)||BACKGROUND_STOP_RESULTS.has(b.lastResult)||b.cursor>=bulkQueue.length)return false;
- if(b.lastResult==="character-cap-reached"&&b.chars+(bulkQueue[b.cursor]?.[0].length||0)>bulkCap(env))return false;
+ if(!backgroundEnabled(env)||BACKGROUND_STOP_RESULTS.has(b.lastResult))return false;
+ const current=bulkQueue[b.cursor],repair=!current&&pendingRepair(b,env);
+ if(!current&&!repair)return false;
+ const phrase=(current||repair)[0],length=repair?repairInput(phrase).length:phrase.length;
+ if(b.lastResult==="character-cap-reached"&&b.chars+length>bulkCap(env))return false;
+ if(repair&&b.lastResult==="repair-cap-reached"&&(b.repairChars||0)+length>REPAIR_CHAR_CAP)return false;
  return true;
 }
 async function bulkRows(storage){
@@ -55,7 +148,9 @@ async function bulkStatus(storage,env){
   missing:missing.length,remainingChars:missing.reduce((n,[phrase])=>n+phrase.length,0),
   cap:bulkCap(env),attemptedChars:b.chars,attempts:b.attempts,storedBytes:b.bytes,
   lastResult:b.lastResult,locked:!!b.lock,recoverable:!!b.lock&&Date.now()-b.lock.at>=600000,
-  next:missing[0]?.[0]||null,recordings:Object.fromEntries(existing)};
+  repairEnabled:repairEnabled(env),repairTotal:REPAIR_QUEUE.length,repairStaged:repairIndex(b),
+  repairAttemptedChars:b.repairChars||0,repairCharacterCap:REPAIR_CHAR_CAP,
+  next:missing[0]?.[0]||pendingRepair(b,env)?.[0]||null,recordings:Object.fromEntries(existing)};
 }
 // One approved clip per step. Both owner and scheduler share the same lock,
 // queue, R2 recovery and cumulative character reservation.
@@ -70,13 +165,14 @@ async function bulkStep(storage,env,backgroundSlot=null){
   if(p.lastResult==="generating"&&Date.now()-p.lastSlot*3600000<7200000)return {result:"scheduled-job-active"};
   const known=completed(p);
   while(b.cursor<bulkQueue.length&&known.has(keyFor(bulkQueue[b.cursor][0])))b.cursor++;
-  if(b.cursor>=bulkQueue.length){b.lastResult="complete";await t.put("bulk:state",b);return {result:"complete"};}
-  const [phrase,file]=bulkQueue[b.cursor];
-  b.lock={id:crypto.randomUUID(),at:Date.now(),index:b.cursor};b.lastResult="checking-storage";
+  const regular=bulkQueue[b.cursor],repair=!regular&&pendingRepair(b,env);
+  if(!regular&&!repair){b.lastResult="complete";await t.put("bulk:state",b);return {result:"complete"};}
+  const [phrase,file]=regular||repair;
+  b.lock={id:crypto.randomUUID(),at:Date.now(),index:repair?repairIndex(b):b.cursor,...(repair?{repair:true}:{})};b.lastResult="checking-storage";
   await t.put("bulk:state",b);return {phrase,file,lock:b.lock};
  });
  if(job.result)return response({result:job.result});
- const {phrase,file,lock}=job;
+ const {phrase,file,lock}=job,text=lock.repair?repairInput(phrase):phrase;
  let result="generation-error",bytes=null,stored=false;
  try{
   const existing=await env.COURSE_AUDIO_BUCKET.get("clips/"+file);
@@ -85,12 +181,15 @@ async function bulkStep(storage,env,backgroundSlot=null){
    const reserved=await storage.transaction(async t=>{
     const b=await t.get("bulk:state");
     if(b?.lock?.id!==lock.id)return false;
-    if(b.chars+phrase.length>bulkCap(env))return false;
-    b.chars+=phrase.length;b.attempts++;b.lastResult="generating";await t.put("bulk:state",b);return true;
+    if(b.chars+text.length>bulkCap(env))return "character-cap-reached";
+    if(lock.repair&&(b.repairChars||0)+text.length>REPAIR_CHAR_CAP)return "repair-cap-reached";
+    b.chars+=text.length;b.attempts++;
+    if(lock.repair)b.repairChars=(b.repairChars||0)+text.length;
+    b.lastResult="generating";await t.put("bulk:state",b);return true;
    });
-   if(!reserved)result="character-cap-reached";
+   if(reserved!==true)result=typeof reserved==="string"?reserved:"generation-or-storage-error";
    else{
-    bytes=await getMP3(await env.AI.run(MODEL,{text:phrase,speaker:"javier"}));
+    bytes=await getMP3(await env.AI.run(MODEL,{text,speaker:"javier"}));
     if((await storage.get("bulk:state"))?.lock?.id!==lock.id)throw Error("stale job");
     await env.COURSE_AUDIO_BUCKET.put("clips/"+file,bytes,{httpMetadata:{contentType:"audio/mpeg"}});
     stored=true;result="recorded";
@@ -99,7 +198,16 @@ async function bulkStep(storage,env,backgroundSlot=null){
  }catch(err){result=Number(err?.code)===3036||/\b3036\s*:/.test(String(err?.message||""))?"provider-quota-reached":"generation-or-storage-error";}
  await storage.transaction(async t=>{
   const b=await t.get("bulk:state");if(b?.lock?.id!==lock.id)return;
-  if(stored){const key=bulkKey(lock.index),page=await t.get(key)||[];page.push([phrase,file]);await t.put(key,page);b.cursor=lock.index+1;b.bytes+=bytes.byteLength;}
+  if(stored){
+   if(lock.repair){
+    // New deterministic R2 object only. Never overwrite or advertise
+    // the old recording; the browser release independently validates candidates.
+    b.repairCursor=lock.index+1;
+   }else{
+    const key=bulkKey(lock.index),page=await t.get(key)||[];page.push([phrase,file]);await t.put(key,page);b.cursor=lock.index+1;
+   }
+   b.bytes+=bytes.byteLength;
+  }
   b.lock=null;b.lastResult=result;await t.put("bulk:state",b);
  });
  return response({result,phrase,file});
@@ -181,7 +289,9 @@ export async function courseStorage(request,state,env) {
   const existing=[...rows(p),...await bulkRows(storage)],unique=new Set(existing.map(([phrase])=>keyFor(phrase)).filter(key=>!starter.has(key)));
   return response({version:1,total:STATIC_COUNT+distinct.size,recorded:STATIC_COUNT+unique.size,
    automatic:unique.size,storedAutomaticFiles:existing.length,duplicatesAvoided:COURSE_QUEUE.length-distinct.size,
-   lastResult:(await storage.get("bulk:state"))?.lastResult||p.lastResult,day:p.day,enabled:env.COURSE_AUDIO_AUTO==="true"||bulkEnabled(env),recordings:Object.fromEntries(existing)});
+   lastResult:(await storage.get("bulk:state"))?.lastResult||p.lastResult,day:p.day,enabled:env.COURSE_AUDIO_AUTO==="true"||bulkEnabled(env),
+   repairTotal:REPAIR_QUEUE.length,repairStaged:repairIndex(await storage.get("bulk:state")||bulkInitial()),
+   recordings:Object.fromEntries(existing)});
  }
  if((request.method==="GET"||request.method==="HEAD")&&path.startsWith("/course/clip/")){
   const file=path.slice("/course/clip/".length);if(!CLIP.test(file))return response({error:"Not found"},404);
