@@ -67,8 +67,8 @@ const server=http.createServer((req,res)=>{
   for(const mobile of [false,true]){
    const ctx=await browser.newContext({viewport:mobile?{width:375,height:812}:{width:1280,height:900},serviceWorkers:'block'});
    await ctx.addInitScript(()=>{
-    const Native=window.Audio,probe=window.__audioProbe={started:0,active:new Set(),overlap:false,last:null};
-    window.Audio=function(...args){const a=new Native(...args);a.addEventListener('playing',()=>{probe.started++;probe.last=a;probe.active.add(a);if(probe.active.size>1)probe.overlap=true;});for(const type of ['pause','ended','error','emptied'])a.addEventListener(type,()=>probe.active.delete(a));return a;};
+    const Native=window.Audio,probe=window.__audioProbe={started:0,active:new Set(),seen:new WeakSet(),overlap:false,last:null};
+    window.Audio=function(...args){const a=new Native(...args);a.addEventListener('playing',()=>{if(!probe.seen.has(a)){probe.started++;probe.seen.add(a);}probe.last=a;for(const old of probe.active){if(old.paused||old.ended)probe.active.delete(old);}probe.active.add(a);if(probe.active.size>1)probe.overlap=true;});for(const type of ['pause','ended','error','emptied'])a.addEventListener(type,()=>probe.active.delete(a));return a;};
     window.Audio.prototype=Native.prototype;
    });
    const wordClip='c'.repeat(64)+'.mp3',remoteBase='https://facil-tutor.tygaman.workers.dev/course-audio/';
@@ -402,8 +402,11 @@ const server=http.createServer((req,res)=>{
     }});
     Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:function(text){this.text=text;}});
    });
+   lastPlayed=await countPlayed();
    await breakdown.locator('.word-study-model').getByRole('button',{name:'Hear ventana',exact:true}).click();
-   await page.locator('#facil-lesson-audio').getByRole('button',{name:'Retry Javier',exact:true}).waitFor();
+   await page.waitForTimeout(350);
+   assert.equal(await countPlayed(),lastPlayed,'A missing clip must not start any other audio');
+   assert.equal(await page.locator('#facil-lesson-audio').isVisible(),false);
    assert.equal(await page.evaluate(()=>!!window.robotVoiceCalled),false,'Missing clips never play robotic narration');
    assert.equal(await page.evaluate(()=>window.__audioProbe.overlap),false,'Javier recordings never overlap');
 
