@@ -1,7 +1,7 @@
 name: Audio regression checks
 on:
   push:
-    branches: [facil-3.0, redesign, audit-325]
+    branches: [facil-3.0, redesign, audit-325, audit-326]
   pull_request:
     branches: [redesign]
 permissions:
@@ -46,7 +46,15 @@ jobs:
       - run: node tests/backup-audit.mjs
       - run: node --check experience.js
       - run: node tests/word-study.test.cjs
-      - run: node --test tests/repair-319-grading.test.cjs tests/audio-manifest-refresh.test.mjs backend/audio-prevention.test.mjs backend/audio-reuse-planner.test.mjs
+      - run: node --test tests/foundation-quality.test.mjs tests/repair-319-grading.test.cjs tests/audio-manifest-refresh.test.mjs backend/audio-prevention.test.mjs backend/audio-reuse-planner.test.mjs
+      - name: Audit actual foundation audio targets (read-only)
+        run: node tests/foundation-audio-audit.mjs --live --output=foundation-audio-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-audio-audit
+          path: foundation-audio-audit.json
+          if-no-files-found: warn
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: node tests/foundation-pilot.test.cjs
