@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="325-audio-gate";
+const VERSION="326-foundations-audit";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,7 +22,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=325-audio-gate",
+ "experience.js?v=326-foundations-audit",
  "quality.js?v=319-repair",
  "study-tools.js?v=319-repair",
  "lesson-variants.js?v=319-repair",
@@ -34,8 +34,8 @@ const FILES=[
  "conversation-data.js?v=270",
  "conversation-simulator.js?v=319-repair",
  "pathway-data.js?v=2210-expressive-javier",
- "foundation-pilot.js?v=2210-expressive-javier",
- "pathway.js?v=324-audio-integrity",
+ "foundation-pilot.js?v=326-foundations-audit",
+ "pathway.js?v=326-foundations-audit",
  "progress-tools.js?v=319-repair",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
@@ -43,7 +43,7 @@ const FILES=[
  "immersion-data.js?v=2111",
  "immersion.js?v=319-repair",
  "explorer.js?v=319-repair",
- "app.js?v=324-audio-integrity",
+ "app.js?v=326-foundations-audit",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
