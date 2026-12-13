@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="420-live-spanish";
+const VERSION="500-mi-mundo";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -36,28 +36,31 @@ const FILES=[
  "pathway-data.js?v=2210-expressive-javier",
  "foundation-pilot.js?v=326-foundations-audit",
  "pathway.js?v=326-foundations-audit",
- "adventure.js?v=420-live-spanish",
- "world.js?v=420-live-spanish",
- "arcade.js?v=420-live-spanish",
- "progress-tools.js?v=420-live-spanish",
+ "adventure.js?v=500-mi-mundo",
+ "world.js?v=500-mi-mundo",
+ "mundo.js?v=500-mi-mundo",
+ "arcade.js?v=500-mi-mundo",
+ "progress-tools.js?v=500-mi-mundo",
  "audio-lab-data.js?v=250",
  "audio-lab.js?v=250",
  "experience-210.js?v=319-repair",
  "immersion-data.js?v=2111",
  "immersion.js?v=319-repair",
  "explorer.js?v=319-repair",
- "app.js?v=420-live-spanish",
+ "app.js?v=500-mi-mundo",
  "pwa.js?v=220",
  "manifest.webmanifest?v=200",
  "facil-icon-192.png?v=200",
  "facil-icon-512.png?v=200",
  "facil-icon-180.png?v=200",
  "styles.css?v=324-audio-integrity",
- "arcade.css?v=420-live-spanish",
- "adventure.css?v=420-live-spanish",
+ "arcade.css?v=500-mi-mundo",
+ "adventure.css?v=500-mi-mundo",
  "villa-facil.webp",
- "world.css?v=420-live-spanish",
- "mexico-atlas.webp"
+ "world.css?v=500-mi-mundo",
+ "mexico-atlas.webp",
+ "mundo.css?v=500-mi-mundo",
+ "mundo-cast.webp"
 ];
 const STARTER_AUDIO=[
  "audio/13fe23bbab5b565e2756214ea723a003fcc2bdd2270dfaed21c034f27a7e3d18.mp3",

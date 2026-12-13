@@ -517,6 +517,13 @@ const server=http.createServer((req,res)=>{
   const choice=await offlinePage.evaluate(()=>FacilWorld.current(Facil.progress).correct);
   await offlinePage.locator('[data-action="world-answer"][data-value="'+choice+'"]').click();
   await offlinePage.locator(".adventure-feedback.good").waitFor();
+  await offlinePage.locator('[data-page="world"]:visible').first().click();
+  await offlinePage.locator('[data-page="mundo"]:visible').first().click();
+  await offlinePage.evaluate(async()=>{const img=new Image();img.src="mundo-cast.webp";await img.decode();if(img.naturalWidth!==1448)throw Error("Offline Mi Mundo artwork failed");});
+  await offlinePage.locator('[data-action="mundo-difficulty"][data-value="starter"]').click();
+  await offlinePage.locator('[data-action="mundo-start"][data-value="lupe"]').first().click();
+  await offlinePage.locator('[data-action="mundo-answer"][data-value="0"]').click();
+  await offlinePage.locator(".adventure-feedback.good").waitFor();
   await offline.close();
   console.log('PASS: actual service worker installs, serves byte-range audio offline and reloads the app without network');
  }finally{await browser.close();server.close();}
