@@ -294,7 +294,8 @@
       reached=progress.lastActivity===today&&[3,7,14,30,60,100,180,365].includes(streak);
     return `<article class="today-panel daily-focus"><p class="eyebrow">YOUR DAILY PRACTICE</p><h2>${n}<small> / ${progress.dailyGoal} exercises</small></h2>${bar(Math.min(100,Math.round(n/progress.dailyGoal*100)))}<p>${n>=progress.dailyGoal?"Daily goal complete. ¡Excelente!":n?"Keep going — "+(progress.dailyGoal-n)+" exercises to your goal.":"A few minutes of Spanish today is a great start."}</p><div class="daily-metrics"><div><strong>🔥 ${streak}</strong><small>Day streak</small></div><div><strong>+${xp} XP</strong><small>Course XP today</small></div></div><p class="daily-milestone">${reached?"Milestone reached: "+streak+" days!":milestone?(milestone-streak)+" day"+(milestone-streak===1?"":"s")+" to your "+milestone+"-day milestone.":"You've built an impressive routine."}</p><button class="text-button" data-page="progress">Change daily goal →</button>${dueRecall().length&&focusQueue().length?`<button class="secondary-button daily-review" data-action="focus-start">Practice your weakest skills →</button>`:""}${due?`<button class="secondary-button daily-review" data-page="review">Review ${due} due items →</button>`:""}</article>`;
   }
-  function foundationRecord({id,title,correct,skill}){
+  function foundationRecord({id,title,correct,skill,pathway}){
+    if(pathway)progress.pathway=pathway;
     progress.totalAnswered++;if(correct){progress.totalCorrect++;progress.xp+=10;}
     progress.history.push({date:todayKey(),correct,lesson:title,skill:"Foundations",activityId:id,practiceSkill:skill});
     if(progress.history.length>1000)progress.history=progress.history.slice(-1000);
