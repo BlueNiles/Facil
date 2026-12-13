@@ -48,3 +48,9 @@ const result={staged:manifest.repairStaged??null,total:rows.length,passed:rows.f
 console.log(JSON.stringify(result,null,2));
 const out=process.argv.find(x=>x.startsWith('--output='));if(out)writeFileSync(out.slice(9),JSON.stringify(result,null,2)+'\n');
 if(process.argv.includes('--require-all'))assert.equal(result.passed,result.total,'Candidate repair recordings not all audible');
+
+if(process.argv.includes('--require-verified')){
+ const expected=new Set(['luego','más']);
+ assert.equal(result.passed,17,'Expected seventeen validated candidates; do not publish suspect files');
+ assert.deepEqual(result.rows.filter(r=>r.result!=='audible').map(r=>r.phrase).sort(),[...expected].sort());
+}
