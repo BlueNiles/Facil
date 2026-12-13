@@ -468,7 +468,7 @@ const server=http.createServer((req,res)=>{
    }
    await click('path-skip-listen');
    console.log('PASS: placement audio starts before self-confirmation; unavailable listening may be skipped without score');
-   const pages=['dashboard','course','practice','display','explorer','progress','tutor','immersion','simulator','audio-lab','patterns','stories','coach','notebook','visual','achievements','workshops','sentences','vocabulary','review','library','conversation','roleplays','listening','writing','grammar','analysis','speaking','placement','pathway','foundations','conjugations'];
+   const pages=['dashboard','course','practice','arcade','display','explorer','progress','tutor','immersion','simulator','audio-lab','patterns','stories','coach','notebook','visual','achievements','workshops','sentences','vocabulary','review','library','conversation','roleplays','listening','writing','grammar','analysis','speaking','placement','pathway','foundations','conjugations'];
    await page.evaluate(()=>window.Facil.navigate('display'));
    await page.locator('[data-key="theme"][data-value="dark"]').click();
    assert.equal(await page.locator('html').getAttribute('data-facil-theme'),'dark');

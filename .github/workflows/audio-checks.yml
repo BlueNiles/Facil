@@ -1,7 +1,7 @@
 name: Audio regression checks
 on:
   push:
-    branches: [facil-3.0, redesign, audit-325, audit-326, audit-327, audit-327-player]
+    branches: [facil-3.0, redesign, audit-325, audit-326, audit-327, audit-327-player, arcade-400]
   pull_request:
     branches: [redesign]
 permissions:
@@ -62,6 +62,15 @@ jobs:
             foundation-audio-audit.json
             repair-audio-candidates.json
           if-no-files-found: warn
+      - run: node --test tests/arcade.test.mjs
+      - run: node tests/arcade-audio-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcade-audio-audit
+          path: arcade-audio-audit.json
+          if-no-files-found: warn
+      - run: node tests/arcade-browser.test.cjs
       - run: node tests/foundation-pilot.test.cjs
 
       - name: Verify live Javier homepage recordings
