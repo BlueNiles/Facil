@@ -28,7 +28,7 @@ function wave(){const rate=16000,count=rate*5,b=Buffer.alloc(44+count*2);b.write
   await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dClip==="walk",null,{timeout:30000});
   await p.waitForFunction(()=>Math.abs(Number(document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dTravel||0))>.02,null,{timeout:15000});
   await loc("answer","0").click();await p.locator(".adventure-feedback.good").waitFor();
-  await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dClip==="cheer",null,{timeout:60000});
+  await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dReaction==="cheer",null,{timeout:60000}).catch(async e=>{console.error("Reaction diagnostic",await p.locator('[data-cast="l"]').evaluate(n=>({stage:n.className,view:n.querySelector(".mundo-character-view")?.outerHTML.slice(0,700)})));await p.screenshot({path:"l3d-reaction-failure.png"});throw e;});
   await p.screenshot({path:"l3d-"+(mobile?"mobile":"desktop")+"-cheer.png"});
   await p.emulateMedia({reducedMotion:"reduce"});await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dClip==="reduced",null,{timeout:5000});
   assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>JSON.stringify({completed:Facil.progress.completedLessons,mastered:Facil.progress.mastered,xp:Facil.progress.xp})),before);assert.ok(!requests.some(u=>/\/voice(?:\?|$)|\/generate(?:\?|$)/.test(u)));

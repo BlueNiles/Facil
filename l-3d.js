@@ -25,12 +25,12 @@ function teardown(s){
  if(s.root)s.mixer?.uncacheRoot(s.root);disposeObject(s.root);
  s.renderer?.dispose();s.renderer?.forceContextLoss();
  s.canvas?.remove();if(s.portrait)s.portrait.style.visibility="";
- s.host.style.rotate="";delete s.host.dataset.l3dReady;delete s.host.dataset.l3dClip;delete s.host.dataset.l3dMouth;delete s.host.dataset.l3dTravel;
+ s.host.style.rotate="";delete s.host.dataset.l3dReady;delete s.host.dataset.l3dClip;delete s.host.dataset.l3dMouth;delete s.host.dataset.l3dTravel;delete s.host.dataset.l3dReaction;
  if(current===s)current=null;
 }
 function choose(s,key,loop=false){
  const action=s.actions.get(key)||s.actions.get("idle");if(!action||s.action===action)return;
- const previous=s.action;s.action=action;s.clip=key;s.host.dataset.l3dClip=key;
+ const previous=s.action;s.action=action;s.clip=key;s.host.dataset.l3dClip=key;if(key==="cheer"||key==="encourage")s.host.dataset.l3dReaction=key;
  action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
  action.setLoop(loop?s.T.LoopRepeat:s.T.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.play();
  if(previous)action.crossFadeFrom(previous,.18,false);else action.fadeIn(.12);
@@ -50,7 +50,8 @@ function morph(s,pose,dt){
  }
 }
 function update(s,now){
- if(s.disposed||!s.host.isConnected){teardown(s);return;}
+ if(s.disposed)return;
+ if(!s.host.isConnected){scan();if(s.disposed||!s.host.isConnected)return;}
  s.raf=requestAnimationFrame(t=>update(s,t));
  const dt=Math.min(.05,Math.max(0,(now-s.last)/1000));s.last=now;
  if(document.hidden)return;
@@ -122,10 +123,10 @@ async function mount(host){
   s.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary&&o.morphTargetInfluences)s.morphs.push(o);}});
   if(!s.morphs.length)throw Error("Missing facial targets");
   const resize=()=>{
-   const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
+   const w=Math.max(1,s.host.clientWidth),h=Math.max(1,s.host.clientHeight);
    s.camera.left=-.80*w/h;s.camera.right=.80*w/h;s.camera.top=.80;s.camera.bottom=-.80;s.camera.updateProjectionMatrix();s.renderer.setSize(w,h,false);s.renderer.render(s.scene,s.camera);
   };
-  s.ro=new ResizeObserver(resize);s.ro.observe(host);resize();
+  s.resize=resize;s.ro=new ResizeObserver(resize);s.ro.observe(host);resize();
   // Only swap the portrait after complete loading and successful first render.
   portrait.style.visibility="hidden";host.dataset.l3dReady="true";
   if(!reduced())goIdle(s);s.raf=requestAnimationFrame(t=>update(s,t));
@@ -133,7 +134,18 @@ async function mount(host){
 }
 function scan(){
  queued=false;const host=document.querySelector(selector);
- if(current&&current.host!==host)teardown(current);
+ const portrait=host?.querySelector(".mundo-portrait");
+ if(current&&current.host!==host){
+  // Mission rendering replaces its DOM on every answer. Preserve the loaded scene,
+  // texture GPU memory, mouth controls and context instead of downloading it again.
+  if(host&&portrait&&!portrait.classList.contains("mundo-private")&&current.canvas&&current.host.dataset.l3dReady==="true"){
+   const s=current,old=s.host;s.ro?.disconnect();s.portrait.style.visibility="";
+   delete old.dataset.l3dReady;delete old.dataset.l3dClip;delete old.dataset.l3dMouth;delete old.dataset.l3dTravel;
+   s.host=host;s.portrait=portrait;host.style.position="relative";host.append(s.canvas);
+   host.dataset.l3dReady="true";host.dataset.l3dClip=s.wasReduced?"reduced":s.clip||"idle";portrait.style.visibility="hidden";
+   s.mood="";s.travel=null;s.spin=0;s.root.position.x=0;s.root.rotation.y=0;s.ro?.observe(host);s.resize?.();
+  }else teardown(current);
+ }
  if(host&&!current&&!failed)void mount(host);
 }
 const queue=()=>{if(!queued){queued=true;queueMicrotask(scan);}};
