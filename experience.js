@@ -101,6 +101,8 @@ function speechPose(now){
  const pose=cueAt(v.cues,p);
  return {...pose,open:Math.max(.018,pose.open*(.28+.72*energy)),energy};
 }
+// Read-only local pose bridge for the opt-in L pilot; it never requests or changes audio.
+window.FacilLVoicePose=()=>{const a=teacherVoice?.audio;if(!teacherSpeaking||!a||a.paused||a.ended||a.seeking||a.readyState<2)return null;return {active:true,...speechPose(clock())};};
 function mouthPosition(y,open){
  const lip=404,lower=439,bottom=463;
  const end=lip+(lower-lip)*(.055+1.04*Math.max(0,Math.min(1,open)));

@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="502-living-cast";
+const VERSION="502-l3d-pilot";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -22,7 +22,7 @@ const FILES=[
  "roleplays.js?v=140",
  "audio/javier-manifest.js",
  "javier-mascot.png?v=220",
- "experience.js?v=327-verified-javier-repairs",
+ "experience.js?v=502-l3d-pilot",
  "quality.js?v=319-repair",
  "study-tools.js?v=319-repair",
  "lesson-variants.js?v=319-repair",
@@ -40,6 +40,7 @@ const FILES=[
  "world.js?v=502-living-cast",
  "mundo.js?v=502-living-cast",
  "character-motion.js?v=502-living-cast",
+ "l-3d.js?v=502-l3d-pilot",
  "audio/chico-bark.mp3",
  "audio/perro-bark.mp3",
  "arcade.js?v=502-living-cast",
