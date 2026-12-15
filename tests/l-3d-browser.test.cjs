@@ -35,7 +35,7 @@ function wave(){const rate=16000,count=rate*5,b=Buffer.alloc(44+count*2);b.write
   console.log((mobile?"mobile":"desktop")+" 3D loading, timed audio visemes, walk, cheer, reduced motion, course progress PASS");await c.close();
  }
  const c=await browser.newContext({serviceWorkers:"block"});const p=await c.newPage();
- await c.route("**/models/Facil_L_Talking_V2.glb",r=>r.abort());await p.goto(base+"?mundo=1&l3d=2");await p.locator('[data-action="mundo-start"][data-value="l"]').click();
+ await c.route("**/models/Facil_L_Talking_V2.glb",r=>r.abort());await p.goto(base+"?mundo=1&l3d=2");await p.getByRole("button",{name:"Visit L",exact:true}).click();
  await p.waitForTimeout(1500);assert.ok(await p.locator('[data-cast="l"] .mundo-portrait').isVisible());assert.equal(await p.locator('[data-cast="l"] canvas').count(),0);await c.close();console.log("Missing asset fallback PASS");
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exit(1);});
