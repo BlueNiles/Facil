@@ -2,8 +2,10 @@
 (()=>{
 "use strict";
 const scriptURL=document.currentScript?.src||location.href;
-if(new URL(location.href).searchParams.get("l3d")!=="1")return;
-const asset=new URL("models/Facil_L_Talking.glb",scriptURL).href;
+const version=new URL(location.href).searchParams.get("l3d");
+if(!["1","2"].includes(version))return;
+const refined=version==="2";
+const asset=new URL(refined?"models/Facil_L_Talking_V2.glb":"models/Facil_L_Talking.glb",scriptURL).href;
 const selector='.mundo-mission [data-cast="l"] .mundo-character-view';
 const motionQuery=matchMedia("(prefers-reduced-motion: reduce)");
 const reduced=()=>motionQuery.matches||document.documentElement.dataset.facilMotion==="reduce";
@@ -44,7 +46,7 @@ function morph(s,pose,dt){
  for(const m of s.morphs){
   const values=m.morphTargetInfluences,dict=m.morphTargetDictionary;
   for(const [key,i] of Object.entries(dict)){
-   const target=pose&&key===name?weight:0;
+   const target=pose&&key===name?weight:!pose&&refined&&key==="SmileSoft"?.55:0;
    values[i]+=(target-values[i])*(1-Math.exp(-dt*22));
   }
  }
@@ -106,13 +108,14 @@ async function mount(host){
   s.T=T;const gltf=await new GLTFLoader().loadAsync(asset);
   if(s.disposed||!host.isConnected){disposeObject(gltf.scene);return;}
   s.root=gltf.scene;s.scene=new T.Scene();s.scene.add(s.root);
-  s.scene.add(new T.HemisphereLight(0xffffff,0xb5b1aa,2.0));
-  const key=new T.DirectionalLight(0xfff5e6,2.4);key.position.set(2,3,4);s.scene.add(key);
-  const fill=new T.DirectionalLight(0xe7f0ff,.85);fill.position.set(-2,1,2);s.scene.add(fill);
+  s.scene.add(new T.HemisphereLight(0xffffff,0xb5b1aa,refined?1.55:2.0));
+  const key=new T.DirectionalLight(0xfff5e6,refined?1.95:2.4);key.position.set(2,3,4);s.scene.add(key);
+  const fill=new T.DirectionalLight(0xe7f0ff,refined?.65:.85);fill.position.set(-2,1,2);s.scene.add(fill);
   s.camera=new T.OrthographicCamera(-.8,.8,.8,-.8,.01,20);
   s.camera.position.set(0,.73,3);s.camera.lookAt(0,.64,0);
   s.renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
   s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));s.renderer.setClearColor(0,0);s.renderer.outputColorSpace=T.SRGBColorSpace;
+  if(refined){s.renderer.toneMapping=T.NeutralToneMapping;s.renderer.toneMappingExposure=1.03;}
   s.canvas=s.renderer.domElement;s.canvas.setAttribute("aria-hidden","true");s.canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
   s.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();if(!s.disposed){failed=true;teardown(s);}});
   host.style.position="relative";host.append(s.canvas);
@@ -120,10 +123,11 @@ async function mount(host){
   for(const [name,clipName] of Object.entries(CLIPS)){
    const clip=gltf.animations.find(a=>a.name===clipName);if(!clip)throw Error("Missing L clip: "+clipName);s.actions.set(name,s.mixer.clipAction(clip));
   }
-  s.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary&&o.morphTargetInfluences)s.morphs.push(o);}});
+  s.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(refined)for(const mat of [o.material].flat()){if(mat?.map)mat.map.anisotropy=Math.min(8,s.renderer.capabilities.getMaxAnisotropy());}if(o.morphTargetDictionary&&o.morphTargetInfluences)s.morphs.push(o);}});
   if(!s.morphs.length)throw Error("Missing facial targets");
   const resize=()=>{
    const w=Math.max(1,s.host.clientWidth),h=Math.max(1,s.host.clientHeight);
+   if(refined)s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2.5,Math.sqrt(600000/(w*h))));
    s.camera.left=-.80*w/h;s.camera.right=.80*w/h;s.camera.top=.80;s.camera.bottom=-.80;s.camera.updateProjectionMatrix();s.renderer.setSize(w,h,false);s.renderer.render(s.scene,s.camera);
   };
   s.resize=resize;s.ro=new ResizeObserver(resize);s.ro.observe(host);resize();

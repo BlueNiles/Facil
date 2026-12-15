@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="502-l3d-pilot";
+const VERSION="503-l3d-natural-smile";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -40,7 +40,7 @@ const FILES=[
  "world.js?v=502-living-cast",
  "mundo.js?v=502-living-cast",
  "character-motion.js?v=502-living-cast",
- "l-3d.js?v=502-l3d-pilot",
+ "l-3d.js?v=503-l3d-natural-smile",
  "audio/chico-bark.mp3",
  "audio/perro-bark.mp3",
  "arcade.js?v=502-living-cast",
