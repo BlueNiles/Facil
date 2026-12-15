@@ -12,7 +12,7 @@ function wave(){const rate=16000,count=rate*5,b=Buffer.alloc(44+count*2);b.write
   const c=await browser.newContext({viewport:mobile?{width:375,height:812}:{width:1280,height:900},serviceWorkers:"block",deviceScaleFactor:mobile?3:1});
   const requests=[],errors=[];await c.route("**/*",r=>{const u=r.request().url();if(u.includes("/course-audio/manifest"))return r.fulfill({json:{version:1,recordings:{}},headers:{"Access-Control-Allow-Origin":"*"}});if(u.endsWith(".mp3")&&!u.endsWith("-bark.mp3"))return r.fulfill({contentType:"audio/wav",body:wave(),headers:{"Access-Control-Allow-Origin":"*"}});return u.startsWith(base)?r.continue():r.abort();});
   const p=await c.newPage();p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>requests.push(r.url()));p.on("console",m=>{if(m.type()==="warning")console.log(m.text().slice(0,220));});
-  await p.goto(base+"?mundo=1&l3d=3");await p.getByRole("heading",{name:"Mi Mundo",exact:true}).waitFor();
+  await p.goto(base+"?mundo=1&l3d=4");await p.getByRole("heading",{name:"Mi Mundo",exact:true}).waitFor();
   const loc=(a,v)=>p.locator('[data-action="mundo-'+a+'"]'+(v===undefined?"":'[data-value="'+v+'"]')+':visible').first();
   const before=await p.evaluate(()=>JSON.stringify({completed:Facil.progress.completedLessons,mastered:Facil.progress.mastered,xp:Facil.progress.xp}));
   assert.equal(await p.locator("canvas[aria-hidden=true]").count(),0);
@@ -22,10 +22,10 @@ function wave(){const rate=16000,count=rate*5,b=Buffer.alloc(44+count*2);b.write
   assert.equal(await stage.locator("canvas").count(),1);if(mobile)assert.ok(await stage.locator("canvas").evaluate(e=>e.width/e.clientWidth>=2));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await p.waitForFunction(()=>Number(document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dBlink)>.3,null,{timeout:15000});
   const sport=async(name)=>{await p.getByRole("button",{name,exact:true}).click();await p.waitForFunction(n=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dSport===n,name.toLowerCase(),{timeout:5000});};
-  await sport("Dribble");await p.waitForFunction(()=>Number(document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dBallY)<.24,null,{timeout:5000});
-  await sport("Shoot");await p.waitForFunction(()=>Number(document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dBallY)>.95,null,{timeout:5000});
+  await sport("Dribble");await p.waitForFunction(()=>{const d=document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset;return d?.l3dBallRadius==="0.105"&&d.l3dContact==="true"&&Number(d.l3dContactError)<.055;},null,{timeout:15000});await p.waitForFunction(()=>Number(document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dBallY)<.24,null,{timeout:5000});
+  await sport("Shoot");await p.waitForFunction(()=>{const d=document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset;return d?.l3dPhase==="flight"&&Number(d.l3dHeading)>1.9&&Number(d.l3dBallY)>1.55;},null,{timeout:15000});
   await p.screenshot({path:"l3d-"+(mobile?"mobile":"desktop")+"-basketball.png",timeout:90000});
-  await sport("Pass");await sport("Catch");
+  await sport("Pass");await p.waitForFunction(()=>document.querySelector('[data-l3d-phase="hold"][data-l3d-contact="true"]'),null,{timeout:15000});await sport("Catch");await p.waitForFunction(()=>document.querySelector('[data-l3d-phase="caught"][data-l3d-contact="true"]'),null,{timeout:15000});
   await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dSport==="idle",null,{timeout:20000});
   await p.evaluate(()=>{Math.random=()=>.72;});
   await loc("audio").click();await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dClip==="talk",null,{timeout:30000});
@@ -42,7 +42,7 @@ function wave(){const rate=16000,count=rate*5,b=Buffer.alloc(44+count*2);b.write
   console.log((mobile?"mobile":"desktop")+" 3D loading, timed audio visemes, walk, cheer, reduced motion, course progress PASS");await c.close();
  }
  const c=await browser.newContext({serviceWorkers:"block"});const p=await c.newPage();
- await c.route("**/models/Facil_L_Talking_V2.glb",r=>r.abort());await p.goto(base+"?mundo=1&l3d=3");await p.getByRole("button",{name:"Visit L",exact:true}).click();
+ await c.route("**/models/Facil_L_Talking_V2.glb",r=>r.abort());await p.goto(base+"?mundo=1&l3d=4");await p.getByRole("button",{name:"Visit L",exact:true}).click();
  await p.waitForTimeout(1500);assert.ok(await p.locator('[data-cast="l"] .mundo-portrait').isVisible());assert.equal(await p.locator('[data-cast="l"] canvas').count(),0);await c.close();console.log("Missing asset fallback PASS");
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exit(1);});

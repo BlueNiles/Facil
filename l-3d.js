@@ -3,8 +3,8 @@
 "use strict";
 const scriptURL=document.currentScript?.src||location.href;
 const version=new URL(location.href).searchParams.get("l3d");
-if(!["1","2","3"].includes(version))return;
-const enhanced=version==="3",refined=version!=="1";
+if(!["1","2","3","4"].includes(version))return;
+const enhanced=version==="3"||version==="4",refined=version!=="1";
 const asset=new URL(refined?"models/Facil_L_Talking_V2.glb":"models/Facil_L_Talking.glb",scriptURL).href;
 const selector='.mundo-mission [data-cast="l"] .mundo-character-view';
 const motionQuery=matchMedia("(prefers-reduced-motion: reduce)");
@@ -12,7 +12,7 @@ const reduced=()=>motionQuery.matches||document.documentElement.dataset.facilMot
 const CLIPS={idle:"Idle",walk:"Walking",run:"Running",talk:"Talk_with_Hands_Open",cheer:"Cheer_with_Both_Hands_Up",encourage:"Agree_Gesture",clap:"Facil_L___Happy_Clap",point:"Facil_L___Point_and_Present",listen:"Listening_Gesture",look:"Look_Around_Dumbfounded",wave:"Wave_One_Hand",jump:"Jump_with_Arms_Open"};
 const VISEME={a:"viseme_A",e:"viseme_E",i:"viseme_I",o:"viseme_O",u:"viseme_U",closed:"viseme_MBP",teeth:"viseme_FV",neutral:"viseme_E",rest:"viseme_MBP"};
 const THREE_URL=new URL("vendor/three.module.min.js",scriptURL).href;
-const PLAY_URL=new URL("l-play.js?v=504",scriptURL).href;
+const PLAY_URL=new URL(version==="4"?"l-court.js?v=505":"l-play.js?v=504",scriptURL).href;
 const LOADER_URL=new URL("vendor/loaders/GLTFLoader.js",scriptURL).href;
 let current=null,dependencies=null,failed=false,queued=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -56,8 +56,7 @@ function update(s,now){
  if(s.disposed)return;
  if(!s.host.isConnected){scan();if(s.disposed||!s.host.isConnected)return;}
  s.raf=requestAnimationFrame(t=>update(s,t));
- const rawDt=Math.max(0,(now-s.last)/1000),dt=Math.min(enhanced?.22:.05,rawDt);s.last=now;
- if(enhanced&&s.elapsed>1&&rawDt>0&&rawDt<2){s.frameAvg=s.frameAvg?(.92*s.frameAvg+.08*rawDt):rawDt;if(s.frameAvg>.080&&s.elapsed>(s.qualityCheck||2)){s.qualityCheck=s.elapsed+2;const current=s.renderer.getPixelRatio();if(current>1.4){s.pixelCap=Math.max(1.4,current-.4);s.resize?.();}}}
+ const dt=Math.min(.05,Math.max(0,(now-s.last)/1000));s.last=now;
  if(document.hidden)return;
  if(reduced()){
   if(!s.wasReduced){s.play?.reduce();s.wasReduced=true;s.host.dataset.l3dClip="reduced";s.host.dataset.l3dMouth="rest";s.host.dataset.l3dTravel="0";s.action?.stop();s.mixer.stopAllAction();s.root.position.x=0;s.root.rotation.y=0;s.root.traverse(o=>{if(o.morphTargetInfluences)o.morphTargetInfluences.fill(0);});s.renderer.render(s.scene,s.camera);}
@@ -130,7 +129,7 @@ async function mount(host){
   if(enhanced){const {setupPlay}=await import(PLAY_URL);if(s.disposed||!host.isConnected)return;s.play=setupPlay(s,T,goIdle,reduced);s.play.reattach();}
   const resize=()=>{
    const w=Math.max(1,s.host.clientWidth),h=Math.max(1,s.host.clientHeight);
-   if(refined)s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,s.pixelCap||2.5,Math.sqrt(600000/(w*h))));
+   if(refined)s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2.5,Math.sqrt(600000/(w*h))));
    s.camera.left=-.80*w/h;s.camera.right=.80*w/h;s.camera.top=.80;s.camera.bottom=-.80;s.camera.updateProjectionMatrix();s.renderer.setSize(w,h,false);s.renderer.render(s.scene,s.camera);
   };
   s.resize=resize;s.ro=new ResizeObserver(resize);s.ro.observe(host);resize();
@@ -165,3 +164,4 @@ document.addEventListener("click",e=>{
 window.addEventListener("pagehide",()=>teardown(current),{once:true});
 queue();
 })();
+
