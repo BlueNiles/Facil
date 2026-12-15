@@ -90,7 +90,7 @@ export function setupPlay(s, T, startIdle, reduced) {
   const a=palm(right).addScaledVector(nR,-radius),b=palm(left).addScaledVector(nL,-radius);
   const out=a.clone().lerp(b,.5);s.host.dataset.l3dContactError=(a.distanceTo(b)/2).toFixed(4);return out;
  };
- const cameraCourt=()=>{const aspect=Math.max(.35,s.host.clientWidth/Math.max(1,s.host.clientHeight)),half=Math.max(1.02,1.04/aspect);s.camera.left=-half*aspect;s.camera.right=half*aspect;s.camera.top=half;s.camera.bottom=-half;s.camera.position.set(.24,1.04,3);s.camera.lookAt(.23,.83,0);s.camera.updateProjectionMatrix();};
+ const cameraCourt=()=>{const aspect=Math.max(.35,s.host.clientWidth/Math.max(1,s.host.clientHeight)),shooting=mode==="shoot",half=Math.max(shooting?1.28:.82,(shooting?.90:.78)/aspect),cx=shooting?.24:.10,cy=shooting?1.03:.68;s.camera.left=-half*aspect;s.camera.right=half*aspect;s.camera.top=half;s.camera.bottom=-half;s.camera.position.set(cx,cy+.19,3);s.camera.lookAt(cx,cy,0);s.camera.updateProjectionMatrix();};
  const cameraHome=()=>{const a=s.host.clientWidth/Math.max(1,s.host.clientHeight);s.camera.left=-.8*a;s.camera.right=.8*a;s.camera.top=.8;s.camera.bottom=-.8;s.camera.position.set(0,.73,3);s.camera.lookAt(0,.64,0);s.camera.updateProjectionMatrix();};
  // Lower the pelvis while leaving both soles at their animated floor positions.
  const hips=bone('Hips'),legs=['Right','Left'].map(side=>({upper:bone(side+'UpLeg'),lower:bone(side+'Leg'),foot:bone(side+'Foot')}));
