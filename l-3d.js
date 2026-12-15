@@ -56,7 +56,8 @@ function update(s,now){
  if(s.disposed)return;
  if(!s.host.isConnected){scan();if(s.disposed||!s.host.isConnected)return;}
  s.raf=requestAnimationFrame(t=>update(s,t));
- const dt=Math.min(.05,Math.max(0,(now-s.last)/1000));s.last=now;
+ const rawDt=Math.max(0,(now-s.last)/1000),dt=Math.min(enhanced?.22:.05,rawDt);s.last=now;
+ if(enhanced&&s.elapsed>1&&rawDt>0&&rawDt<2){s.frameAvg=s.frameAvg?(.92*s.frameAvg+.08*rawDt):rawDt;if(s.frameAvg>.080&&s.elapsed>(s.qualityCheck||2)){s.qualityCheck=s.elapsed+2;const current=s.renderer.getPixelRatio();if(current>1.4){s.pixelCap=Math.max(1.4,current-.4);s.resize?.();}}}
  if(document.hidden)return;
  if(reduced()){
   if(!s.wasReduced){s.play?.reduce();s.wasReduced=true;s.host.dataset.l3dClip="reduced";s.host.dataset.l3dMouth="rest";s.host.dataset.l3dTravel="0";s.action?.stop();s.mixer.stopAllAction();s.root.position.x=0;s.root.rotation.y=0;s.root.traverse(o=>{if(o.morphTargetInfluences)o.morphTargetInfluences.fill(0);});s.renderer.render(s.scene,s.camera);}
@@ -129,7 +130,7 @@ async function mount(host){
   if(enhanced){const {setupPlay}=await import(PLAY_URL);if(s.disposed||!host.isConnected)return;s.play=setupPlay(s,T,goIdle,reduced);s.play.reattach();}
   const resize=()=>{
    const w=Math.max(1,s.host.clientWidth),h=Math.max(1,s.host.clientHeight);
-   if(refined)s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2.5,Math.sqrt(600000/(w*h))));
+   if(refined)s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,s.pixelCap||2.5,Math.sqrt(600000/(w*h))));
    s.camera.left=-.80*w/h;s.camera.right=.80*w/h;s.camera.top=.80;s.camera.bottom=-.80;s.camera.updateProjectionMatrix();s.renderer.setSize(w,h,false);s.renderer.render(s.scene,s.camera);
   };
   s.resize=resize;s.ro=new ResizeObserver(resize);s.ro.observe(host);resize();
