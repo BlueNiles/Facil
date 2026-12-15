@@ -61,7 +61,7 @@ export function setupPlay(s, T, startIdle, reduced) {
  };
  const setMode=(name)=>{
   if(reduced()||s.talking||!labels[name]||s.disposed||!s.host.isConnected)return false;
-  mode=name;started=s.elapsed;played++;s.travel=null;s.spin=0;s.root.position.x=0;s.root.rotation.y=0;startIdle(s);s.next=s.elapsed+duration[name]+3.5;
+  mode=name;started=performance.now()/1000;played++;s.travel=null;s.spin=0;s.root.position.x=0;s.root.rotation.y=0;startIdle(s);s.next=s.elapsed+duration[name]+3.5;
   s.host.dataset.l3dSport=name;s.host.dataset.l3dSportCount=String(played);ball.visible=true;
   if(status)status.textContent=labels[name]+' animation';
   return true;
@@ -85,7 +85,7 @@ export function setupPlay(s, T, startIdle, reduced) {
  const tick=(dt,voice,mood)=>{
   if(reduced()){cancel();return}
   if(voice?.active||mood!=='idle')cancel();
-  if(controls)for(const b of controls.querySelectorAll('button'))b.disabled=!!voice?.active||mood!=="idle"||reduced();
+  if(controls)for(const b of controls.querySelectorAll('button')){const disabled=!!voice?.active||mood!=="idle"||reduced();if(b.disabled!==disabled)b.disabled=disabled;}
   const t=s.elapsed;
   if(t>=nextBlink){blinkAt=t;nextBlink=t+2.7+Math.random()*2.8}
   const phase=t-blinkAt, blink=phase>=0&&phase<.18?Math.sin(Math.PI*phase/.18)**1.5:0;
@@ -96,7 +96,7 @@ export function setupPlay(s, T, startIdle, reduced) {
   if(head&&facing){head.quaternion.multiply(q.setFromAxisAngle(axisY,lookX*.085));head.quaternion.multiply(q.setFromAxisAngle(axisX,lookY*.07));}
   if(spine&&facing)spine.quaternion.multiply(q.setFromAxisAngle(axisX,.009*Math.sin(t*2.1)));
   if(!mode)return;
-  const elapsed=t-started;
+  const elapsed=performance.now()/1000-started;
   if(elapsed>=duration[mode]){cancel();s.next=t+2.5;return;}
   const edge=clamp(s.camera.right*.79,.20,.49),bx=Math.min(.21,edge*.55),target=new T.Vector3(),right=new T.Vector3(),left=new T.Vector3();
   const fade=smooth(elapsed/.25)*smooth((duration[mode]-elapsed)/.22);

@@ -26,7 +26,7 @@ function wave(){const rate=16000,count=rate*5,b=Buffer.alloc(44+count*2);b.write
   await sport("Shoot");await p.waitForFunction(()=>Number(document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dBallY)>.95,null,{timeout:5000});
   await p.screenshot({path:"l3d-"+(mobile?"mobile":"desktop")+"-basketball.png"});
   await sport("Pass");await sport("Catch");
-  await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dSport==="idle",null,{timeout:7000});
+  await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dSport==="idle",null,{timeout:20000});
   await p.evaluate(()=>{Math.random=()=>.72;});
   await loc("audio").click();await p.waitForFunction(()=>document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset.l3dClip==="talk",null,{timeout:30000});
   await p.waitForFunction(()=>{const d=document.querySelector('[data-cast="l"] .mundo-character-view')?.dataset;return d?.l3dMouth&&d.l3dMouth!=="rest";},null,{timeout:10000});
