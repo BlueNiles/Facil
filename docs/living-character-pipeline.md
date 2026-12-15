@@ -1,0 +1,10 @@
+# Fácil character pipeline
+
+Reference: L Version 2 (approved), pinned on backup/l-3d-approved-v2. Version 1 and Version 2 remain accessible with l3d=1 or l3d=2. Version 3 uses the same model plus optional behavior; l3d=3. No new paid generation is needed for this behavior.
+
+1. Keep separate approved source images, master GLBs and web GLBs; use reference images already authorized by the owner. Preserve identity and costume; do not create replacement characters without approval.
+2. Use neutral A/T-pose, 2K PBR maps, clean hands/feet, no props attached to the mesh. Rig humanoids consistently; pets need quadruped-specific animation and separate QA.
+3. Carry forward a core 12-clip contract (idle, walk, run, talk, cheer, clap, listen, encourage, wave, look, jump, point) and eight speech/smile morph controls. Correct head skin weights, avoid over-glossy teeth and preserve mouth shape under running. Eyelid deformation must be calibrated against each person's actual eye positions; L's offsets are not universal.
+4. Validate GLB and preview rest, talking (A/O/MBP), side view, running. Prefer 2K textures, high-DPI canvas capped at 2.5 DPR/600k pixels; monitor actual phone performance. Provide WebGL and reduced-motion fallback. Keep original pilot URL working and candidate opt-in until owner approves.
+5. Personalized animations and props should not change quiz scoring or course progress. Reuse playback-driven morph timing and test correct answers, interruption, reduced motion, render remount, and missing models. For voice: owner selects an age-appropriate Mexican Spanish voice; cache approved clips by character + phrase + voice. Javier stays the narrator, no new paid voice generation or synthetic fallback until owner approval. The current L pilot uses Javier's existing narration and approximate transcript/energy-based viseme timing; exact phoneme alignment requires timestamped recordings or a separate alignment workflow.
+6. Budget a conservative 60–100 credits per new character; confirm plan allowances and displayed charge before generation. No purchases without owner approval.

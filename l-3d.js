@@ -3,8 +3,8 @@
 "use strict";
 const scriptURL=document.currentScript?.src||location.href;
 const version=new URL(location.href).searchParams.get("l3d");
-if(!["1","2"].includes(version))return;
-const refined=version==="2";
+if(!["1","2","3"].includes(version))return;
+const enhanced=version==="3",refined=version!=="1";
 const asset=new URL(refined?"models/Facil_L_Talking_V2.glb":"models/Facil_L_Talking.glb",scriptURL).href;
 const selector='.mundo-mission [data-cast="l"] .mundo-character-view';
 const motionQuery=matchMedia("(prefers-reduced-motion: reduce)");
@@ -12,6 +12,7 @@ const reduced=()=>motionQuery.matches||document.documentElement.dataset.facilMot
 const CLIPS={idle:"Idle",walk:"Walking",run:"Running",talk:"Talk_with_Hands_Open",cheer:"Cheer_with_Both_Hands_Up",encourage:"Agree_Gesture",clap:"Facil_L___Happy_Clap",point:"Facil_L___Point_and_Present",listen:"Listening_Gesture",look:"Look_Around_Dumbfounded",wave:"Wave_One_Hand",jump:"Jump_with_Arms_Open"};
 const VISEME={a:"viseme_A",e:"viseme_E",i:"viseme_I",o:"viseme_O",u:"viseme_U",closed:"viseme_MBP",teeth:"viseme_FV",neutral:"viseme_E",rest:"viseme_MBP"};
 const THREE_URL=new URL("vendor/three.module.min.js",scriptURL).href;
+const PLAY_URL=new URL("l-play.js?v=504",scriptURL).href;
 const LOADER_URL=new URL("vendor/loaders/GLTFLoader.js",scriptURL).href;
 let current=null,dependencies=null,failed=false,queued=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -23,7 +24,7 @@ function disposeObject(root){
 }
 function teardown(s){
  if(!s||s.disposed)return;s.disposed=true;
- cancelAnimationFrame(s.raf);s.ro?.disconnect();s.mixer?.stopAllAction();
+ cancelAnimationFrame(s.raf);s.play?.dispose();s.ro?.disconnect();s.mixer?.stopAllAction();
  if(s.root)s.mixer?.uncacheRoot(s.root);disposeObject(s.root);
  s.renderer?.dispose();s.renderer?.forceContextLoss();
  s.canvas?.remove();if(s.portrait)s.portrait.style.visibility="";
@@ -42,7 +43,7 @@ function goIdle(s){choose(s,"idle",true);s.next=s.elapsed+3.5+Math.random()*3;}
 function morph(s,pose,dt){
  const name=VISEME[pose?.name]||"viseme_MBP";
  s.host.dataset.l3dMouth=pose?.name||"rest";
- const weight=pose?.name==="rest"?.92:pose?.name==="closed"?1:clamp(.38+.62*(pose?.energy||0),.35,1);
+ const weight=pose?.name==="rest"?.92:pose?.name==="closed"?1:enhanced?clamp(.25+.40*(pose?.energy||0)+.35*(pose?.open||0),.27,1):clamp(.38+.62*(pose?.energy||0),.35,1);
  for(const m of s.morphs){
   const values=m.morphTargetInfluences,dict=m.morphTargetDictionary;
   for(const [key,i] of Object.entries(dict)){
@@ -58,7 +59,7 @@ function update(s,now){
  const dt=Math.min(.05,Math.max(0,(now-s.last)/1000));s.last=now;
  if(document.hidden)return;
  if(reduced()){
-  if(!s.wasReduced){s.wasReduced=true;s.host.dataset.l3dClip="reduced";s.host.dataset.l3dMouth="rest";s.host.dataset.l3dTravel="0";s.action?.stop();s.mixer.stopAllAction();s.root.position.x=0;s.root.rotation.y=0;s.root.traverse(o=>{if(o.morphTargetInfluences)o.morphTargetInfluences.fill(0);});s.renderer.render(s.scene,s.camera);}
+  if(!s.wasReduced){s.play?.reduce();s.wasReduced=true;s.host.dataset.l3dClip="reduced";s.host.dataset.l3dMouth="rest";s.host.dataset.l3dTravel="0";s.action?.stop();s.mixer.stopAllAction();s.root.position.x=0;s.root.rotation.y=0;s.root.traverse(o=>{if(o.morphTargetInfluences)o.morphTargetInfluences.fill(0);});s.renderer.render(s.scene,s.camera);}
   return;
  }
  if(s.wasReduced){s.wasReduced=false;s.action=null;goIdle(s);}
@@ -86,7 +87,7 @@ function update(s,now){
    s.root.rotation.y+=(angle-s.root.rotation.y)*(1-Math.exp(-dt*10));
    if(s.spin&&s.elapsed>=s.spin){s.spin=0;s.root.rotation.y=0;}
    if(s.elapsed>=s.until){goIdle(s);}
-   if(s.clip==="idle"&&mood==="idle"&&s.elapsed>=s.next){
+   if(s.clip==="idle"&&mood==="idle"&&!s.play?.active()&&s.elapsed>=s.next){
     const choices=["look","listen","wave","point","clap","walk","run","jump"];
     const key=choices[Math.floor(Math.random()*choices.length)];
     if(key==="walk"||key==="run"){
@@ -95,7 +96,7 @@ function update(s,now){
    }
   }
  }
- try{s.mixer.update(dt);s.renderer.render(s.scene,s.camera);}catch(err){console.warn("L 3D render fallback:",err);failed=true;teardown(s);}
+ try{s.mixer.update(dt);s.play?.tick(dt,voice,mood);s.renderer.render(s.scene,s.camera);}catch(err){console.warn("L 3D render fallback:",err);failed=true;teardown(s);}
 }
 async function mount(host){
  const portrait=host.querySelector(".mundo-portrait");
@@ -125,6 +126,7 @@ async function mount(host){
   }
   s.root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(refined)for(const mat of [o.material].flat()){if(mat?.map)mat.map.anisotropy=Math.min(8,s.renderer.capabilities.getMaxAnisotropy());}if(o.morphTargetDictionary&&o.morphTargetInfluences)s.morphs.push(o);}});
   if(!s.morphs.length)throw Error("Missing facial targets");
+  if(enhanced){const {setupPlay}=await import(PLAY_URL);if(s.disposed||!host.isConnected)return;s.play=setupPlay(s,T,goIdle,reduced);s.play.reattach();}
   const resize=()=>{
    const w=Math.max(1,s.host.clientWidth),h=Math.max(1,s.host.clientHeight);
    if(refined)s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2.5,Math.sqrt(600000/(w*h))));
@@ -147,7 +149,7 @@ function scan(){
    delete old.dataset.l3dReady;delete old.dataset.l3dClip;delete old.dataset.l3dMouth;delete old.dataset.l3dTravel;
    s.host=host;s.portrait=portrait;host.style.position="relative";host.append(s.canvas);
    host.dataset.l3dReady="true";host.dataset.l3dClip=s.wasReduced?"reduced":s.clip||"idle";portrait.style.visibility="hidden";
-   s.mood="";s.travel=null;s.spin=0;s.root.position.x=0;s.root.rotation.y=0;s.ro?.observe(host);s.resize?.();
+   s.mood="";s.travel=null;s.spin=0;s.root.position.x=0;s.root.rotation.y=0;s.ro?.observe(host);s.play?.cancel();s.play?.reattach();s.resize?.();
   }else teardown(current);
  }
  if(host&&!current&&!failed)void mount(host);
@@ -157,7 +159,7 @@ new MutationObserver(queue).observe(document.body,{childList:true,subtree:true})
 document.addEventListener("click",e=>{
  const b=e.target.closest?.('[data-character-spin]');
  if(!b||!current||b.closest("[data-cast]")!==current.host.closest("[data-cast]")||current.host.dataset.l3dReady!=="true")return;
- e.preventDefault();e.stopImmediatePropagation();if(!reduced()){current.travel=null;goIdle(current);current.spin=current.elapsed+1;}
+ e.preventDefault();e.stopImmediatePropagation();if(!reduced()){current.play?.cancel();current.travel=null;goIdle(current);current.spin=current.elapsed+1;}
 },true);
 window.addEventListener("pagehide",()=>teardown(current),{once:true});
 queue();
