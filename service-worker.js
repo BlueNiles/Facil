@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="505-l3d-contact-basketball";
+const VERSION="506-l10-pilot";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -38,9 +38,12 @@ const FILES=[
  "pathway.js?v=326-foundations-audit",
  "adventure.js?v=502-living-cast",
  "world.js?v=502-living-cast",
- "mundo.js?v=502-living-cast",
+ "mundo.js?v=506-l10-pilot",
  "character-motion.js?v=502-living-cast",
  "l-3d.js?v=505-l3d-contact-basketball",
+ "l-voice-v10.js",
+ "l-3d-v10.js",
+ "l-court-v10.js",
  "l-play.js?v=504",
  "l-court.js?v=505",
  "audio/chico-bark.mp3",
@@ -65,7 +68,7 @@ const FILES=[
  "villa-facil.webp",
  "world.css?v=502-living-cast",
  "mexico-atlas.webp",
- "mundo.css?v=502-living-cast",
+ "mundo.css?v=506-l10-pilot",
  "mundo-character-0.webp",
  "mundo-character-1.webp",
  "mundo-character-2.webp"
@@ -208,3 +211,4 @@ self.addEventListener("fetch",event=>{
  if(staticURLs.has(url.href)){event.respondWith(path.endsWith("-bark.mp3")?staticAsset(req,url.href).then(res=>res.status===200?rangeResponse(req,res):res):staticAsset(req,url.href));return;}
  if(/^audio\/[a-f0-9]{64}\.mp3$/.test(path)&&!url.search)event.respondWith(publicAudio(req,url.href));
 });
+
