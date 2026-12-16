@@ -26,3 +26,15 @@ test("checkpoint persisted at feedback; invalid progress and private data reject
 test("strict pack format excludes URL, scripts, extra fields, and invalid arrays",()=>{
  const good={format:"facil-private-cast-v1",sheets:Array(3).fill("UklGR"+ "A".repeat(27))};assert.equal(M.validatePack(good),true);for(const bad of [{...good,sheets:["https://example.org",...good.sheets.slice(1)]},{...good,url:"https://example.org"},{...good,sheets:Array(3).fill("<svg/onload=alert(1)>")},{...good,sheets:good.sheets.slice(0,2)}])assert.equal(M.validatePack(bad),false);
 });
+
+
+test("L pilot uses exact approved recordings and leaves other characters and legacy sessions valid",()=>{
+ const approved=JSON.parse(fs.readFileSync(new URL("../audio/l-v10/manifest.json",import.meta.url),"utf8"));
+ ctx.window.FacilLVoice={};try{
+   const ids=new Set();
+   for(let seed=0;seed<20;seed++){const p=fresh();assert.ok(M.start(p,"l",seed));for(let i=0;i<4;i++){const q=M.current(p);ids.add(q.voice);assert.equal(approved.find(c=>c.phraseId===q.voice)?.text,q.es);assert.ok(M.answer(p,0));M.next(p,day);}assert.ok(M.valid(p.mundo));}
+   assert.equal(ids.size,4);
+   const p=fresh();assert.ok(M.start(p,"pillo",3));assert.equal(M.current(p).es,M.bank[M.current(p).id].es);assert.equal(M.current(p).voice,undefined);
+ }finally{delete ctx.window.FacilLVoice;}
+ const p=fresh();assert.ok(M.start(p,"l",1));assert.equal(M.current(p).es,"el equipo");
+});

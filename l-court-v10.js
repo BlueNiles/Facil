@@ -143,17 +143,7 @@ export function setupPlay(s, T, startIdle, reduced) {
   return true;
  };
  const cancel=()=>{if(mode&&s.host.dataset.setting!=='court')cameraHome();mode=null;ball.visible=false;hoop.visible=s.host.dataset.setting==='court';floor.visible=hoop.visible;markings.visible=floor.visible;groundShadow.visible=floor.visible;shadow.visible=false;release=null;s.host.dataset.l3dSport='idle';if(status)status.textContent='';};
- const attach=()=>{
-  controls?.remove();const par=s.host.closest('[data-cast]');if(!par)return;
-  controls=document.createElement('div');controls.setAttribute('role','group');controls.setAttribute('aria-label','L basketball moves');
-  controls.className='l-basketball-controls';controls.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:5px';
-  for(const [id,label] of Object.entries(labels)){
-   const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.lSport=id;b.style.cssText='font:600 11px system-ui;min-height:32px;border:1px solid #c8d9cc;border-radius:7px;background:#f0f5ef;color:#234b39;padding:2px';b.addEventListener('click',()=>{s.manualUntil=s.elapsed+14;setMode(id)});controls.append(b);
-  }
-  status=document.createElement('span');status.setAttribute('role','status');status.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';controls.append(status);par.append(controls);
-  s.host.dataset.l3dSport=mode||'idle';
-  for(const b of controls.querySelectorAll('button'))b.disabled=reduced();
- };
+ const attach=()=>{controls?.remove();controls=null;status=null;s.host.dataset.l3dSport=mode||'idle';};
  const pointer=e=>{if(e.pointerType==='touch')return;const rect=s.host.getBoundingClientRect();aimX=clamp((e.clientX-rect.left-rect.width/2)/Math.max(1,rect.width/2),-1,1);aimY=clamp((e.clientY-rect.top-rect.height*.35)/Math.max(1,rect.height),-.6,.6);};
  const leave=()=>{aimX=aimY=0;};
  let pointerHost=null;

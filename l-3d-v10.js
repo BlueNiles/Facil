@@ -13,7 +13,7 @@ const reduced=()=>motionQuery.matches||document.documentElement.dataset.facilMot
 const CLIPS={idle:"Idle",walk:"Walking",run:"Running",talk:"Talk_with_Hands_Open",cheer:"Cheer_with_Both_Hands_Up",encourage:"Agree_Gesture",clap:"Facil_L___Happy_Clap",point:"Facil_L___Point_and_Present",listen:"Listening_Gesture",look:"Look_Around_Dumbfounded",wave:"Wave_One_Hand",jump:"Jump_with_Arms_Open"};
 const VISEME={a:"viseme_A",e:"viseme_E",i:"viseme_I",o:"viseme_O",u:"viseme_U",closed:"viseme_MBP",teeth:"viseme_FV",neutral:"viseme_E",rest:"viseme_MBP"};
 const THREE_URL=new URL("vendor/three.module.min.js",scriptURL).href;
-const PLAY_URL=new URL("l-court-v10.js",scriptURL).href;
+const PLAY_URL=new URL("l-court-v10.js?v=507",scriptURL).href;
 const LOADER_URL=new URL("vendor/loaders/GLTFLoader.js",scriptURL).href;
 let current=null,dependencies=null,failed=false,queued=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -66,7 +66,7 @@ function update(s,now){
  if(s.wasReduced){s.wasReduced=false;s.action=null;goIdle(s);}
  s.elapsed+=dt;
  const stage=s.host.closest("[data-cast]");
- const voice=stage?.closest(".mundo-dialog")?window.FacilLVoicePose?.():null;
+ const voice=stage?window.FacilLVoicePose?.():null;
  const mood=stage?.classList.contains("mood-cheer")?"cheer":stage?.classList.contains("mood-encourage")?"encourage":"idle";
  if(voice?.active){
   if(!s.talking){s.talking=true;s.travel=null;s.host.dataset.l3dTravel="0";choose(s,"talk",true);}
@@ -165,23 +165,6 @@ function scan(){
 }
 const queue=()=>{if(!queued){queued=true;queueMicrotask(scan);}};
 new MutationObserver(queue).observe(document.body,{childList:true,subtree:true});
-document.addEventListener("click",e=>{
- const test=e.target.closest?.('[data-demo],#close-up');if(test&&current&&current.host.dataset.l3dReady==="true"&&!reduced()){
- const s=current;s.manualUntil=s.elapsed+14;if(s.talking&&test.id!=="close-up")return;
- if(test.id==="close-up"){s.play?.cancel();s.travel=null;goIdle(s);s.closeup=!s.closeup;test.setAttribute("aria-pressed",String(s.closeup));s.resize();s.next=s.elapsed+15;return;}
- const kind=test.dataset.demo;if(kind==="blink"){s.play?.blinkNow?.();return;}
- s.closeup=false;document.getElementById("close-up")?.setAttribute("aria-pressed","false");s.resize();s.play?.cancel();s.travel=null;s.spin=0;
- if(kind==="idle"){goIdle(s);s.next=s.elapsed+12;}else if(kind==="walk"||kind==="run"){s.travel={start:s.elapsed,duration:kind==="run"?2.3:3.2,x:Math.min(.25,s.camera.right*.42)};choose(s,kind,true);}else{choose(s,kind,false);}
- return;
- }
- const auto=e.target.closest?.("#auto-motion");
- if(auto&&current){window.FacilLAuto=window.FacilLAuto===false;auto.setAttribute("aria-pressed",String(window.FacilLAuto));auto.textContent=window.FacilLAuto?"Autoplay on":"Autoplay off";current.host.dataset.l3dAutoplay=String(window.FacilLAuto);
- if(!window.FacilLAuto&&!current.talking){current.play?.cancel();current.travel=null;goIdle(current);}else current.next=current.elapsed+2;return;}
- const b=e.target.closest?.('[data-character-spin]');
- if(!b||!current||b.closest("[data-cast]")!==current.host.closest("[data-cast]")||current.host.dataset.l3dReady!=="true")return;
- e.preventDefault();e.stopImmediatePropagation();if(!reduced()){current.play?.cancel();current.travel=null;goIdle(current);current.spin=current.elapsed+1;}
-},true);
-window.addEventListener("facil-l-setting",()=>{if(current){current.play?.cancel();current.resize?.();current.next=current.elapsed+2;}});
 window.addEventListener("pagehide",()=>teardown(current),{once:true});
 queue();
 })();
