@@ -44,3 +44,7 @@ html[data-facil-theme="dark"] .mundo-page{--mundo-card:#22332d;--mundo-ink:#ecf7
 .home-stage .facil-teacher{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){.mundo-character-stage .mundo-portrait{animation:none!important}}
 html[data-facil-motion="reduce"] .mundo-character-stage .mundo-portrait{animation:none!important}
+
+
+.mundo-mission [data-cast="l"] .mundo-character-view[data-setting="green"]{background:radial-gradient(ellipse at 50% 65%,var(--facil-surface-eef4e8,#eef4e8) 0%,transparent 72%);border-radius:24px}
+.l-voice-picker{display:grid;gap:6px;margin:8px 0}.l-voice-picker select,.l-voice-picker button{max-width:100%;font:inherit;padding:8px;border:1px solid var(--border,#b8cdbd);border-radius:8px;background:var(--white,#fff);color:inherit}.l-voice-picker button{cursor:pointer}
