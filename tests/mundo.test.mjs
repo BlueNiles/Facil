@@ -56,3 +56,24 @@ test("expanded L mission keeps four unique steps, stable legacy checkpoints, and
   const other=fresh();assert.ok(M.start(other,"pillo",3));assert.ok(other.mundo.session.questions.every(id=>!id.startsWith("l-")));
  }finally{delete ctx.window.FacilLVoice;}
 });
+
+test("all opt-in characters have a final written challenge, correct actor routing and checkpoint-safe replies",()=>{
+ ctx.window.FacilLVoice={};try{
+  for(const char of M.people){
+   const p=fresh();p.mundo.difficulty="challenge";assert.ok(M.start(p,char.id,27));
+   for(let i=0;i<3;i++){assert.ok(M.answer(p,0));M.next(p,day);}
+   const q=M.current(p);assert.ok(M.isReply(p.mundo.session,q),char.id);assert.equal(M.gradeReply(q,q.reply.accept[0]),true);assert.equal(M.gradeReply(q,q.reply.accept.at(-1).toUpperCase()),true);
+   assert.equal(M.gradeReply(q,"pineapple"),false);assert.equal(M.submitReply(p," "),false);
+   assert.equal(M.submitReply(p,q.reply.accept.at(-1)),true);assert.equal(M.submitReply(p,q.reply.accept[0]),false);
+   const saved=plain(p.mundo);p.mundo=M.clean(saved);assert.deepEqual(plain(p.mundo),saved);assert.equal(M.next(p,day).score,100);
+   assert.equal(char.id==="l",!!q.voice);
+  }
+ }finally{delete ctx.window.FacilLVoice;}
+});
+test("written challenges reject meaningless input and preserve incorrect answer feedback, beginner stays in recognition",()=>{
+ const p=fresh();p.mundo.difficulty="challenge";M.start(p,"hoka",4);
+ for(let i=0;i<3;i++){M.answer(p,0);M.next(p,day);}
+ const q=M.current(p);assert.ok(q.reply);assert.equal(M.submitReply(p,"X".repeat(241)),false);
+ assert.ok(M.submitReply(p,"Tengo sueño"));assert.equal(p.mundo.session.answers.at(-1),1);assert.equal(M.next(p,day).score,75);
+ const old=fresh();old.mundo.difficulty="starter";M.start(old,"hoka",4);for(let i=0;i<4;i++){assert.ok(!M.isReply(old.mundo.session,M.current(old)));M.answer(old,0);M.next(old,day);}
+});

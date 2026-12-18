@@ -63,3 +63,10 @@ html[data-facil-motion="reduce"] .mundo-character-stage .mundo-portrait{animatio
  .mundo-dialog .l-natural-stage .mundo-cast-frame.mundo-cast-large{height:176px}
 }
 @media(max-width:350px){.mundo-dialog:has(.l-natural-stage){grid-template-columns:minmax(94px,108px) minmax(0,1fr)}}
+
+.mundo-reply{display:grid;gap:9px;margin:14px 0;min-width:0}
+.mundo-reply label{font-weight:650}
+.mundo-reply input{width:100%;min-height:52px;border:1px solid var(--border);border-radius:12px;padding:12px;font:inherit;font-size:1rem;color:var(--ink);background:var(--white);box-sizing:border-box}
+.mundo-reply input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.mundo-reply-note{font-size:.85rem;color:var(--muted);margin:0}
+.mundo-reply button{min-height:48px}

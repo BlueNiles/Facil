@@ -1,7 +1,7 @@
 name: Audio regression checks
 on:
   push:
-    branches: [facil-3.0, redesign, audit-325, audit-326, audit-327, audit-327-player, arcade-400, adventure-410, immersion-420, mundo-500]
+    branches: [facil-3.0, redesign, audit-325, audit-326, audit-327, audit-327-player, arcade-400, adventure-410, immersion-420, mundo-500, audit-511-missions]
   pull_request:
     branches: [redesign]
 permissions:
@@ -130,3 +130,4 @@ jobs:
             }
           } finally {await browser.close();}
           JS
+
