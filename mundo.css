@@ -46,7 +46,11 @@ html[data-facil-theme="dark"] .mundo-page{--mundo-card:#22332d;--mundo-ink:#ecf7
 html[data-facil-motion="reduce"] .mundo-character-stage .mundo-portrait{animation:none!important}
 
 
-/* Approved V10 preview backdrop, constant light green on neutral white. */
-.l-natural-stage .mundo-character-view[data-setting="green"]{background:radial-gradient(ellipse at 50% 65%,#eef4e8 0%,transparent 72%),#fff;border-radius:24px;cursor:default;touch-action:pan-y}
+/* Same spotlight and transparent parent treatment as Javier’s homepage stage. */
+.l-natural-stage .mundo-character-view[data-setting="green"]{background:radial-gradient(ellipse at 50% 65%,var(--facil-surface-eef4e8,#eef4e8) 0%,transparent 72%),var(--facil-surface-fff,#fff);border-radius:24px;cursor:default;touch-action:pan-y}
 .l-natural-stage .mundo-character-view[role="button"]{cursor:pointer}
 .l-natural-stage .mundo-character-controls,.l-natural-stage .l-basketball-controls,.l-natural-stage .l-voice-picker{display:none!important}
+
+/* Hide the old illustrated frame paint only after the 3D model is ready; preserve fallback art. */
+.l-natural-stage .mundo-character-view[data-l3d-ready="true"] .mundo-cast-frame{background:transparent!important}
+.l-natural-stage .mundo-character-view[data-l3d-ready="true"] .mundo-portrait{background:none!important}

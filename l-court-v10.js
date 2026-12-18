@@ -8,6 +8,31 @@ export function setupPlay(s, T, startIdle, reduced) {
  const neutralTorso=['Hips','Spine','Spine1','Spine2','Neck','Head'].map(n=>bone(n)).filter(Boolean).map(b=>[b,b.quaternion.clone()]);
  const neutralBody=neutralTorso.filter(([b])=>b!==head&&b!==neck);
  const neutralHead=neutralTorso.filter(([b])=>b===head||b===neck);
+ // The imported Idle clip actually twists the pelvis by tens of degrees and
+ // shifts weight from foot to foot. Keep the bind-pose stance planted, and
+ // take a relaxed arm pose from the first part of Idle, not its turning section.
+ const bindPose=[...bones.values()].map(b=>({b,p:b.position.clone(),rot:b.quaternion.clone()}));
+ const idleClip=s.actions?.get('idle')?.getClip();
+ const armPattern=/(?:Shoulder|Arm|ForeArm|Hand.*)$/;
+ let relaxedArms=new Map();
+ if(idleClip){const sampler=new T.AnimationMixer(s.root);const a=sampler.clipAction(idleClip);a.play();sampler.setTime(.10);
+  for(const {b} of bindPose)if(armPattern.test(b.name))relaxedArms.set(b,b.quaternion.clone());
+  sampler.stopAllAction();sampler.uncacheRoot(s.root);
+  for(const {b,p,rot} of bindPose){b.position.copy(p);b.quaternion.copy(rot);}
+ }
+ const stancePose=bindPose.filter(({b})=>/(?:Hips|Spine[12]?|UpLeg|Leg|Foot|ToeBase|Toe_End)$/.test(b.name));
+ let quietWeight=0;
+ const quietStance=(dt,t,idle)=>{
+  // Transition in/out of the authored motions smoothly. On the quiet idle,
+  // the whole lower body is held together, not independently counter-swaying.
+  quietWeight+=((idle?1:.94)-quietWeight)*(1-Math.exp(-dt*10));
+  for(const {b,p,rot} of stancePose){b.position.lerp(p,quietWeight);b.quaternion.slerp(rot,quietWeight);}
+  if(idle)for(const [b,rot] of relaxedArms)b.quaternion.slerp(rot,quietWeight);
+  // Chest-only breathing. No repeating hip rocking or knee/ankle movement.
+  if(spine)spine.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.004*Math.sin(t*1.65)*quietWeight));
+  s.root.updateWorldMatrix(true,true);
+ };
+
  s.root.updateWorldMatrix(true,true);
  const headFacing=head?s.root.getWorldQuaternion(new T.Quaternion()).invert().multiply(head.getWorldQuaternion(new T.Quaternion())):null;
  const calmHead=(amount)=>{for(const [b,rest] of neutralHead)b.quaternion.slerp(rest,amount*.45);if(head&&headFacing){head.parent.updateWorldMatrix(true,false);const desired=head.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(s.root.getWorldQuaternion(new T.Quaternion())).multiply(headFacing);head.quaternion.slerp(desired,amount);}};
@@ -161,11 +186,13 @@ export function setupPlay(s, T, startIdle, reduced) {
   const phase=t-blinkAt, blink=phase>=0&&phase<.24?(phase<.085?smooth(phase/.085):1-smooth((phase-.085)/.155)):0;
   for(const [m,i] of eyeTargets)m.morphTargetInfluences[i]=blink;
   s.host.dataset.l3dBlink=blink.toFixed(3);
-  if((s.clip==='idle'||s.clip==='talk')&&!s.travel){for(const [b,rest] of neutralBody)b.quaternion.slerp(rest,.40);s.root.updateWorldMatrix(true,true);}
   const facing=(s.clip==='idle'||s.clip==='talk')&&!s.travel&&!mode;
+  if(facing)quietStance(dt,t,s.clip==='idle');
+  else {quietWeight=0;if((s.clip==='idle'||s.clip==='talk')&&!s.travel){for(const [b,rest] of neutralBody)b.quaternion.slerp(rest,.40);s.root.updateWorldMatrix(true,true);}}
+
   lookX+=( (facing?aimX:0)-lookX)*(1-Math.exp(-dt*1.5));lookY+=((facing?aimY:0)-lookY)*(1-Math.exp(-dt*1.5));
-  if(facing){calmHead(s.clip==='idle'?.88:.55);if(head){head.quaternion.multiply(q.setFromAxisAngle(axisY,lookX*.023));head.quaternion.multiply(q.setFromAxisAngle(axisX,lookY*.016));}}
-  if(spine&&facing)spine.quaternion.multiply(q.setFromAxisAngle(axisX,.009*Math.sin(t*2.1)));
+  if(facing){calmHead(s.clip==='idle'?.97:.72);if(head){head.quaternion.multiply(q.setFromAxisAngle(axisY,lookX*.023));head.quaternion.multiply(q.setFromAxisAngle(axisX,lookY*.016));}}
+
   if(!mode)return;
   const elapsed=t-started;
   if(elapsed>=duration[mode]){cancel();s.next=t+2.5;return;}
