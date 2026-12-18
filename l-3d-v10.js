@@ -138,8 +138,8 @@ async function mount(host){
   if(enhanced){const {setupPlay}=await import(PLAY_URL);if(s.disposed||!host.isConnected)return;s.play=setupPlay(s,T,goIdle,reduced);s.play.reattach();}
   const resize=()=>{
    const w=Math.max(1,s.host.clientWidth),h=Math.max(1,s.host.clientHeight);
-   if(refined)s.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2.5,Math.sqrt(600000/(w*h))));
-   const half=s.closeup?.29:.80;const center=s.closeup?1.04:.64;s.camera.position.set(0,center+.04,3);s.camera.lookAt(0,center,0);s.camera.left=-half*w/h;s.camera.right=half*w/h;s.camera.top=half;s.camera.bottom=-half;s.camera.updateProjectionMatrix();s.renderer.setSize(w,h,false);s.renderer.render(s.scene,s.camera);
+   if(refined)s.renderer.setPixelRatio(Math.min(3,Math.max(2,devicePixelRatio||1),Math.sqrt(600000/(w*h))));
+   const half=s.closeup?.29:.80;const center=s.closeup?1.04:.64;s.camera.position.set(0,center+.04,3);s.camera.lookAt(0,center,0);s.camera.left=-half*w/h;s.camera.right=half*w/h;s.camera.top=half;s.camera.bottom=-half;s.camera.updateProjectionMatrix();s.renderer.setSize(w,h,false);s.host.dataset.l3dRenderWidth=String(s.canvas.width);s.host.dataset.l3dRenderHeight=String(s.canvas.height);s.renderer.render(s.scene,s.camera);
   };
   s.resize=resize;host.dataset.l3dAutoplay=String(window.FacilLAuto!==false);s.ro=new ResizeObserver(resize);s.ro.observe(host);resize();
   // Only swap the portrait after complete loading and successful first render.

@@ -54,3 +54,12 @@ html[data-facil-motion="reduce"] .mundo-character-stage .mundo-portrait{animatio
 /* Hide the old illustrated frame paint only after the 3D model is ready; preserve fallback art. */
 .l-natural-stage .mundo-character-view[data-l3d-ready="true"] .mundo-cast-frame{background:transparent!important}
 .l-natural-stage .mundo-character-view[data-l3d-ready="true"] .mundo-portrait{background:none!important}
+
+/* Give the 3D character more physical screen pixels without stretching its canvas or changing the dialogue layout. */
+.mundo-dialog:has(.l-natural-stage){grid-template-columns:minmax(130px,205px) minmax(0,1fr)}
+.mundo-dialog .l-natural-stage .mundo-cast-frame.mundo-cast-large{width:100%;height:218px}
+@media(max-width:600px){
+ .mundo-dialog:has(.l-natural-stage){grid-template-columns:minmax(104px,124px) minmax(0,1fr)}
+ .mundo-dialog .l-natural-stage .mundo-cast-frame.mundo-cast-large{height:176px}
+}
+@media(max-width:350px){.mundo-dialog:has(.l-natural-stage){grid-template-columns:minmax(94px,108px) minmax(0,1fr)}}

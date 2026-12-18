@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="508-l10-planted";
+const VERSION="509-l10-sharp";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -38,11 +38,11 @@ const FILES=[
  "pathway.js?v=326-foundations-audit",
  "adventure.js?v=502-living-cast",
  "world.js?v=502-living-cast",
- "mundo.js?v=508-l10-planted",
+ "mundo.js?v=509-l10-sharp",
  "character-motion.js?v=502-living-cast",
  "l-3d.js?v=505-l3d-contact-basketball",
  "l-voice-v10.js?v=508",
- "l-3d-v10.js?v=508",
+ "l-3d-v10.js?v=509",
  "l-court-v10.js?v=508",
  "l-play.js?v=504",
  "l-court.js?v=505",
@@ -68,7 +68,7 @@ const FILES=[
  "villa-facil.webp",
  "world.css?v=502-living-cast",
  "mexico-atlas.webp",
- "mundo.css?v=508-l10-planted",
+ "mundo.css?v=509-l10-sharp",
  "mundo-character-0.webp",
  "mundo-character-1.webp",
  "mundo-character-2.webp"
