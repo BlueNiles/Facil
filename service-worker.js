@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="510-l10-lively";
+const VERSION="511-mission-pilot";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -38,7 +38,7 @@ const FILES=[
  "pathway.js?v=326-foundations-audit",
  "adventure.js?v=502-living-cast",
  "world.js?v=502-living-cast",
- "mundo.js?v=510-l10-lively",
+ "mundo.js?v=511-mission-pilot",
  "character-motion.js?v=502-living-cast",
  "l-3d.js?v=505-l3d-contact-basketball",
  "l-voice-v10.js?v=508",

@@ -32,9 +32,27 @@ test("L pilot uses exact approved recordings and leaves other characters and leg
  const approved=JSON.parse(fs.readFileSync(new URL("../audio/l-v10/manifest.json",import.meta.url),"utf8"));
  ctx.window.FacilLVoice={};try{
    const ids=new Set();
-   for(let seed=0;seed<20;seed++){const p=fresh();assert.ok(M.start(p,"l",seed));for(let i=0;i<4;i++){const q=M.current(p);ids.add(q.voice);assert.equal(approved.find(c=>c.phraseId===q.voice)?.text,q.es);assert.ok(M.answer(p,0));M.next(p,day);}assert.ok(M.valid(p.mundo));}
-   assert.equal(ids.size,4);
+   for(let seed=0;seed<100;seed++){const p=fresh();assert.ok(M.start(p,"l",Math.imul(seed,4294967)>>>0));for(let i=0;i<4;i++){const q=M.current(p);ids.add(q.voice);assert.equal(approved.find(c=>c.phraseId===q.voice)?.text,q.es);assert.ok(M.answer(p,0));M.next(p,day);}assert.ok(M.valid(p.mundo));}
+   assert.equal(ids.size,13);
    const p=fresh();assert.ok(M.start(p,"pillo",3));assert.equal(M.current(p).es,M.bank[M.current(p).id].es);assert.equal(M.current(p).voice,undefined);
  }finally{delete ctx.window.FacilLVoice;}
  const p=fresh();assert.ok(M.start(p,"l",1));assert.equal(M.current(p).es,"el equipo");
+});
+
+
+test("expanded L mission keeps four unique steps, stable legacy checkpoints, and exact L-only clips",()=>{
+ const legacy=fresh();assert.ok(M.start(legacy,"l",1));M.answer(legacy,0);const old=plain(legacy.mundo);
+ ctx.window.FacilLVoice={};try{
+  assert.deepEqual(plain(M.clean(old)),old);
+  const decks=new Set();let expanded;
+  for(let seed=0;seed<100;seed++){
+   const p=fresh();assert.ok(M.start(p,"l",Math.imul(seed,4294967)>>>0));
+   assert.equal(new Set(p.mundo.session.questions).size,4);
+   decks.add(p.mundo.session.questions.join(","));
+   if(p.mundo.session.questions[0].startsWith("l-")){M.answer(p,1);expanded=plain(p.mundo);}
+  }
+  assert.ok(decks.size>20);assert.ok(expanded);delete ctx.window.FacilLVoice;
+  assert.deepEqual(plain(M.clean(expanded)),expanded);
+  const other=fresh();assert.ok(M.start(other,"pillo",3));assert.ok(other.mundo.session.questions.every(id=>!id.startsWith("l-")));
+ }finally{delete ctx.window.FacilLVoice;}
 });
