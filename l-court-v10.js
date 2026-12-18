@@ -3,7 +3,7 @@ export function setupPlay(s, T, startIdle, reduced) {
  const bones=new Map();s.root.traverse(o=>{if(o.isBone)bones.set(o.name.replace(/^.*:/,''),o);});
  // GLTFLoader sanitizes colons on some releases; support both.
  const bone=n=>bones.get(n)||[...bones].find(([k])=>k.endsWith(n))?.[1];
- const head=bone('Head'),spine=bone('Spine2'),neck=bone('Neck');
+ const head=bone('Head'),spine=bone('Spine2'),neck=bone('Neck'),midSpine=bone('Spine1');
  // Capture the untwisted bind-pose rotations before the idle animation starts.
  const neutralTorso=['Hips','Spine','Spine1','Spine2','Neck','Head'].map(n=>bone(n)).filter(Boolean).map(b=>[b,b.quaternion.clone()]);
  const neutralBody=neutralTorso.filter(([b])=>b!==head&&b!==neck);
@@ -22,15 +22,20 @@ export function setupPlay(s, T, startIdle, reduced) {
  }
  const stancePose=bindPose.filter(({b})=>/(?:Hips|Spine[12]?|UpLeg|Leg|Foot|ToeBase|Toe_End)$/.test(b.name));
  let quietWeight=0;
+ const idleX=new T.Vector3(1,0,0),idleZ=new T.Vector3(0,0,1),idleQ=new T.Quaternion();
  const quietStance=(dt,t,idle)=>{
   // Transition in/out of the authored motions smoothly. On the quiet idle,
   // the whole lower body is held together, not independently counter-swaying.
   quietWeight+=((idle?1:.94)-quietWeight)*(1-Math.exp(-dt*10));
   for(const {b,p,rot} of stancePose){b.position.lerp(p,quietWeight);b.quaternion.slerp(rot,quietWeight);}
   if(idle)for(const [b,rot] of relaxedArms)b.quaternion.slerp(rot,quietWeight);
-  // Chest-only breathing. No repeating hip rocking or knee/ankle movement.
-  if(spine)spine.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.004*Math.sin(t*1.65)*quietWeight));
+  // Small, layered breathing and posture changes: both feet stay planted.
+  const breath=Math.sin(t*1.72),shift=.032*Math.sin(t*.87)+.012*Math.sin(t*.43+.7);
+  if(spine)spine.quaternion.multiply(idleQ.setFromAxisAngle(idleX,(idle?.042:.012)*breath*quietWeight));
+  if(idle&&midSpine)midSpine.quaternion.multiply(idleQ.setFromAxisAngle(idleZ,shift*quietWeight));
   s.root.updateWorldMatrix(true,true);
+  // A few millimetres of knee flex, solving both legs to preserve their foot positions.
+  if(idle)crouch((.004+.003*Math.sin(t*1.72-.35))*quietWeight);
  };
 
  s.root.updateWorldMatrix(true,true);
@@ -162,7 +167,7 @@ export function setupPlay(s, T, startIdle, reduced) {
  const duration={dribble:3.8,shoot:3.6,pass:2.5,catch:2.7};
  const setMode=(name)=>{
   if(reduced()||s.talking||!labels[name]||s.disposed||!s.host.isConnected)return false;
-  if(s.closeup){s.closeup=false;document.getElementById?.("close-up")?.setAttribute("aria-pressed","false");s.resize?.();}mode=name;release=null;cycle=-1;started=s.elapsed;played++;s.travel=null;s.spin=0;s.root.position.x=0;s.root.rotation.y=0;startIdle(s);s.next=s.elapsed+duration[name]+3.5;
+  if(s.closeup){s.closeup=false;document.getElementById?.("close-up")?.setAttribute("aria-pressed","false");s.resize?.();}mode=name;release=null;cycle=-1;started=s.elapsed;played++;s.travel=null;s.spin=0;s.root.position.x=0;s.root.rotation.y=0;startIdle(s);s.next=s.elapsed+duration[name]+2;
   s.host.dataset.l3dSport=name;s.host.dataset.l3dSportCount=String(played);ball.visible=true;floor.visible=s.host.dataset.setting==='court';shadow.visible=true;hoop.visible=name==='shoot'||s.host.dataset.setting==='court';markings.visible=floor.visible;delete s.host.dataset.l3dPhase;
   if(status)status.textContent=labels[name]+' animation';
   return true;
@@ -191,11 +196,11 @@ export function setupPlay(s, T, startIdle, reduced) {
   else {quietWeight=0;if((s.clip==='idle'||s.clip==='talk')&&!s.travel){for(const [b,rest] of neutralBody)b.quaternion.slerp(rest,.40);s.root.updateWorldMatrix(true,true);}}
 
   lookX+=( (facing?aimX:0)-lookX)*(1-Math.exp(-dt*1.5));lookY+=((facing?aimY:0)-lookY)*(1-Math.exp(-dt*1.5));
-  if(facing){calmHead(s.clip==='idle'?.97:.72);if(head){head.quaternion.multiply(q.setFromAxisAngle(axisY,lookX*.023));head.quaternion.multiply(q.setFromAxisAngle(axisX,lookY*.016));}}
+  if(facing){calmHead(s.clip==='idle'?.97:.72);if(head){head.quaternion.multiply(q.setFromAxisAngle(axisY,lookX*.023));head.quaternion.multiply(q.setFromAxisAngle(axisX,lookY*.016+(s.clip==='idle'?.012*Math.sin(t*1.11):0)));}}
 
   if(!mode)return;
   const elapsed=t-started;
-  if(elapsed>=duration[mode]){cancel();s.next=t+2.5;return;}
+  if(elapsed>=duration[mode]){cancel();s.next=t+1.5+Math.random();return;}
   if(!arms.every(a=>a.hand&&a.lower&&a.upper)){cancel();return}
   cameraCourt();let target=v(),contact=false,phaseName='';
   const forward=()=>v(0,0,1).applyAxisAngle(axisY,s.root.rotation.y);

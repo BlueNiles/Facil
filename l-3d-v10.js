@@ -13,7 +13,7 @@ const reduced=()=>motionQuery.matches||document.documentElement.dataset.facilMot
 const CLIPS={idle:"Idle",walk:"Walking",run:"Running",talk:"Talk_with_Hands_Open",cheer:"Cheer_with_Both_Hands_Up",encourage:"Agree_Gesture",clap:"Facil_L___Happy_Clap",point:"Facil_L___Point_and_Present",listen:"Listening_Gesture",look:"Look_Around_Dumbfounded",wave:"Wave_One_Hand",jump:"Jump_with_Arms_Open"};
 const VISEME={a:"viseme_A",e:"viseme_E",i:"viseme_I",o:"viseme_O",u:"viseme_U",closed:"viseme_MBP",teeth:"viseme_FV",neutral:"viseme_E",rest:"viseme_MBP"};
 const THREE_URL=new URL("vendor/three.module.min.js",scriptURL).href;
-const PLAY_URL=new URL("l-court-v10.js?v=508",scriptURL).href;
+const PLAY_URL=new URL("l-court-v10.js?v=510",scriptURL).href;
 const LOADER_URL=new URL("vendor/loaders/GLTFLoader.js",scriptURL).href;
 let current=null,dependencies=null,failed=false,queued=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -40,7 +40,7 @@ function choose(s,key,loop=false){
  if(previous)action.crossFadeFrom(previous,.18,false);else action.fadeIn(.12);
  s.until=loop?Infinity:s.elapsed+Math.max(.35,action.getClip().duration-.05);
 }
-function goIdle(s){choose(s,"idle",true);s.next=s.elapsed+6+Math.random()*4;}
+function goIdle(s){choose(s,"idle",true);s.next=s.elapsed+2.2+Math.random()*1.6;}
 function morph(s,pose,dt){
  const name=VISEME[pose?.name]||"viseme_MBP";
  s.host.dataset.l3dMouth=pose?.name||"rest";
@@ -92,7 +92,7 @@ function update(s,now){
     // An idle character can choose a sport in the court. Never auto-play speech.
     if(s.elapsed>=(s.nextSport||0)){
      const sports=["dribble","shoot","pass","catch"];const sport=sports[(s.sportIndex||0)%sports.length];
-     s.sportIndex=(s.sportIndex||0)+1;s.nextSport=s.elapsed+18;
+     s.sportIndex=(s.sportIndex||0)+1;s.nextSport=s.elapsed+9;
      if(s.play?.start(sport)){s.host.dataset.l3dAutoSport=sport;}
     }
     if(!s.play?.active()){
@@ -111,7 +111,7 @@ async function mount(host){
  const portrait=host.querySelector(".mundo-portrait");
  // Local private artwork is never overridden.
  if(!portrait||portrait.classList.contains("mundo-private"))return;
- host.dataset.setting="green";const s={host,portrait,closeup:false,disposed:false,raf:0,morphs:[],actions:new Map(),elapsed:0,last:performance.now(),next:5,mood:"",spin:0};current=s;
+ host.dataset.setting="green";const s={host,portrait,closeup:false,disposed:false,raf:0,morphs:[],actions:new Map(),elapsed:0,last:performance.now(),next:2.2,mood:"",spin:0};current=s;
  try{
   const [T,{GLTFLoader}]=await(dependencies??=Promise.all([import(THREE_URL),import(LOADER_URL)]));
   if(s.disposed||!host.isConnected)return;
