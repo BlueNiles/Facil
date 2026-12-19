@@ -36,6 +36,14 @@ main{max-width:650px;margin:35px auto;padding:0 20px 40px}
 .stat strong{font-size:23px;display:block}.stat small{color:#777}
 .reset{margin-top:18px;background:none;border:0;color:#777;text-decoration:underline;cursor:pointer}
 footer{text-align:center;padding:25px;color:#999;font-size:12px}
+.cruz-card{display:flex;align-items:flex-end;gap:14px;background:linear-gradient(180deg,#eef3ec,#fff);border:1px solid #e9e6dd;border-radius:18px;padding:12px 18px 0;margin-bottom:20px;overflow:hidden}
+.cruz-stage{flex:0 0 170px;height:230px;position:relative;cursor:pointer}
+.cruz-stage canvas{display:block;width:100%!important;height:100%!important}
+.cruz-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa89a;font-size:13px}
+.cruz-bubble{flex:1;align-self:center;background:#fff;border:1px solid #dfe6dc;border-radius:16px 16px 16px 4px;padding:14px 16px;margin-bottom:18px;line-height:1.5;font-size:15px;box-shadow:0 2px 8px rgba(60,80,60,.06);transition:transform .2s}
+.cruz-bubble.pop{transform:scale(1.03)}
+.cruz-name{display:block;color:#68836a;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+@media(max-width:480px){.cruz-stage{flex-basis:120px;height:180px}.cruz-bubble{font-size:14px}}
 </style>
 </head>
 <body>
@@ -51,6 +59,10 @@ footer{text-align:center;padding:25px;color:#999;font-size:12px}
 <section class="progress-card">
 <div class="progress-top"><strong>Your progress</strong><span id="progressText">0 of 5 questions</span></div>
 <div class="track"><div class="fill" id="progressFill"></div></div>
+</section>
+<section class="cruz-card" aria-live="polite">
+<div class="cruz-stage" id="cruzStage" title="Tap Cruz"><div class="cruz-loading" id="cruzLoading">Cruz is coming…</div></div>
+<div class="cruz-bubble" id="cruzBubble"><span class="cruz-name">Cruz</span><span id="cruzText">¡Hola! Soy Cruz. Let's practice together.</span></div>
 </section>
 <section class="lesson-card">
 <div class="lesson-label">Beginner Spanish · Grammar</div>
@@ -81,6 +93,19 @@ let current=0;
 let correct=0;
 let attempts=0;
 let answered=false;
+
+const cruzPraise=["¡Correcto! ¡Muy bien!","¡Excelente! You got it!","¡Eso es! Great job!","¡Perfecto! Keep going!"];
+const cruzCheer=["Casi, almost!","No pasa nada, that's how we learn.","¡Tranquilo! Let's look at why."];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function cruzSay(text,move){
+const t=document.getElementById("cruzText"),b=document.getElementById("cruzBubble");
+t.textContent=text;b.classList.add("pop");setTimeout(()=>b.classList.remove("pop"),200);
+if(move&&window.cruz)window.cruz.play(move);
+}
+function cruzReact(ok,q){
+const full=q.question.replace("___",q.correct);
+cruzSay(ok?`${pick(cruzPraise)} “${full}” means “${q.translation}”`:`${pick(cruzCheer)} The answer is “${q.correct}”: ${full} Read my tip below 👇`,ok?"jump":null);
+}
 
 function saveProgress(){
 localStorage.setItem("facilProgress",JSON.stringify({current,correct,attempts}));
@@ -116,6 +141,7 @@ button.onclick=()=>checkAnswer(answer,button);
 answers.appendChild(button);
 });
 updateProgress();
+cruzSay(`${q.title} Read the sentence: “${q.question}” Which word fits?`);
 }
 
 function checkAnswer(answer,button){
@@ -137,6 +163,7 @@ document.getElementById("nextButton").classList.add("show");
 updateStats();
 saveProgress();
 updateProgress();
+cruzReact(isCorrect,q);
 }
 
 function updateStats(){
@@ -164,6 +191,7 @@ document.getElementById("feedback").className="feedback";
 document.getElementById("nextButton").className="next show";
 document.getElementById("nextButton").textContent="Practice again";
 document.getElementById("nextButton").onclick=restart;
+cruzSay(correct===questions.length?"¡Perfecto! You got every one. ¡Eres increíble!":`¡Buen trabajo! ${correct} de ${questions.length}. Practice again and you will get even better.`,"jump");
 }
 }
 
@@ -190,6 +218,43 @@ renderQuestion();
 loadProgress();
 updateStats();
 renderQuestion();
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+const stage=document.getElementById("cruzStage");
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(28,1,0.1,50);
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8c4b0,2.2));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(1.5,3,2.5);scene.add(sun);
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);resize();
+const loader=new GLTFLoader();
+const [body,idle,jump]=await Promise.all(["models/cruz.glb","models/cruz-idle.glb","models/cruz-jump.glb"].map(u=>loader.loadAsync(u)));
+const cruz=body.scene;scene.add(cruz);
+const box=new THREE.Box3().setFromObject(cruz),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+cruz.position.sub(new THREE.Vector3(c.x,box.min.y,c.z));
+const H=size.y;camera.position.set(0,H*0.55,H*2.55);camera.lookAt(0,H*0.5,0);
+document.getElementById("cruzLoading").remove();
+const mixer=new THREE.AnimationMixer(cruz);
+const act={idle:mixer.clipAction(idle.animations[0]),jump:mixer.clipAction(jump.animations[0])};
+[act.jump].forEach(a=>{a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;});
+let cur=act.idle;cur.play();
+function play(name){
+const next=act[name]||act.idle;if(next===cur)return;
+next.reset().setEffectiveWeight(1).play();
+cur.crossFadeTo(next,0.25,false);cur=next;
+}
+mixer.addEventListener("finished",e=>{if(e.action!==act.idle)play("idle");});
+stage.addEventListener("click",()=>{play("jump");document.getElementById("cruzText").textContent=["¡Hola! 👋","¡Vamos! You can do it.","¡Me encanta el español!"][Math.floor(Math.random()*3)];});
+window.cruz={play};
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{mixer.update(clock.getDelta());renderer.render(scene,camera);});
 </script>
 </body>
 </html>
