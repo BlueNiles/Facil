@@ -13,7 +13,7 @@ const out=process.env.CRUZ_SHOTS||".";
   const c=await browser.newContext({viewport:mobile?{width:375,height:812}:{width:1280,height:900},serviceWorkers:"block",deviceScaleFactor:mobile?3:1});
   const errors=[];await c.route("**/*",r=>{const u=r.request().url();if(u.includes("/course-audio/manifest"))return r.fulfill({json:{version:1,recordings:{}},headers:{"Access-Control-Allow-Origin":"*"}});if(u.endsWith(".mp3")&&!u.endsWith("-bark.mp3"))return r.fulfill({contentType:"audio/wav",body:wave(),headers:{"Access-Control-Allow-Origin":"*"}});return u.startsWith(base)?r.continue():r.abort();});
   const p=await c.newPage();p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="warning"||m.type()==="error")console.log(m.text().slice(0,220));});
-  await p.goto(base+"?mundo=1&cruz3d=1");await p.getByRole("heading",{name:"Mi Mundo",exact:true}).waitFor();
+  await p.goto(base+"?mundo=1");await p.getByRole("heading",{name:"Mi Mundo",exact:true}).waitFor();
   const loc=(a,v)=>p.locator('[data-action="mundo-'+a+'"]'+(v===undefined?"":'[data-value="'+v+'"]')+':visible').first();
   const before=await p.evaluate(()=>JSON.stringify({completed:Facil.progress.completedLessons,mastered:Facil.progress.mastered,xp:Facil.progress.xp}));
   await loc("difficulty","starter").click();await loc("start","cruz").click();
@@ -36,13 +36,13 @@ const out=process.env.CRUZ_SHOTS||".";
   assert.deepEqual(errors,[]);assert.equal(await p.evaluate(()=>JSON.stringify({completed:Facil.progress.completedLessons,mastered:Facil.progress.mastered,xp:Facil.progress.xp})),before);
   console.log((mobile?"mobile":"desktop")+" Cruz 3D loading, mouth sync, cheer, re-render, reduced motion, course progress PASS");await c.close();
  }
- // Without the opt-in flag, or with a missing model, the approved portrait stays.
- for(const [url,block] of [["?mundo=1",false],["?mundo=1&cruz3d=1",true]]){
+ // Turned off with ?cruz3d=0, or with a missing model, the approved portrait stays.
+ for(const [url,block] of [["?mundo=1&cruz3d=0",false],["?mundo=1",true]]){
   const c=await browser.newContext({serviceWorkers:"block"});if(block)await c.route("**/models/Facil_Cruz_Talking.glb",r=>r.abort());const p=await c.newPage();
   await p.goto(base+url);await p.getByRole("heading",{name:"Mi Mundo",exact:true}).waitFor();
   await p.locator('[data-action="mundo-start"][data-value="cruz"]:visible').first().click();await p.waitForTimeout(2500);
   assert.ok(await p.locator('[data-cast="cruz"] .mundo-portrait').first().isVisible());assert.equal(await p.locator('[data-cast="cruz"] canvas').count(),0);await c.close();
  }
- console.log("Opt-in only and missing asset fallback PASS");
+ console.log("Off switch and missing asset fallback PASS");
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exit(1);});

@@ -1,6 +1,6 @@
 /* Fácil 2.3 — versioned offline course shell. Public static files only. */
 "use strict";
-const VERSION="513-cruz3d-pilot";
+const VERSION="514-cruz3d-default";
 const SCOPE=new URL(self.registration.scope);
 const ROOT=SCOPE.href;
 const PREFIX="facil-pwa:"+SCOPE.pathname+":";
@@ -43,7 +43,7 @@ const FILES=[
  "l-3d.js?v=505-l3d-contact-basketball",
  "l-voice-v10.js?v=508",
  "l-3d-v10.js?v=510",
- "cruz-3d.js?v=1",
+ "cruz-3d.js?v=2",
  "l-court-v10.js?v=510",
  "l-play.js?v=504",
  "l-court.js?v=505",

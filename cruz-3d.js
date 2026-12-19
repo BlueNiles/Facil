@@ -1,9 +1,9 @@
-/* Fácil Cruz 3D pilot. Explicit URL opt-in (?cruz3d=1), same pattern as the L pilot.
-   Keeps the approved portrait as the fallback and never changes audio, scoring or progress.
+/* Fácil Cruz 3D. On by default (owner-approved); ?cruz3d=0 turns it off.
+   Replaces Cruz's portrait, including a private-pack portrait, and keeps it as the fallback and never changes audio, scoring or progress.
    Mouth timing reads the existing Javier narration pose (transcript + recording energy). */
 (()=>{
 "use strict";
-if(new URL(location.href).searchParams.get("cruz3d")!=="1")return;
+if(new URL(location.href).searchParams.get("cruz3d")==="0")return;
 const scriptURL=document.currentScript?.src||location.href;
 const selector='.mundo-mission [data-cast="cruz"] .mundo-character-view';
 const motionQuery=matchMedia("(prefers-reduced-motion: reduce)");
@@ -92,7 +92,7 @@ function update(s,now){
 }
 async function mount(host){
  const portrait=host.querySelector(".mundo-portrait");
- if(!portrait||portrait.classList.contains("mundo-private"))return; // local private artwork is never overridden
+ if(!portrait)return;
  const s={host,portrait,disposed:false,raf:0,morphs:[],actions:{},elapsed:0,last:performance.now(),mood:"",moodAt:0};current=s;
  try{
   const [T,{GLTFLoader}]=await(dependencies??=Promise.all([import(THREE_URL),import(LOADER_URL)]));
@@ -140,7 +140,7 @@ function scan(){
  const portrait=host?.querySelector(".mundo-portrait");
  if(current&&current.host!==host){
   // The mission re-renders its DOM on every answer: move the loaded scene instead of reloading it.
-  if(host&&portrait&&!portrait.classList.contains("mundo-private")&&current.host.dataset.cruz3dReady==="true"){
+  if(host&&portrait&&current.host.dataset.cruz3dReady==="true"){
    const s=current;s.ro?.disconnect();clearHost(s.host);
    s.host=host;s.portrait=portrait;host.style.position="relative";host.append(s.canvas);host.dataset.cruz3dReady="true";
    s.mood="";s.ro.observe(host);s.resize();
