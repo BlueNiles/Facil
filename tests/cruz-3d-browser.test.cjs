@@ -38,7 +38,7 @@ const out=process.env.CRUZ_SHOTS||".";
  }
  // Turned off with ?cruz3d=0, or with a missing model, the approved portrait stays.
  for(const [url,block] of [["?mundo=1&cruz3d=0",false],["?mundo=1",true]]){
-  const c=await browser.newContext({serviceWorkers:"block"});if(block)await c.route("**/models/Facil_Cruz_Talking.glb",r=>r.abort());const p=await c.newPage();
+  const c=await browser.newContext({serviceWorkers:"block"});if(block)await c.route("**/models/Facil_Cruz_Talking.glb*",r=>r.abort());const p=await c.newPage();
   await p.goto(base+url);await p.getByRole("heading",{name:"Mi Mundo",exact:true}).waitFor();
   await p.locator('[data-action="mundo-start"][data-value="cruz"]:visible').first().click();await p.waitForTimeout(2500);
   assert.ok(await p.locator('[data-cast="cruz"] .mundo-portrait').first().isVisible());assert.equal(await p.locator('[data-cast="cruz"] canvas').count(),0);await c.close();
