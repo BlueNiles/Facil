@@ -103,6 +103,8 @@ function speechPose(now){
 }
 // Read-only local pose bridge for the opt-in L pilot; it never requests or changes audio.
 window.FacilLVoicePose=()=>{const a=teacherVoice?.audio;if(!teacherSpeaking||!a||a.paused||a.ended||a.seeking||a.readyState<2)return null;return {active:true,...speechPose(clock())};};
+// Same read-only bridge for other 3D cast pilots (Cruz); never overridden by the L voice pilot.
+window.FacilTeacherPose=window.FacilLVoicePose;
 function mouthPosition(y,open){
  const lip=404,lower=439,bottom=463;
  const end=lip+(lower-lip)*(.055+1.04*Math.max(0,Math.min(1,open)));
