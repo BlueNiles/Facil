@@ -10,7 +10,7 @@ const motionQuery=matchMedia("(prefers-reduced-motion: reduce)");
 const reduced=()=>motionQuery.matches||document.documentElement.dataset.facilMotion==="reduce";
 const THREE_URL=new URL("vendor/three.module.min.js",scriptURL).href;
 const LOADER_URL=new URL("vendor/loaders/GLTFLoader.js",scriptURL).href;
-const MODELS={body:"models/Facil_Cruz_Talking.glb",idle:"models/cruz-idle.glb",jump:"models/cruz-jump.glb"};
+const MODELS={body:"models/Facil_Cruz_Talking.glb?v=2-face",idle:"models/cruz-idle.glb?v=2",jump:"models/cruz-jump.glb?v=2"};
 const VISEME={a:"viseme_A",e:"viseme_E",i:"viseme_I",o:"viseme_O",u:"viseme_U",closed:"viseme_MBP",teeth:"viseme_FV",neutral:"viseme_E"};
 let current=null,dependencies=null,failed=false,queued=false;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
